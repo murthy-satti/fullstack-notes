@@ -1,0 +1,3542 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A practical learning guide to full-stack engineering.">
+      
+      
+        <meta name="author" content="Murthy Satti">
+      
+      
+      
+        <link rel="prev" href="../api-gateways-and-edge-proxies/">
+      
+      
+        <link rel="next" href="../cheat-sheet/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Debugging Proxy Chains - Full Stack Engineering Notes</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#debugging-proxy-chains" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Full Stack Engineering Notes" class="md-header__button md-logo" aria-label="Full Stack Engineering Notes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Full Stack Engineering Notes
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Debugging Proxy Chains
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../01-networking-and-protocols/" class="md-tabs__link">
+          
+  
+  
+  Networking and Protocols
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../02-frontend-development/" class="md-tabs__link">
+          
+  
+  
+  Frontend Development
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../03-backend-development/" class="md-tabs__link">
+          
+  
+  
+  Backend Development
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../04-databases/" class="md-tabs__link">
+          
+  
+  
+  Databases
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../05-application-architecture/" class="md-tabs__link">
+          
+  
+  
+  Application Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../06-ai-and-machine-learning/" class="md-tabs__link">
+          
+  
+  
+  AI and Machine Learning
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  
+  Servers and Infrastructure
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../08-devops-and-deployment/" class="md-tabs__link">
+          
+  
+  
+  DevOps and Deployment
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../09-operating-systems-and-linux/" class="md-tabs__link">
+          
+  
+  
+  Operating Systems and Linux
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../10-security-and-testing/" class="md-tabs__link">
+          
+  
+  
+  Security and Testing
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../11-rust-and-systems-programming/" class="md-tabs__link">
+          
+  
+  
+  Rust and Systems Programming
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+
+
+
+
+
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Full Stack Engineering Notes" class="md-nav__button md-logo" aria-label="Full Stack Engineering Notes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Full Stack Engineering Notes
+  </label>
+  
+    <div class="md-nav__home md-nav__home--root">
+      
+        <a href="../../" class="md-nav__link" aria-label="Back to Servers and Infrastructure">
+          <span class="md-ellipsis">&larr; Back to Servers</span>
+        </a>
+      
+    </div>
+  
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../01-networking-and-protocols/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Networking and Protocols
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../02-frontend-development/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frontend Development
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../03-backend-development/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend Development
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../04-databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databases
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../05-application-architecture/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Application Architecture
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../06-ai-and-machine-learning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI and Machine Learning
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        
+          
+          
+        
+        <nav class="md-nav" data-md-level="1" aria-label="Infrastructure module lessons" aria-expanded="true">
+          
+            <div class="md-nav__home md-nav__home--mobile">
+              
+                <a href="../../" class="md-nav__link" aria-label="Back to Servers and Infrastructure">
+                  <span class="md-ellipsis">&larr; Back to Servers</span>
+                </a>
+              
+            </div>
+          
+          
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+                  
+                  
+  
+  
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+    
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                    
+  
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+        
+        
+      
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_5" checked>
+        
+          
+          
+            <label class="md-nav__link" for="__nav_8_5" id="__nav_8_5_label" tabindex="">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reverse Proxy
+  
+
+    
+  </span>
+  
+  
+
+              <span class="md-nav__icon md-icon"></span>
+            </label>
+          
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_5_label" aria-expanded="true">
+          
+          
+            <label class="md-nav__title" for="__nav_8_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+    Reverse Proxy
+  
+
+            </label>
+          
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../forward-and-reverse-proxies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Forward and Reverse Proxies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../proxying-websockets-sse-and-grpc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proxying WebSockets, SSE, and gRPC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api-gateways-and-edge-proxies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Gateways and Edge Proxies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Debugging Proxy Chains
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Debugging Proxy Chains
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-it-matters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why it matters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#real-world-usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Real-world usage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-chain-is-several-separate-connections" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A chain is several separate connections
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#which-hop-answered" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which hop answered?
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rule-1-request-timeouts-grow-outward" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rule 1: request timeouts grow outward
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rule-2-keep-alive-idle-timeouts-grow-inward" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rule 2: keep-alive idle timeouts grow inward
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-keep-alive-race" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The keep-alive race
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#header-and-body-size-limits-along-the-chain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Header and body size limits along the chain
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#buffering-and-streaming-surprises" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Buffering and streaming surprises
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#redirect-loops-and-wrong-urls-behind-tls-termination" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Redirect loops and wrong URLs behind TLS termination
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#stale-dns-for-upstream-host-names" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stale DNS for upstream host names
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#retries-that-multiply" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Retries that multiply
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-to-use-and-when-not-to-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When to use and when not to use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#practical-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Practical examples
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Practical examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bisecting-the-chain-with-curl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bisecting the chain with curl
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#logs-that-join-up-across-hops" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Logs that join up across hops
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#express-a-request-id-a-deadline-and-keep-alive-above-the-proxys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Express: a request ID, a deadline, and keep-alive above the proxy's
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#finding-the-failing-hop-in-alb-access-logs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Finding the failing hop in ALB access logs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fixing-upstream-dns-and-redirects-in-nginx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixing upstream DNS and redirects in Nginx
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#best-practices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Best practices
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-production" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In production
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#important-terminology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Important terminology
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-mistakes-and-misconceptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common mistakes and misconceptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#revision-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revision questions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#further-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Further learning
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cheat-sheet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cheat Sheet
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../interview-questions-and-answers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Interview Questions and Answers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+
+                  
+                
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../08-devops-and-deployment/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DevOps and Deployment
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../09-operating-systems-and-linux/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operating Systems and Linux
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../10-security-and-testing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and Testing
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../11-rust-and-systems-programming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rust and Systems Programming
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-it-matters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why it matters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#real-world-usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Real-world usage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-chain-is-several-separate-connections" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A chain is several separate connections
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#which-hop-answered" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which hop answered?
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rule-1-request-timeouts-grow-outward" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rule 1: request timeouts grow outward
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rule-2-keep-alive-idle-timeouts-grow-inward" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rule 2: keep-alive idle timeouts grow inward
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-keep-alive-race" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The keep-alive race
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#header-and-body-size-limits-along-the-chain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Header and body size limits along the chain
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#buffering-and-streaming-surprises" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Buffering and streaming surprises
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#redirect-loops-and-wrong-urls-behind-tls-termination" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Redirect loops and wrong URLs behind TLS termination
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#stale-dns-for-upstream-host-names" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stale DNS for upstream host names
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#retries-that-multiply" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Retries that multiply
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-to-use-and-when-not-to-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When to use and when not to use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#practical-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Practical examples
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Practical examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bisecting-the-chain-with-curl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bisecting the chain with curl
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#logs-that-join-up-across-hops" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Logs that join up across hops
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#express-a-request-id-a-deadline-and-keep-alive-above-the-proxys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Express: a request ID, a deadline, and keep-alive above the proxy's
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#finding-the-failing-hop-in-alb-access-logs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Finding the failing hop in ALB access logs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fixing-upstream-dns-and-redirects-in-nginx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixing upstream DNS and redirects in Nginx
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#best-practices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Best practices
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-production" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In production
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#important-terminology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Important terminology
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-mistakes-and-misconceptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common mistakes and misconceptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#revision-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revision questions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#further-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Further learning
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="debugging-proxy-chains">Debugging Proxy Chains<a class="headerlink" href="#debugging-proxy-chains" title="Permanent link">&para;</a></h1>
+<p>A request to <code>https://api.example.com/v1/tasks</code> in production rarely goes
+straight to Node.js. It crosses a CDN edge, a cloud load balancer, an
+Nginx or ingress proxy, sometimes a gateway or a sidecar, and only then
+reaches the app. Every hop has its own connections, timeouts, size
+limits, buffers, retry rules, and logs, and any of them can produce the
+<code>502</code>, <code>503</code>, or <code>504</code> the user sees. Debugging a proxy chain means
+answering three questions in order: which hop generated the response,
+what that hop saw from the next hop inward, and which configuration
+contract between the two was broken.</p>
+<p>This lesson gives you the fingerprints that identify each hop, the two
+timeout-ordering rules with a worked example, the keep-alive race that
+causes intermittent 502s (reproduced locally), header and body limits
+along the chain, buffering and redirect-loop problems, stale DNS for
+upstream names, retry amplification, and a toolkit: <code>curl</code> against each
+hop in turn, logs that carry a request ID and upstream timings, and load
+balancer access logs. TLS-specific failures are covered in
+<a href="../../../08-devops-and-deployment/ssl-certificates/tls-termination-and-troubleshooting/">TLS termination and troubleshooting</a>,
+and general server triage in
+<a href="../../../08-devops-and-deployment/linux-server-operations/troubleshooting-cpu-memory-disk-and-network/">troubleshooting CPU, memory, disk, and network</a>.</p>
+<h2 id="why-it-matters">Why it matters<a class="headerlink" href="#why-it-matters" title="Permanent link">&para;</a></h2>
+<p>Proxy-chain failures are expensive because they mislead. A <code>502</code> sends
+engineers into application logs that show nothing, because the app
+never saw the request. Intermittent errors that appear only on <code>POST</code>
+requests, only after quiet periods, or only for some users look like
+flaky code. A slow export that "sometimes runs three times" looks like a
+bug in the job queue. Each of these is a mismatch between two hops'
+settings, and each has a precise signature once you know where to look.</p>
+<p>The same knowledge prevents incidents: when you set a timeout or a
+keep-alive value on one hop, you know which neighbouring values it must
+be shorter or longer than, and you write that down where the next person
+will see it.</p>
+<h2 id="real-world-usage">Real-world usage<a class="headerlink" href="#real-world-usage" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>AWS Application Load Balancer.</strong> The
+  <a href="https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-troubleshooting.html">troubleshooting guide</a>
+  lists, among the causes of a <code>502</code>, that "the target closed the
+  connection with a TCP RST or a TCP FIN while the load balancer had an
+  outstanding request to the target. Check whether the keep-alive
+  duration of the target is shorter than the idle timeout value of the
+  load balancer." The attributes page recommends that you "configure the
+  idle timeout of your application to be larger than the idle timeout
+  configured for the load balancer".</li>
+<li><strong>Google Cloud.</strong> The
+  <a href="https://docs.cloud.google.com/load-balancing/docs/https/request-distribution">request distribution page</a>
+  fixes the load balancer's backend keep-alive at 600 seconds and says
+  "you must configure your backend software so that its HTTP keepalive
+  (TCP idle) timeout value is greater than 600 seconds".</li>
+<li><strong>Cloudflare.</strong> The <a href="https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-524/">error 524 page</a>
+  explains that the origin did not respond "before the default 125
+  seconds Proxy Read Timeout", and suggests moving long-running requests
+  to a hostname that is not proxied; the
+  <a href="https://developers.cloudflare.com/fundamentals/reference/connection-limits/">connection limits page</a>
+  maps 522 to the 19-second origin connect limit.</li>
+<li><strong>Amazon CloudFront.</strong> The
+  <a href="https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistValuesOrigin.html">origin settings guide</a>
+  says that for <code>GET</code> and <code>HEAD</code> requests, if the origin does not respond
+  within the response timeout (30 seconds by default), "CloudFront drops
+  the connection. CloudFront tries again to connect according to the
+  value of Connection attempts" (3 by default), while <code>POST</code> and other
+  methods are not retried.</li>
+<li><strong>Node.js.</strong> The <a href="https://nodejs.org/api/http.html">HTTP documentation</a>
+  shows <code>server.keepAliveTimeout</code> defaulting to 5 seconds, and
+  <code>server.keepAliveTimeoutBuffer</code> (added in 24.6) that extends the socket
+  timeout by one more second to "reduce connection reset (ECONNRESET)
+  errors".</li>
+</ul>
+<p><strong>Popular tools and providers:</strong> <code>curl</code> (with <code>-v</code>, <code>-w</code>, <code>--resolve</code>,
+and <code>--connect-to</code>), <code>openssl s_client</code>, <code>dig</code>, Nginx and HAProxy logs
+with upstream timing variables, Envoy access logs with response flags,
+AWS ALB access logs queried with Athena, Google Cloud load balancer logs,
+Cloudflare and CloudFront logs, OpenTelemetry tracing, <code>tcpdump</code>, and
+Wireshark.</p>
+<h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
+<h3 id="a-chain-is-several-separate-connections">A chain is several separate connections<a class="headerlink" href="#a-chain-is-several-separate-connections" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Hop</th>
+<th>Owns these settings</th>
+<th>Writes these logs</th>
+<th>Adds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CDN (Cloudflare, CloudFront)</td>
+<td>Origin connect and read timeouts, header limits, cache rules</td>
+<td>Edge logs with a ray or request ID</td>
+<td><code>cf-ray</code>, <code>x-amz-cf-id</code>, <code>Via</code>, client IP headers</td>
+</tr>
+<tr>
+<td>Cloud load balancer (ALB, Google Cloud)</td>
+<td>Idle or backend timeout, header limits, deregistration delay</td>
+<td>Access logs (off by default on ALB)</td>
+<td><code>X-Forwarded-*</code>, <code>X-Amzn-Trace-Id</code> or <code>X-Cloud-Trace-Context</code></td>
+</tr>
+<tr>
+<td>Nginx or ingress</td>
+<td><code>proxy_*_timeout</code>, buffers, <code>client_max_body_size</code>, retries</td>
+<td><code>access.log</code>, <code>error.log</code></td>
+<td><code>X-Request-Id</code> (if configured), <code>X-Forwarded-For</code></td>
+</tr>
+<tr>
+<td>Gateway or sidecar</td>
+<td>Route timeouts, retries, rate limits</td>
+<td>Access logs with response flags</td>
+<td>Identity headers, trace context</td>
+</tr>
+<tr>
+<td>App (Node.js)</td>
+<td><code>keepAliveTimeout</code>, <code>headersTimeout</code>, <code>requestTimeout</code>, body limits</td>
+<td>Application logs</td>
+<td>The response</td>
+</tr>
+</tbody>
+</table>
+<p>Every arrow between two rows is its own TCP (and maybe TLS) connection,
+with its own idle timer on each end. The response the client gets was
+produced by exactly one of these hops; the others only relayed it.</p>
+<h3 id="which-hop-answered">Which hop answered?<a class="headerlink" href="#which-hop-answered" title="Permanent link">&para;</a></h3>
+<p><img alt="Diagram: a flow for finding the hop that generated a 5xx. Read the status, the Server and Via headers, vendor IDs such as cf-ray, x-amz-cf-id, and X-Cache, and the body format. Server: cloudflare with 52x means Cloudflare could not get a usable answer from the origin: 520 unknown or empty, 521 refused, 522 connect timeout after 19 seconds, 524 no answer within 125 seconds, 525 and 526 TLS. Server: CloudFront with X-Cache: Error from cloudfront means 502 TLS or DNS problems toward the origin or 504 no answer within 30 seconds. Server: awselb/2.0 means the ALB generated it: 502 target reset, closed, or malformed response, 503 no targets, 504 target silent past the idle timeout. Server: nginx with an HTML error page means nginx generated it, and error.log says connection refused, upstream timed out, prematurely closed, or too big header. A JSON error with your request ID means the app generated it. Then follow the request ID inward; the innermost hop that logged an error, or a 499 or 460 for a client that left, is the one to look at first." src="../which-hop-answered.svg" /></p>
+<p>The same status code means different things at different hops:</p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Generated by</th>
+<th>Usual meaning</th>
+<th>Where to look</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>502</code></td>
+<td>Nginx</td>
+<td>Upstream refused (<code>connect() failed (111: Connection refused)</code>), reset or closed the connection (<code>upstream prematurely closed connection</code>), sent an invalid or too-large header (<code>upstream sent too big header</code>), or no server was available (<code>no live upstreams</code>)</td>
+<td>Nginx <code>error.log</code></td>
+</tr>
+<tr>
+<td><code>502</code></td>
+<td>ALB</td>
+<td>Target sent RST or FIN with a request outstanding, malformed response, response headers over 32 KB, TLS error to the target, deregistration delay elapsed mid-request</td>
+<td>ALB access log: <code>target_status_code</code> is <code>-</code></td>
+</tr>
+<tr>
+<td><code>502</code>, <code>520</code> to <code>526</code></td>
+<td>CDN</td>
+<td>Cannot reach, connect to, or verify the origin</td>
+<td>CDN logs; test the origin directly</td>
+</tr>
+<tr>
+<td><code>503</code></td>
+<td>Nginx</td>
+<td><code>limit_req</code> or <code>limit_conn</code> rejection (their default status is <code>503</code>), or your own <code>return 503</code></td>
+<td>Access log with the location; set <code>limit_req_status 429</code></td>
+</tr>
+<tr>
+<td><code>503</code></td>
+<td>ALB</td>
+<td>No registered or healthy targets in the target group</td>
+<td>Target health</td>
+</tr>
+<tr>
+<td><code>503</code></td>
+<td>App or gateway</td>
+<td>Overloaded, draining, or a circuit breaker open</td>
+<td>App logs, gateway flags</td>
+</tr>
+<tr>
+<td><code>504</code></td>
+<td>Nginx</td>
+<td><code>upstream timed out (110: Connection timed out) while reading response header from upstream</code></td>
+<td><code>proxy_read_timeout</code> versus app duration</td>
+</tr>
+<tr>
+<td><code>504</code></td>
+<td>ALB</td>
+<td>Could not connect within 10 s, or the target sent nothing before the idle timeout</td>
+<td><code>target_processing_time</code> of <code>-1</code></td>
+</tr>
+<tr>
+<td><code>504</code>, <code>524</code></td>
+<td>CDN</td>
+<td>Origin silent past the response timeout (CloudFront 30 s, Cloudflare 125 s)</td>
+<td>Origin latency</td>
+</tr>
+<tr>
+<td><code>499</code></td>
+<td>Nginx (log only)</td>
+<td>The client (or the proxy in front) closed the connection before Nginx answered</td>
+<td>The hop in front timed out first</td>
+</tr>
+<tr>
+<td><code>460</code></td>
+<td>ALB (log only)</td>
+<td>The client closed the connection before the idle timeout</td>
+<td>Client timeout shorter than the server's work</td>
+</tr>
+<tr>
+<td><code>408</code></td>
+<td>Nginx, Node, ALB</td>
+<td>The client was too slow sending headers or body</td>
+<td>Slow uploads; <code>client_body_timeout</code>, <code>requestTimeout</code></td>
+</tr>
+</tbody>
+</table>
+<p>Envoy reports the same distinctions as <strong>response flags</strong> in its access
+log: <code>UF</code> (upstream connection failure), <code>UH</code> (no healthy upstream),
+<code>UT</code> (upstream request timeout), <code>UC</code> (upstream connection termination),
+<code>URX</code> (retry limit exceeded), <code>NR</code> (no route), and <code>DC</code> (downstream
+connection termination). Google Cloud's load balancer logs carry a
+<code>statusDetails</code> field such as <code>failed_to_connect_to_backend</code>,
+<code>backend_timeout</code>, or <code>backend_connection_closed_before_data_sent_to_client</code>.</p>
+<p>A <code>499</code> or <code>460</code> is the most underrated clue: it means the hop in
+front of this one gave up first, so the real limit is a timeout further
+out, not here.</p>
+<h3 id="rule-1-request-timeouts-grow-outward">Rule 1: request timeouts grow outward<a class="headerlink" href="#rule-1-request-timeouts-grow-outward" title="Permanent link">&para;</a></h3>
+<p><img alt="Diagram: two rules as bar charts. Rule 1, request timeouts grow outward: MongoDB maxTimeMS 5 seconds, app request deadline 25 seconds, nginx proxy_read_timeout 30 seconds, and ALB idle timeout 60 seconds each exceed the hop inside them, but CloudFront's default response timeout of 30 seconds is not longer than nginx's, so GET requests may be retried up to three times; the fix is CloudFront at 45 seconds, or a 202 response with background work. Rule 2, keep-alive idle timeouts grow inward: CloudFront's 5-second origin keep-alive is shorter than the ALB's 60 seconds, and the ALB's 60 seconds is shorter than nginx's 75-second client keepalive_timeout, which is correct, but nginx's 60-second upstream keep-alive exceeds Node's default 5 seconds, which causes 502s; set Node to 65 seconds." src="../timeout-ordering.svg" /></p>
+<p>Each hop should wait a little longer than the hop inside it, so that the
+<strong>innermost</strong> hop fails first, returns a meaningful error, and logs why.
+When an outer hop gives up first, the inner hops keep working on a
+request nobody will receive, the outer hop logs a vague timeout, and the
+hop just inside it logs a client that left (<code>499</code> in Nginx, <code>460</code> on an
+ALB).</p>
+<p>A worked example. TaskFlow's <code>GET /v1/exports/2026-11.csv</code> takes 45
+seconds. The chain uses defaults:</p>
+<div class="highlight"><pre><span></span><code>Client (browser fetch, no timeout)
+  -&gt; CloudFront: response timeout 30 s, 3 connection attempts
+     -&gt; ALB: idle timeout 60 s
+        -&gt; Nginx: proxy_read_timeout 60 s
+           -&gt; Node.js: the export query runs for 45 s
+
+t = 0 s    CloudFront sends attempt 1; Node starts export #1
+t = 30 s   CloudFront hears nothing, drops the connection, and (because it is a GET) retries
+           the ALB logs 460 (client closed) for attempt 1; Node keeps running export #1
+t = 30 s   attempt 2 starts export #2
+t = 45 s   export #1 finishes; its response goes nowhere
+t = 60 s   CloudFront gives up on attempt 2 and starts attempt 3 (export #3)
+t = 75 s   export #2 finishes, also unread
+t = 90 s   CloudFront returns 504 to the browser; export #3 finishes 15 s later
+
+Result: the user waits 90 s for an error, and the database ran the export three times.
+</code></pre></div>
+<p>Fixes, in order of preference: make the export asynchronous (return
+<code>202 Accepted</code> with a job URL and let a worker produce the file), or
+order the timeouts so the innermost limit fires first (a 25-second app
+deadline, Nginx <code>proxy_read_timeout 30s</code>, CloudFront 45 seconds), and
+make the app stop work when its client disconnects (listen for the
+request's <code>close</code> event and abort the database query).</p>
+<h3 id="rule-2-keep-alive-idle-timeouts-grow-inward">Rule 2: keep-alive idle timeouts grow inward<a class="headerlink" href="#rule-2-keep-alive-idle-timeouts-grow-inward" title="Permanent link">&para;</a></h3>
+<p>Pooled keep-alive connections have the opposite rule. On every pooled
+connection there is a <strong>client side</strong> (the proxy that reuses idle
+connections) and a <strong>server side</strong> (the next hop that eventually closes
+them). The server must keep idle connections open <strong>longer</strong> than the
+client does, so the client always closes first and never sends a request
+on a connection the server is closing.</p>
+<table>
+<thead>
+<tr>
+<th>Client hop (reuses idle connections)</th>
+<th>Its idle timeout</th>
+<th>Server hop</th>
+<th>Must be longer than</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AWS ALB</td>
+<td>60 s (configurable)</td>
+<td>Your app or Nginx</td>
+<td>60 s: Node <code>keepAliveTimeout</code> 65 s, Nginx <code>keepalive_timeout</code> 75 s (its default)</td>
+</tr>
+<tr>
+<td>Google Cloud Application LB</td>
+<td>600 s (fixed)</td>
+<td>Your backend</td>
+<td>600 s: Node <code>keepAliveTimeout</code> 620 s</td>
+</tr>
+<tr>
+<td>Nginx upstream pool</td>
+<td><code>keepalive_timeout</code> 60 s</td>
+<td>Node.js</td>
+<td>60 s: Node <code>keepAliveTimeout</code> 65 s</td>
+</tr>
+<tr>
+<td>CloudFront</td>
+<td>5 s origin keep-alive (configurable)</td>
+<td>Your origin</td>
+<td>5 s: Node's default 5 s plus its 1 s buffer works, but leaves little margin</td>
+</tr>
+<tr>
+<td>Cloudflare</td>
+<td>Up to 900 s idle reuse</td>
+<td>Your origin</td>
+<td>Origin keep-alive shorter than this can race; the symptom is a <code>520</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="the-keep-alive-race">The keep-alive race<a class="headerlink" href="#the-keep-alive-race" title="Permanent link">&para;</a></h3>
+<p><img alt="Diagram: three lifelines, the client, an ALB with a 60-second idle timeout, and Node.js with a 5-second keepAliveTimeout. Request 1 flows through and 200 OK returns; the connection sits idle in the ALB's pool for 5 seconds. At 5.000 seconds Node's timer fires and it sends FIN, while at the same moment the ALB sends request 2, a POST, on that connection. Node's operating system answers with a TCP reset because the socket is closed, and the ALB returns 502 Bad Gateway because it cannot safely retry; its log shows no target status. The fix is server.keepAliveTimeout of 65 seconds, longer than the ALB's 60, so the ALB always closes idle connections first." src="../keep-alive-race.svg" /></p>
+<p>The race happens only when a request is sent on a pooled connection at
+almost exactly the moment the server's idle timer closes it, which is
+why the errors are intermittent and appear after quiet periods (when
+connections sit idle long enough to hit the timer). On Node.js 24.6 and
+later, <code>keepAliveTimeoutBuffer</code> (1 s by default) delays the actual close,
+so with the 5 s default the socket closes at about 6 s; the race is the
+same, only later.</p>
+<p>Reproduced locally with Nginx 1.31 in front of a Node.js 24 server whose
+<code>keepAliveTimeout</code> was cut to 200 ms (to make the race frequent), with
+requests spaced 185 to 215 ms apart, 300 of each method:</p>
+<ul>
+<li><code>POST</code>: 299 responses with <code>200</code> and one <code>502</code>. The Nginx error log
+  showed the connection reset while "reading response header from
+  upstream" (on Linux this appears as <code>recv() failed (104: Connection
+  reset by peer)</code>).</li>
+<li><code>GET</code>: all 300 returned <code>200</code>, yet the error log showed three resets.
+  Nginx silently retried those idempotent requests on a fresh connection
+  (<code>proxy_next_upstream error</code> is on by default) but will not resend a
+  <code>POST</code> that already reached the upstream. Behind Nginx the race
+  therefore looks like "only writes fail, rarely"; behind an ALB, which
+  does not retry, any method can fail.</li>
+</ul>
+<p>The fix is configuration, not code: set the server's keep-alive timeout
+above the client's idle timeout. One more Node.js detail: older advice
+says to set <code>headersTimeout</code> above <code>keepAliveTimeout</code>. That was needed
+for old Node.js versions; in a Node.js 24 test with <code>keepAliveTimeout</code>
+65 s and the default <code>headersTimeout</code> of 60 s, an idle connection stayed
+open for 62 seconds and served a second request normally.</p>
+<h3 id="header-and-body-size-limits-along-the-chain">Header and body size limits along the chain<a class="headerlink" href="#header-and-body-size-limits-along-the-chain" title="Permanent link">&para;</a></h3>
+<p>Limits differ per hop and per direction, and the hop that rejects the
+request is not always the one you expect:</p>
+<table>
+<thead>
+<tr>
+<th>Hop</th>
+<th>Request limit</th>
+<th>Status when exceeded</th>
+<th>Response limit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cloudflare</td>
+<td>128 KB of request headers, 16 KB URL</td>
+<td>Error from Cloudflare</td>
+<td>128 KB of response headers</td>
+</tr>
+<tr>
+<td>AWS ALB</td>
+<td>16 KB request line, 16 KB per header, 64 KB total</td>
+<td><code>400</code> (or <code>413</code>)</td>
+<td>32 KB of response headers, else <code>502</code></td>
+</tr>
+<tr>
+<td>AWS API Gateway (REST)</td>
+<td>20,480 bytes of headers, 10 MB payload</td>
+<td><code>4xx</code> from API Gateway</td>
+<td>10 MB</td>
+</tr>
+<tr>
+<td>Nginx</td>
+<td><code>client_header_buffer_size</code> 1 KB, then <code>large_client_header_buffers</code> 4 x 8 KB: one header over 8 KB gives <code>400</code> "Request Header Or Cookie Too Large", a request line over 8 KB gives <code>414</code>; <code>max_headers</code> 1,000 (1.29.8+); <code>client_max_body_size</code> 1 MB gives <code>413</code></td>
+<td><code>400</code>, <code>414</code>, <code>413</code></td>
+<td><code>proxy_buffer_size</code> (one page, 4 or 8 KB) for response headers, else <code>502</code> "upstream sent too big header"</td>
+</tr>
+<tr>
+<td>Node.js</td>
+<td>16 KB total headers (<code>maxHeaderSize</code>)</td>
+<td><code>431</code></td>
+<td>16 KB for responses it reads as a client</td>
+</tr>
+<tr>
+<td>Express</td>
+<td><code>express.json()</code> default limit 100 KB</td>
+<td><code>413</code></td>
+<td>None</td>
+</tr>
+</tbody>
+</table>
+<p>Tested locally with Nginx 1.31 and Node.js 24: a single 9 KB header was
+rejected by Nginx with <code>400</code> "Request Header Or Cookie Too Large"; three
+7 KB headers (21 KB in total, each under Nginx's 8 KB buffer) passed
+Nginx and were rejected by Node.js with <code>431</code>, so the <code>431</code> came from the
+app <em>through</em> the proxy; and a 10 KB response header from the app made
+Nginx return <code>502</code> with "upstream sent too big header while reading
+response header from upstream".</p>
+<p>The usual culprits are cookies (many analytics cookies, or a session
+stored in a cookie), large JWTs with many claims, and debug headers.
+Fix the source before raising limits, and if you must raise them, raise
+them consistently from the outside in.</p>
+<h3 id="buffering-and-streaming-surprises">Buffering and streaming surprises<a class="headerlink" href="#buffering-and-streaming-surprises" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Events arrive in bursts</strong> or streams time out: buffering plus
+  compression, or a whole-response timeout, as measured in
+  <a href="../proxying-websockets-sse-and-grpc/">proxying WebSockets, SSE, and gRPC</a>.</li>
+<li><strong>Large downloads slow the disk.</strong> When a response does not fit
+  Nginx's memory buffers, Nginx writes it to a temporary file (up to
+  <code>proxy_max_temp_file_size</code>, 1 GB by default) and logs a warning that
+  "an upstream response is buffered to a temporary file". Stream large
+  files from object storage or a CDN instead.</li>
+<li><strong>Upload progress stops at 100% and then waits.</strong> With request
+  buffering on, Nginx accepts the whole upload before the app sees a
+  byte, so the client's progress bar finishes long before the app
+  responds. Use direct-to-storage uploads with presigned URLs, or
+  <code>proxy_request_buffering off</code> for that route.</li>
+</ul>
+<h3 id="redirect-loops-and-wrong-urls-behind-tls-termination">Redirect loops and wrong URLs behind TLS termination<a class="headerlink" href="#redirect-loops-and-wrong-urls-behind-tls-termination" title="Permanent link">&para;</a></h3>
+<p>Four patterns cause most <code>ERR_TOO_MANY_REDIRECTS</code> reports and broken
+<code>Location</code> headers:</p>
+<ol>
+<li><strong>The app redirects HTTP to HTTPS but cannot see HTTPS.</strong> TLS ends at
+   the load balancer, the app sees plain HTTP, <code>req.secure</code> is false, and
+   every request is redirected to the same HTTPS URL. Fix: trust the
+   proxy (<code>app.set("trust proxy", ...)</code>) so <code>X-Forwarded-Proto</code> is read,
+   or redirect only at the edge.</li>
+<li><strong>The CDN talks HTTP to the origin while the origin forces HTTPS.</strong>
+   Cloudflare's "Flexible" mode sends plain HTTP to the origin; an origin
+   that redirects HTTP to HTTPS sends the browser back to Cloudflare,
+   which again uses HTTP. Fix: "Full (strict)" mode with a valid origin
+   certificate.</li>
+<li><strong>Nginx's own redirects use the wrong scheme or port.</strong> A request for
+   <code>/api</code> on a <code>location /api/</code> with <code>proxy_pass</code> gets Nginx's automatic
+   <code>301</code> to <code>/api/</code>. With <code>absolute_redirect on</code> (the default), Nginx
+   builds <code>http://</code> from its own listener when TLS ended at a load
+   balancer in front of it, and may include an internal port. Fix:
+   <code>absolute_redirect off;</code> to send relative redirects, or
+   <code>port_in_redirect off;</code>.</li>
+<li><strong>The app builds absolute URLs from its socket.</strong> Links and
+   <code>Location</code> headers point at <code>http://127.0.0.1:3001</code>. Fix: pass <code>Host</code>
+   and <code>X-Forwarded-Proto</code>, trust them in the app, and prefer relative
+   redirects.</li>
+</ol>
+<h3 id="stale-dns-for-upstream-host-names">Stale DNS for upstream host names<a class="headerlink" href="#stale-dns-for-upstream-host-names" title="Permanent link">&para;</a></h3>
+<p>Nginx resolves host names in <code>proxy_pass</code> and <code>upstream</code> blocks once,
+when it loads the configuration. Cloud load balancers and managed
+services change their IP addresses, so an Nginx that proxies to an
+internal ALB or an Amazon RDS endpoint by name eventually sends traffic
+to an address that no longer belongs to it: timeouts and <code>502</code>s that a
+reload "fixes". Two fixes: the <code>resolve</code> parameter on an upstream
+<code>server</code> (open-source Nginx since 1.27.3, with a <code>resolver</code> and a shared
+memory <code>zone</code>), or a variable in <code>proxy_pass</code> with a <code>resolver</code>, which
+makes Nginx resolve at request time and honour the record's TTL.</p>
+<h3 id="retries-that-multiply">Retries that multiply<a class="headerlink" href="#retries-that-multiply" title="Permanent link">&para;</a></h3>
+<p>Every layer that retries multiplies the work of a failing request:</p>
+<div class="highlight"><pre><span></span><code>Mobile client: 3 attempts
+  x CloudFront: up to 3 connection attempts for a GET
+  x Nginx: proxy_next_upstream_tries 2 (the original plus one retry)
+= up to 18 requests reaching the backends for one tap, during an outage
+</code></pre></div>
+<p>Retry at one layer only (usually the client, with backoff and jitter),
+keep proxy retries for connection failures that never reached a
+backend, and never retry non-idempotent requests without idempotency
+keys. Budgets and backoff are covered in
+<a href="../../../08-devops-and-deployment/load-balancing-and-multi-server/resilience-patterns-across-servers/">resilience patterns across servers</a>.</p>
+<h2 id="when-to-use-and-when-not-to-use">When to use and when not to use<a class="headerlink" href="#when-to-use-and-when-not-to-use" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>First tool</th>
+<th>What it tells you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Any error page</td>
+<td><code>curl -sv</code> and the response headers</td>
+<td>Which hop answered (<code>Server</code>, <code>Via</code>, vendor IDs)</td>
+</tr>
+<tr>
+<td>Slow responses</td>
+<td><code>curl -w</code> with timing variables at each hop</td>
+<td>Whether time goes to DNS, connect, TLS, or the server</td>
+</tr>
+<tr>
+<td>Works from inside, fails from outside</td>
+<td><code>curl --resolve</code> or <code>--connect-to</code> to each hop's address</td>
+<td>The first hop where behavior changes</td>
+</tr>
+<tr>
+<td>Intermittent 502s</td>
+<td>Proxy error logs and load balancer logs with timestamps</td>
+<td>Resets on reused connections, upstream closes</td>
+</tr>
+<tr>
+<td>504s or 499s</td>
+<td>Access logs with <code>$request_time</code> and <code>$upstream_response_time</code> at two adjacent hops</td>
+<td>Which timeout fired first</td>
+</tr>
+<tr>
+<td>Errors on some requests only</td>
+<td>Logs filtered by method, size, and route</td>
+<td>Retries on <code>GET</code> only, header limits, body limits</td>
+</tr>
+<tr>
+<td>Nothing makes sense</td>
+<td><code>tcpdump</code> on the proxy host, read in Wireshark</td>
+<td>Who sent the FIN or RST, and when</td>
+</tr>
+</tbody>
+</table>
+<p>Avoid debugging by changing settings in production until you know which
+hop produced the error, and avoid <code>curl -k</code> or disabled certificate
+checks as a "fix": they hide the TLS hop's problems.</p>
+<h2 id="practical-examples">Practical examples<a class="headerlink" href="#practical-examples" title="Permanent link">&para;</a></h2>
+<h3 id="bisecting-the-chain-with-curl">Bisecting the chain with curl<a class="headerlink" href="#bisecting-the-chain-with-curl" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># bisect.sh: test each hop of api.example.com from the outside in</span>
+<span class="nv">FMT</span><span class="o">=</span><span class="s1">'status=%{http_code} dns=%{time_namelookup} connect=%{time_connect} tls=%{time_appconnect} ttfb=%{time_starttransfer} total=%{time_total}\n'</span>
+
+<span class="c1"># 1. Through the CDN, as users see it (note the Server and Via headers)</span>
+curl<span class="w"> </span>-sS<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-D<span class="w"> </span>-<span class="w"> </span>-w<span class="w"> </span><span class="s2">"</span><span class="nv">$FMT</span><span class="s2">"</span><span class="w"> </span>https://api.example.com/v1/health
+
+<span class="c1"># 2. Skip the CDN: connect to the load balancer directly, keeping the Host and SNI name</span>
+curl<span class="w"> </span>-sS<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-w<span class="w"> </span><span class="s2">"</span><span class="nv">$FMT</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--connect-to<span class="w"> </span>api.example.com:443:taskflow-alb.example.net:443<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>https://api.example.com/v1/health
+
+<span class="c1"># 3. Skip the load balancer: one Nginx instance by IP, from a host in the VPC</span>
+curl<span class="w"> </span>-sS<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-w<span class="w"> </span><span class="s2">"</span><span class="nv">$FMT</span><span class="s2">"</span><span class="w"> </span>--resolve<span class="w"> </span>api.example.com:443:10.0.1.21<span class="w"> </span>https://api.example.com/v1/health
+
+<span class="c1"># 4. Skip Nginx: the app on the instance itself, with the headers Nginx would add</span>
+curl<span class="w"> </span>-sS<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-w<span class="w"> </span><span class="s2">"</span><span class="nv">$FMT</span><span class="s2">"</span><span class="w"> </span>-H<span class="w"> </span><span class="s1">'Host: api.example.com'</span><span class="w"> </span>-H<span class="w"> </span><span class="s1">'X-Forwarded-Proto: https'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>http://127.0.0.1:3001/v1/health
+</code></pre></div>
+<p>The first hop at which the symptom disappears is just outside the
+culprit. <code>--resolve</code> pins a host name to an address while keeping SNI and
+the <code>Host</code> header correct; <code>--connect-to</code> does the same with another
+host name, which suits load balancers whose addresses change.</p>
+<p>Example output when the app itself is slow (every hop shows the same
+<code>ttfb</code> minus a little network time):</p>
+<div class="highlight"><pre><span></span><code>status=200 dns=0.004 connect=0.021 tls=0.049 ttfb=2.871 total=2.874
+status=200 dns=0.002 connect=0.002 tls=0.011 ttfb=2.830 total=2.832
+status=200 dns=0.000 connect=0.001 tls=0.006 ttfb=2.826 total=2.827
+status=200 dns=0.000 connect=0.000 tls=0.000 ttfb=2.819 total=2.819
+</code></pre></div>
+<h3 id="logs-that-join-up-across-hops">Logs that join up across hops<a class="headerlink" href="#logs-that-join-up-across-hops" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># /etc/nginx/conf.d/00-log-format.conf: JSON access log with upstream timings and a request ID</span>
+<span class="k">map</span><span class="w"> </span><span class="nv">$http_x_request_id</span><span class="w"> </span><span class="nv">$req_id</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">default</span><span class="w"> </span><span class="nv">$http_x_request_id</span><span class="p">;</span><span class="w">     </span><span class="c1"># keep an ID set by the hop in front</span>
+<span class="w">    </span><span class="kn">''</span><span class="w">      </span><span class="nv">$request_id</span><span class="p">;</span><span class="w">            </span><span class="c1"># or create one here</span>
+<span class="p">}</span>
+
+<span class="k">log_format</span><span class="w"> </span><span class="s">chain</span><span class="w"> </span><span class="s">escape=json</span><span class="w"> </span><span class="s">'</span><span class="p">{</span><span class="kn">'</span>
+<span class="w">    </span><span class="s">'"time":"</span><span class="nv">$time_iso8601","req_id":"$req_id","status":$status,'</span>
+<span class="w">    </span><span class="s">'"method":"</span><span class="nv">$request_method","uri":"$request_uri","bytes":$body_bytes_sent,'</span>
+<span class="w">    </span><span class="s">'"client":"</span><span class="nv">$remote_addr","peer":"$realip_remote_addr",'</span>
+<span class="w">    </span><span class="s">'"request_time":</span><span class="nv">$request_time,'</span>
+<span class="w">    </span><span class="s">'"upstream":"</span><span class="nv">$upstream_addr","upstream_status":"$upstream_status",'</span>
+<span class="w">    </span><span class="s">'"upstream_connect":"</span><span class="nv">$upstream_connect_time","upstream_header":"$upstream_header_time",'</span>
+<span class="w">    </span><span class="s">'"upstream_response":"</span><span class="nv">$upstream_response_time"}'</span><span class="p">;</span>
+
+<span class="kn">access_log</span><span class="w"> </span><span class="s">/var/log/nginx/chain.log</span><span class="w"> </span><span class="s">chain</span><span class="p">;</span>
+</code></pre></div>
+<p>Pass the same ID inward with <code>proxy_set_header X-Request-Id $req_id;</code>
+and return it to the client (<code>add_header X-Request-Id $req_id always;</code>)
+so users can quote it. How to read typical lines:</p>
+<div class="highlight"><pre><span></span><code>{"status":499,"request_time":30.001,"upstream_status":"-",...}
+  the client or the hop in front gave up after 30 s; look one hop out (CloudFront 30 s?)
+{"status":504,"request_time":60.002,"upstream_status":"504","upstream_header":"60.001",...}
+  Nginx waited proxy_read_timeout for response headers; the app is slow or stuck
+{"status":502,"request_time":0.003,"upstream_status":"502","upstream_connect":"-",...}
+  no connection at all: the app is down or listening elsewhere
+{"status":502,"upstream":"127.0.0.1:3001, 127.0.0.1:3002","upstream_status":"502, 200",...}
+  the first instance failed and Nginx retried on the second (two values, comma separated)
+</code></pre></div>
+<p>Several upstream addresses and statuses in one entry mean Nginx tried
+more than one server, which is how silent retries show up.</p>
+<h3 id="express-a-request-id-a-deadline-and-keep-alive-above-the-proxys">Express: a request ID, a deadline, and keep-alive above the proxy's<a class="headerlink" href="#express-a-request-id-a-deadline-and-keep-alive-above-the-proxys" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// src/server.js (excerpt): cooperate with the proxies in front of the app</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">randomUUID</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"node:crypto"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">express</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"express"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">app</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">express</span><span class="p">();</span>
+<span class="nx">app</span><span class="p">.</span><span class="nx">set</span><span class="p">(</span><span class="s2">"trust proxy"</span><span class="p">,</span><span class="w"> </span><span class="s2">"loopback"</span><span class="p">);</span>
+
+<span class="c1">// Reuse the proxy's request ID, or create one; echo it back for support tickets</span>
+<span class="nx">app</span><span class="p">.</span><span class="nx">use</span><span class="p">((</span><span class="nx">req</span><span class="p">,</span><span class="w"> </span><span class="nx">res</span><span class="p">,</span><span class="w"> </span><span class="nx">next</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">req</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">req</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"x-request-id"</span><span class="p">)</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="nx">randomUUID</span><span class="p">();</span>
+<span class="w">  </span><span class="nx">res</span><span class="p">.</span><span class="nx">set</span><span class="p">(</span><span class="s2">"X-Request-Id"</span><span class="p">,</span><span class="w"> </span><span class="nx">req</span><span class="p">.</span><span class="nx">id</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">next</span><span class="p">();</span>
+<span class="p">});</span>
+
+<span class="c1">// Node.js 24.16+ gives each request req.signal, aborted if the client or proxy disconnects early.</span>
+<span class="c1">// Combine it with a deadline shorter than the proxy's read timeout (30 s).</span>
+<span class="nx">app</span><span class="p">.</span><span class="nx">use</span><span class="p">((</span><span class="nx">req</span><span class="p">,</span><span class="w"> </span><span class="nx">res</span><span class="p">,</span><span class="w"> </span><span class="nx">next</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">res</span><span class="p">.</span><span class="nx">locals</span><span class="p">.</span><span class="nx">signal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">AbortSignal</span><span class="p">.</span><span class="nx">any</span><span class="p">([</span><span class="nx">req</span><span class="p">.</span><span class="nx">signal</span><span class="p">,</span><span class="w"> </span><span class="nx">AbortSignal</span><span class="p">.</span><span class="nx">timeout</span><span class="p">(</span><span class="mf">25</span><span class="nx">_000</span><span class="p">)]);</span>
+<span class="w">  </span><span class="nx">next</span><span class="p">();</span>
+<span class="p">});</span>
+
+<span class="nx">app</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"/v1/health"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">req</span><span class="p">,</span><span class="w"> </span><span class="nx">res</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">json</span><span class="p">({</span><span class="w"> </span><span class="nx">ok</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="nx">req</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="p">}));</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">server</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">app</span><span class="p">.</span><span class="nx">listen</span><span class="p">(</span><span class="mf">3001</span><span class="p">,</span><span class="w"> </span><span class="s2">"127.0.0.1"</span><span class="p">);</span>
+<span class="nx">server</span><span class="p">.</span><span class="nx">keepAliveTimeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">65</span><span class="nx">_000</span><span class="p">;</span><span class="w"> </span><span class="c1">// longer than Nginx's upstream keepalive_timeout and the ALB's 60 s</span>
+</code></pre></div>
+<p>Pass <code>res.locals.signal</code> to anything that accepts an <code>AbortSignal</code>
+(<code>fetch</code>, many database drivers' query options), and set the database's
+own limit (MongoDB <code>maxTimeMS</code>) below the request deadline. On Node.js
+versions before 24.16, build the same signal from the response's <code>close</code>
+event instead.</p>
+<h3 id="finding-the-failing-hop-in-alb-access-logs">Finding the failing hop in ALB access logs<a class="headerlink" href="#finding-the-failing-hop-in-alb-access-logs" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1">-- alb_5xx_by_cause.sql: Athena query over ALB access logs (table created as in the Athena guide)</span>
+<span class="k">SELECT</span>
+<span class="w">  </span><span class="n">elb_status_code</span><span class="p">,</span>
+<span class="w">  </span><span class="n">target_status_code</span><span class="p">,</span>
+<span class="w">  </span><span class="k">CASE</span>
+<span class="w">    </span><span class="k">WHEN</span><span class="w"> </span><span class="n">target_status_code</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'-'</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">target_processing_time</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="mi">1</span><span class="w"> </span><span class="k">THEN</span><span class="w"> </span><span class="s1">'no response from target'</span>
+<span class="w">    </span><span class="k">WHEN</span><span class="w"> </span><span class="n">target_status_code</span><span class="w"> </span><span class="k">LIKE</span><span class="w"> </span><span class="s1">'5%'</span><span class="w"> </span><span class="k">THEN</span><span class="w"> </span><span class="s1">'target returned the error'</span>
+<span class="w">    </span><span class="k">ELSE</span><span class="w"> </span><span class="s1">'load balancer generated it'</span>
+<span class="w">  </span><span class="k">END</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">cause</span><span class="p">,</span>
+<span class="w">  </span><span class="k">count</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">requests</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">alb_logs</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="k">day</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'2026/11/27'</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">elb_status_code</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">500</span>
+<span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">requests</span><span class="w"> </span><span class="k">DESC</span><span class="p">;</span>
+</code></pre></div>
+<p><code>elb_status_code</code> is what the client got; <code>target_status_code</code> is what
+the target said (<code>-</code> if it said nothing). A <code>502</code> with target status <code>-</code>
+and processing times of <code>-1</code> is the keep-alive race or a crashed target;
+a <code>502</code> with target status <code>502</code> came from Nginx or the app behind the
+balancer.</p>
+<h3 id="fixing-upstream-dns-and-redirects-in-nginx">Fixing upstream DNS and redirects in Nginx<a class="headerlink" href="#fixing-upstream-dns-and-redirects-in-nginx" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># /etc/nginx/conf.d/taskflow-reports.conf: re-resolve a load balancer name, send relative redirects</span>
+<span class="k">resolver</span><span class="w"> </span><span class="mi">10</span><span class="s">.0.0.2</span><span class="w"> </span><span class="s">valid=30s</span><span class="p">;</span><span class="w">          </span><span class="c1"># the VPC resolver; honour short TTLs</span>
+
+<span class="k">upstream</span><span class="w"> </span><span class="s">reports_alb</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">zone</span><span class="w"> </span><span class="s">reports_alb</span><span class="w"> </span><span class="mi">64k</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">server</span><span class="w"> </span><span class="n">internal-reports.example.net</span><span class="p">:</span><span class="mi">80</span><span class="w"> </span><span class="s">resolve</span><span class="p">;</span><span class="w">   </span><span class="c1"># open-source nginx 1.27.3+</span>
+<span class="w">    </span><span class="kn">keepalive</span><span class="w"> </span><span class="mi">16</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">server</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">listen</span><span class="w"> </span><span class="mi">80</span><span class="p">;</span><span class="w">                         </span><span class="c1"># TLS ends at the load balancer in front</span>
+<span class="w">    </span><span class="kn">server_name</span><span class="w"> </span><span class="s">reports.example.com</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">absolute_redirect</span><span class="w"> </span><span class="no">off</span><span class="p">;</span><span class="w">             </span><span class="c1"># "Location: /reports/" instead of http://...:80/reports/</span>
+
+<span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="s">/reports/</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kn">proxy_pass</span><span class="w"> </span><span class="s">http://reports_alb</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">Host</span><span class="w">              </span><span class="nv">$host</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">X-Forwarded-Proto</span><span class="w"> </span><span class="s">https</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h2 id="best-practices">Best practices<a class="headerlink" href="#best-practices" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Write down the timeout chain for every route class (normal API,
+  uploads, exports, streams) with each hop's value, and keep request
+  timeouts growing outward and keep-alive timeouts growing inward.</li>
+<li>Set Node.js <code>keepAliveTimeout</code> above every idle timeout in front of
+  it (65 s behind 60 s; 620 s behind Google Cloud's 600 s).</li>
+<li>Generate or accept one request ID at the edge, pass it to every hop,
+  log it everywhere, and return it to the client.</li>
+<li>Log upstream address, status, and connect, header, and response times
+  at every proxy; enable load balancer access logs before you need them.</li>
+<li>Retry at one layer, for idempotent requests or connection failures
+  only, with a budget.</li>
+<li>Make slow work asynchronous instead of raising timeouts across the
+  chain.</li>
+<li>Keep headers small; raise header limits consistently from the outside
+  in when you must.</li>
+<li>Use relative redirects, trust <code>X-Forwarded-Proto</code> from your own proxy,
+  and run CDNs in strict TLS mode.</li>
+<li>Re-resolve upstream host names that belong to cloud services.</li>
+<li>Bisect with <code>curl --resolve</code> and <code>--connect-to</code> before changing any
+  setting.</li>
+</ul>
+<h2 id="in-production">In production<a class="headerlink" href="#in-production" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>A burst of 502s after quiet periods, mostly on POST.</strong>
+  <em>Detect:</em> ALB logs show <code>502</code> with target status <code>-</code> and <code>-1</code> processing
+  times; Nginx logs connection resets "while reading response header".
+  <em>Cause:</em> the app's keep-alive timeout (Node's default 5 s) is shorter
+  than the proxy's idle timeout. <em>Fix:</em> <code>server.keepAliveTimeout = 65_000</code>
+  behind a 60 s idle timeout.</li>
+<li><strong>A slow export runs several times and the user still gets 504.</strong>
+  <em>Detect:</em> app logs show the same export starting every 30 s; the ALB
+  logs <code>460</code> for the abandoned attempts. <em>Cause:</em> CloudFront's 30 s
+  response timeout and GET retries.
+  <em>Fix:</em> asynchronous export with <code>202</code>, or timeouts ordered inside out.</li>
+<li><strong>Users with many cookies get 400 errors.</strong>
+  <em>Detect:</em> Nginx's "Request Header Or Cookie Too Large" page or <code>431</code>
+  from the app; only some users affected. <em>Cause:</em> cookie bloat beyond a
+  hop's header limit. <em>Fix:</em> remove or shrink cookies; raise limits from
+  the outside in.</li>
+<li><strong>Infinite redirects after moving TLS to the load balancer.</strong>
+  <em>Detect:</em> the browser reports too many redirects; every response is a
+  <code>301</code> to the same HTTPS URL. <em>Cause:</em> the app or Nginx cannot see that
+  the original request was HTTPS. <em>Fix:</em> trust <code>X-Forwarded-Proto</code> from
+  the balancer, or redirect only at the edge.</li>
+<li><strong>Nginx fails a few hours after the internal ALB changed addresses.</strong>
+  <em>Detect:</em> <code>upstream timed out</code> or <code>connect() failed</code> to an IP that no
+  longer belongs to the ALB; a reload fixes it. <em>Cause:</em> names resolved
+  once at startup. <em>Fix:</em> <code>resolve</code> on the upstream server or a variable
+  with a <code>resolver</code>.</li>
+<li><strong>Rate-limited clients see 503 instead of 429.</strong>
+  <em>Detect:</em> <code>503</code> from Nginx with no upstream status, matching a
+  <code>limit_req</code> location. <em>Cause:</em> the default <code>limit_req_status 503</code>.
+  <em>Fix:</em> <code>limit_req_status 429;</code> so clients back off correctly and
+  dashboards do not count it as an outage.</li>
+<li><strong>An outage turns into an overload when it recovers.</strong>
+  <em>Detect:</em> backend request rate several times the client rate during
+  errors. <em>Cause:</em> retries at the client, the CDN, and the proxy
+  multiplying. <em>Fix:</em> retry at one layer with a budget and jitter.</li>
+</ul>
+<h2 id="important-terminology">Important terminology<a class="headerlink" href="#important-terminology" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Proxy chain:</strong> The sequence of proxies a request crosses, each with
+  its own connections and settings.</li>
+<li><strong>Hop:</strong> One proxy or server in the chain.</li>
+<li><strong>Upstream / downstream:</strong> Toward the backend / toward the client.</li>
+<li><strong>Idle timeout:</strong> The time an open connection may carry no data.</li>
+<li><strong>Response (read) timeout:</strong> The time a proxy waits for the next hop's
+  answer.</li>
+<li><strong>Keep-alive race:</strong> A request sent on a pooled connection at the
+  moment the server closes it, answered with a TCP reset.</li>
+<li><strong><code>499</code>:</strong> Nginx's log code for a client that closed the connection
+  before the response.</li>
+<li><strong>Response flags:</strong> Envoy's short codes for why a request failed.</li>
+<li><strong>Request ID / correlation ID:</strong> An identifier passed to and logged by
+  every hop for one request.</li>
+<li><strong>Bisecting:</strong> Testing hop by hop, from the outside in, to find where
+  behavior changes.</li>
+<li><strong>Retry amplification:</strong> The multiplication of backend requests when
+  several layers retry.</li>
+</ul>
+<h2 id="common-mistakes-and-misconceptions">Common mistakes and misconceptions<a class="headerlink" href="#common-mistakes-and-misconceptions" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Reading app logs first for a <code>502</code> the app never saw.</li>
+<li>Assuming the same status code means the same thing at every hop.</li>
+<li>Raising every timeout to fix one slow endpoint.</li>
+<li>Setting the app's keep-alive timeout shorter than the proxy's idle
+  timeout, or leaving Node's 5-second default behind a load balancer.</li>
+<li>Believing an intermittent 502 that only hits <code>POST</code> is an application
+  bug; proxies silently retry <code>GET</code>.</li>
+<li>Treating <code>499</code> as an Nginx error rather than as a sign that an outer
+  hop timed out.</li>
+<li>Fixing a redirect loop by disabling HTTPS redirects instead of trusting
+  <code>X-Forwarded-Proto</code>.</li>
+<li>Raising Nginx header limits while a load balancer in front keeps a
+  smaller one.</li>
+<li>Proxying to cloud host names that Nginx resolved once and cached
+  forever.</li>
+</ul>
+<h2 id="revision-questions">Revision questions<a class="headerlink" href="#revision-questions" title="Permanent link">&para;</a></h2>
+<ol>
+<li>A user gets <code>502</code> with <code>Server: awselb/2.0</code>, and the ALB log shows
+   target status <code>-</code> and target processing time <code>-1</code>. What are the likely
+   causes, and which app setting do you check first?</li>
+<li>State the two timeout-ordering rules and explain why they point in
+   opposite directions.</li>
+<li>A chain has CloudFront (30 s response timeout, 3 attempts), an ALB
+   (60 s), Nginx (<code>proxy_read_timeout 60s</code>), and an export that takes
+   50 s. How long does the user wait, how many times does the export run,
+   and what does the ALB log? (About 90 s and a <code>504</code>; three runs; <code>460</code>
+   for each attempt that CloudFront abandoned.)</li>
+<li>Why did the local keep-alive race produce a <code>502</code> for <code>POST</code> but
+   none for <code>GET</code>, even though the error log showed resets for both?</li>
+<li>Three 7 KB headers pass Nginx but fail with <code>431</code>. Which hop rejected
+   them, and how do you prove it?</li>
+<li>List four causes of redirect loops behind TLS termination and the fix
+   for each.</li>
+<li>Why does Nginx keep sending traffic to an old address of an internal
+   load balancer, and what are two fixes?</li>
+<li>A mobile client retries 3 times, the CDN makes up to 3 attempts, and
+   Nginx tries 2 upstreams. How many backend requests can one tap cause
+   during an outage, and how do you bring it to at most 3? (Up to 18;
+   retry only at the client, with backoff and jitter.)</li>
+</ol>
+<h2 id="further-learning">Further learning<a class="headerlink" href="#further-learning" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-troubleshooting.html">AWS: Troubleshoot your Application Load Balancers</a></li>
+<li><a href="https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-access-logs.html">AWS: Access logs for your Application Load Balancer</a></li>
+<li><a href="https://docs.cloud.google.com/load-balancing/docs/https/https-logging-monitoring">Google Cloud: Logging and monitoring for external Application Load Balancers</a></li>
+<li><a href="https://developers.cloudflare.com/fundamentals/reference/connection-limits/">Cloudflare: Connection limits</a></li>
+<li><a href="https://nginx.org/en/docs/http/ngx_http_upstream_module.html">nginx: ngx_http_upstream_module (variables and resolve)</a></li>
+<li><a href="https://www.envoyproxy.io/docs/envoy/latest/configuration/observability/access_log/usage">Envoy: Access logging and response flags</a></li>
+<li><a href="https://everything.curl.dev/">curl: Everything curl</a></li>
+<li>Next: <a href="../interview-questions-and-answers/">reverse proxy interview questions and answers</a>. Back to the <a href="../">reverse proxy overview</a>.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <nav class="md-content-nav" aria-label="Page navigation">
+    
+      <a href="../api-gateways-and-edge-proxies/" class="md-content-nav__link md-content-nav__link--previous" aria-label="Previous: API Gateways and Edge Proxies">
+        <span class="md-content-nav__direction">&larr; Previous</span>
+        <span class="md-content-nav__title">API Gateways and Edge Proxies</span>
+      </a>
+    
+    
+      <a href="../cheat-sheet/" class="md-content-nav__link md-content-nav__link--next" aria-label="Next: Cheat Sheet">
+        <span class="md-content-nav__direction">Next &rarr;</span>
+        <span class="md-content-nav__title">Cheat Sheet</span>
+      </a>
+    
+  </nav>
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.instant", "navigation.tabs", "navigation.sections", "navigation.prune", "navigation.top", "search.suggest", "search.highlight", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../../javascripts/external-links.js"></script>
+      
+    
+  </body>
+</html>

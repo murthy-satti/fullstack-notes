@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="470" viewBox="0 0 880 470" role="img" aria-labelledby="lrp-title lrp-desc">
+  <title id="lrp-title">The limits a request meets on its way through one server, and what each looks like when it is hit</title>
+  <desc id="lrp-desc">Six boxes in two rows, connected by arrows in request order. First, the cloud network: per-instance allowances for tracked connections and packets per second; when exceeded, packets are dropped and the ENA conntrack and pps allowance counters rise. Second, the kernel's listen queues: the SYN queue sized by tcp_max_syn_backlog, the accept queue sized by the smaller of the application's backlog and net.core.somaxconn, which defaults to 4096, and the netfilter connection tracking table sized by nf_conntrack_max; when full, ListenOverflows rise or the kernel logs nf_conntrack table full, dropping packet. Third, nginx: worker_connections defaults to 512 per worker, open files are limited by worker_rlimit_nofile and the service's LimitNOFILE, and every proxied request uses two connections; when exceeded, the error log says worker_connections are not enough, or calls fail with EMFILE, too many open files. Fourth, ports to the upstream: ephemeral ports 32768 to 60999, 28,232 per source and destination pair, and each closed connection waits 60 seconds in TIME_WAIT; when exhausted, connect fails with EADDRNOTAVAIL. Fifth, the Node.js process: open files limited by LimitNOFILE, one core for the event loop, and the V8 heap limit; symptoms are EMFILE errors and event-loop lag. Sixth, memory: the cgroup MemoryMax, swap and swappiness, which defaults to 60, and the OOM killer; the symptom is Out of memory, Killed process in the kernel log.</desc>
+  <defs>
+    <marker id="lrp-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0 8 4 0 8z" fill="#40566b"/>
+    </marker>
+  </defs>
+  <rect width="880" height="470" rx="14" fill="#f5f7fb"/>
+  <g font-family="Arial, sans-serif">
+    <text x="24" y="30" font-size="13" font-weight="700" fill="#40566b">Every hop has its own ceiling: one request through one TaskFlow server</text>
+
+    <rect x="24" y="46" width="256" height="170" rx="10" fill="#e5efff" stroke="#4774aa" stroke-width="2"/>
+    <text x="40" y="70" font-size="14" font-weight="700" fill="#263e5a">1. Cloud network</text>
+    <g font-size="12" fill="#263e5a">
+      <text x="40" y="94">tracked-connections allowance</text>
+      <text x="40" y="112">packets-per-second allowance</text>
+      <text x="40" y="130">bandwidth baseline and burst</text>
+    </g>
+
+    <rect x="312" y="46" width="256" height="170" rx="10" fill="#f0e9fb" stroke="#8062a8" stroke-width="2"/>
+    <text x="328" y="70" font-size="14" font-weight="700" fill="#463365">2. Kernel queues and tables</text>
+    <g font-size="12" fill="#463365">
+      <text x="328" y="94">SYN queue: tcp_max_syn_backlog</text>
+      <text x="328" y="112">accept queue: min(backlog,</text>
+      <text x="328" y="130">  net.core.somaxconn = 4096)</text>
+      <text x="328" y="148">conntrack: nf_conntrack_max</text>
+    </g>
+
+    <rect x="600" y="46" width="256" height="170" rx="10" fill="#e5efff" stroke="#4774aa" stroke-width="2"/>
+    <text x="616" y="70" font-size="14" font-weight="700" fill="#263e5a">3. nginx</text>
+    <g font-size="12" fill="#263e5a">
+      <text x="616" y="94">worker_connections: 512 default</text>
+      <text x="616" y="112">open files: worker_rlimit_nofile</text>
+      <text x="616" y="130">and the unit's LimitNOFILE</text>
+      <text x="616" y="148">2 connections per proxied request</text>
+    </g>
+
+    <rect x="24" y="256" width="256" height="170" rx="10" fill="#e5efff" stroke="#4774aa" stroke-width="2"/>
+    <text x="40" y="280" font-size="14" font-weight="700" fill="#263e5a">4. Ports to the upstream</text>
+    <g font-size="12" fill="#263e5a">
+      <text x="40" y="304">ephemeral 32768-60999 = 28,232</text>
+      <text x="40" y="322">per source/destination pair</text>
+      <text x="40" y="340">TIME_WAIT holds each for 60 s</text>
+      <text x="40" y="358">fix: keep-alive or Unix sockets</text>
+    </g>
+
+    <rect x="312" y="256" width="256" height="170" rx="10" fill="#fff0d9" stroke="#bd7a20" stroke-width="2"/>
+    <text x="328" y="280" font-size="14" font-weight="700" fill="#66400f">5. Node.js process</text>
+    <g font-size="12" fill="#66400f">
+      <text x="328" y="304">open files: LimitNOFILE</text>
+      <text x="328" y="322">event loop: one core</text>
+      <text x="328" y="340">heap: --max-old-space-size</text>
+      <text x="328" y="358">libuv pool: 4 threads default</text>
+    </g>
+
+    <rect x="600" y="256" width="256" height="170" rx="10" fill="#e5efff" stroke="#4774aa" stroke-width="2"/>
+    <text x="616" y="280" font-size="14" font-weight="700" fill="#263e5a">6. Memory</text>
+    <g font-size="12" fill="#263e5a">
+      <text x="616" y="304">cgroup MemoryHigh and MemoryMax</text>
+      <text x="616" y="322">swap; vm.swappiness = 60</text>
+      <text x="616" y="340">OOM killer picks a victim by</text>
+      <text x="616" y="358">badness and oom_score_adj</text>
+    </g>
+
+    <g font-size="11.5" fill="#6e2a24">
+      <rect x="36" y="160" width="232" height="44" rx="6" fill="#fbe9e7" stroke="#b5524b" stroke-width="1.5"/>
+      <text x="46" y="178">when hit: drops; ENA counters</text>
+      <text x="46" y="195">conntrack/pps_allowance_exceeded</text>
+      <rect x="324" y="160" width="232" height="44" rx="6" fill="#fbe9e7" stroke="#b5524b" stroke-width="1.5"/>
+      <text x="334" y="178">when hit: ListenOverflows rise;</text>
+      <text x="334" y="195">"nf_conntrack: table full"</text>
+      <rect x="612" y="160" width="232" height="44" rx="6" fill="#fbe9e7" stroke="#b5524b" stroke-width="1.5"/>
+      <text x="622" y="178">when hit: "worker_connections</text>
+      <text x="622" y="195">are not enough"; EMFILE errors</text>
+      <rect x="36" y="370" width="232" height="44" rx="6" fill="#fbe9e7" stroke="#b5524b" stroke-width="1.5"/>
+      <text x="46" y="388">when hit: connect() fails with</text>
+      <text x="46" y="405">EADDRNOTAVAIL</text>
+      <rect x="324" y="370" width="232" height="44" rx="6" fill="#fbe9e7" stroke="#b5524b" stroke-width="1.5"/>
+      <text x="334" y="388">when hit: EMFILE errors,</text>
+      <text x="334" y="405">event-loop lag, heap OOM crash</text>
+      <rect x="612" y="370" width="232" height="44" rx="6" fill="#fbe9e7" stroke="#b5524b" stroke-width="1.5"/>
+      <text x="622" y="388">when hit: "Out of memory:</text>
+      <text x="622" y="405">Killed process" in journalctl -k</text>
+    </g>
+
+    <g fill="none" stroke="#40566b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M280 131H310" marker-end="url(#lrp-arrow)"/>
+      <path d="M568 131H598" marker-end="url(#lrp-arrow)"/>
+      <path d="M728 216V236H152V254" marker-end="url(#lrp-arrow)"/>
+      <path d="M280 341H310" marker-end="url(#lrp-arrow)"/>
+      <path d="M568 341H598" marker-end="url(#lrp-arrow)"/>
+    </g>
+
+    <text x="440" y="454" font-size="13" fill="#40566b" text-anchor="middle">Find the limit you hit from its error message, then raise it or remove the need for it.</text>
+  </g>
+</svg>

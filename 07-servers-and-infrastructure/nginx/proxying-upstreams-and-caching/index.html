@@ -1,0 +1,3549 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A practical learning guide to full-stack engineering.">
+      
+      
+        <meta name="author" content="Murthy Satti">
+      
+      
+      
+        <link rel="prev" href="../static-files-compression-and-http2-http3/">
+      
+      
+        <link rel="next" href="../cheat-sheet/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Proxying, Caching and Protecting Upstreams - Full Stack Engineering Notes</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#proxying-caching-and-protecting-upstreams" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Full Stack Engineering Notes" class="md-header__button md-logo" aria-label="Full Stack Engineering Notes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Full Stack Engineering Notes
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Proxying, Caching and Protecting Upstreams
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../01-networking-and-protocols/" class="md-tabs__link">
+          
+  
+  
+  Networking and Protocols
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../02-frontend-development/" class="md-tabs__link">
+          
+  
+  
+  Frontend Development
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../03-backend-development/" class="md-tabs__link">
+          
+  
+  
+  Backend Development
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../04-databases/" class="md-tabs__link">
+          
+  
+  
+  Databases
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../05-application-architecture/" class="md-tabs__link">
+          
+  
+  
+  Application Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../06-ai-and-machine-learning/" class="md-tabs__link">
+          
+  
+  
+  AI and Machine Learning
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  
+  Servers and Infrastructure
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../08-devops-and-deployment/" class="md-tabs__link">
+          
+  
+  
+  DevOps and Deployment
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../09-operating-systems-and-linux/" class="md-tabs__link">
+          
+  
+  
+  Operating Systems and Linux
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../10-security-and-testing/" class="md-tabs__link">
+          
+  
+  
+  Security and Testing
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../11-rust-and-systems-programming/" class="md-tabs__link">
+          
+  
+  
+  Rust and Systems Programming
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+
+
+
+
+
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Full Stack Engineering Notes" class="md-nav__button md-logo" aria-label="Full Stack Engineering Notes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Full Stack Engineering Notes
+  </label>
+  
+    <div class="md-nav__home md-nav__home--root">
+      
+        <a href="../../" class="md-nav__link" aria-label="Back to Servers and Infrastructure">
+          <span class="md-ellipsis">&larr; Back to Servers</span>
+        </a>
+      
+    </div>
+  
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../01-networking-and-protocols/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Networking and Protocols
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../02-frontend-development/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frontend Development
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../03-backend-development/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend Development
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../04-databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databases
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../05-application-architecture/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Application Architecture
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../06-ai-and-machine-learning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI and Machine Learning
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        
+          
+          
+        
+        <nav class="md-nav" data-md-level="1" aria-label="Infrastructure module lessons" aria-expanded="true">
+          
+            <div class="md-nav__home md-nav__home--mobile">
+              
+                <a href="../../" class="md-nav__link" aria-label="Back to Servers and Infrastructure">
+                  <span class="md-ellipsis">&larr; Back to Servers</span>
+                </a>
+              
+            </div>
+          
+          
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+                  
+                  
+  
+  
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+    
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                    
+  
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+        
+        
+      
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_4" checked>
+        
+          
+          
+            <label class="md-nav__link" for="__nav_8_4" id="__nav_8_4_label" tabindex="">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nginx
+  
+
+    
+  </span>
+  
+  
+
+              <span class="md-nav__icon md-icon"></span>
+            </label>
+          
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_4_label" aria-expanded="true">
+          
+          
+            <label class="md-nav__title" for="__nav_8_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+    Nginx
+  
+
+            </label>
+          
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../nginx-architecture-and-request-processing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nginx Architecture and Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../static-files-compression-and-http2-http3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Static Files, Compression, HTTP/2 and HTTP/3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proxying, Caching and Protecting Upstreams
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proxying, Caching and Protecting Upstreams
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-it-matters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why it matters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#real-world-usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Real-world usage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-proxy_pass-builds-the-upstream-request" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How proxy_pass builds the upstream request
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#upstream-groups-and-keep-alive" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upstream groups and keep-alive
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#timeouts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Timeouts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#buffering" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Buffering
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#retries-and-their-idempotency-risk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Retries and their idempotency risk
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#proxy_cache-and-microcaching" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        proxy_cache and microcaching
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rate-limiting-with-limit_req" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rate limiting with limit_req
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#access-control-and-authentication" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Access control and authentication
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#security-headers-and-request-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security headers and request limits
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-to-use-and-when-not-to-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When to use and when not to use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#practical-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Practical examples
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Practical examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#taskflow-api-behind-nginx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TaskFlow API behind Nginx
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-auth-service-endpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The auth service endpoint
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#measure-your-limits-locally" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Measure your limits locally
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#best-practices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Best practices
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-production" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In production
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#important-terminology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Important terminology
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-mistakes-and-misconceptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common mistakes and misconceptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#revision-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revision questions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#further-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Further learning
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cheat-sheet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cheat Sheet
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../interview-questions-and-answers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Interview Questions and Answers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+
+                  
+                
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../08-devops-and-deployment/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DevOps and Deployment
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../09-operating-systems-and-linux/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operating Systems and Linux
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../10-security-and-testing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and Testing
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../11-rust-and-systems-programming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rust and Systems Programming
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-it-matters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why it matters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#real-world-usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Real-world usage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-proxy_pass-builds-the-upstream-request" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How proxy_pass builds the upstream request
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#upstream-groups-and-keep-alive" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upstream groups and keep-alive
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#timeouts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Timeouts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#buffering" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Buffering
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#retries-and-their-idempotency-risk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Retries and their idempotency risk
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#proxy_cache-and-microcaching" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        proxy_cache and microcaching
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rate-limiting-with-limit_req" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rate limiting with limit_req
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#access-control-and-authentication" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Access control and authentication
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#security-headers-and-request-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security headers and request limits
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-to-use-and-when-not-to-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When to use and when not to use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#practical-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Practical examples
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Practical examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#taskflow-api-behind-nginx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TaskFlow API behind Nginx
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-auth-service-endpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The auth service endpoint
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#measure-your-limits-locally" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Measure your limits locally
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#best-practices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Best practices
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-production" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In production
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#important-terminology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Important terminology
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-mistakes-and-misconceptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common mistakes and misconceptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#revision-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revision questions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#further-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Further learning
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="proxying-caching-and-protecting-upstreams">Proxying, Caching and Protecting Upstreams<a class="headerlink" href="#proxying-caching-and-protecting-upstreams" title="Permanent link">&para;</a></h1>
+<p>Most Nginx servers exist to sit in front of an application. This lesson
+covers that role for TaskFlow API: how <code>proxy_pass</code> rewrites the URI and
+headers, how upstream groups, keep-alive, timeouts, buffers, and retries
+behave (including what changed in 2026), how <code>proxy_cache</code> and
+one-second microcaching absorb load, and how Nginx protects the app with
+rate and connection limits, IP rules, basic auth, <code>auth_request</code>,
+security headers, and request size limits. The rate-limit and cache
+numbers on this page were measured on nginx 1.31.10.</p>
+<p>Neighbouring lessons go deeper on related ground:
+<a href="../../reverse-proxy/forward-and-reverse-proxies/">forward and reverse proxies</a>
+(trusting <code>X-Forwarded-For</code>, the realip module),
+<a href="../../reverse-proxy/proxying-websockets-sse-and-grpc/">proxying WebSockets, SSE and gRPC</a>,
+<a href="../../load-balancing/load-balancing-algorithms/">load balancing algorithms</a>,
+<a href="../../../03-backend-development/backend-concepts/rate-limiting-and-throttling/">rate limiting and throttling</a>
+(the algorithms and app-level limits), and
+<a href="../../../08-devops-and-deployment/devsecops-and-cloud-security/edge-protection-waf-ddos-and-bots/">edge protection: WAF, DDoS, and bots</a>.</p>
+<h2 id="why-it-matters">Why it matters<a class="headerlink" href="#why-it-matters" title="Permanent link">&para;</a></h2>
+<p>The proxy layer decides whether a slow phone ties up a Node.js process,
+whether a deploy produces 502s, whether a cache stampede takes the
+database down, whether a credential-stuffing bot gets 10 or 10,000
+guesses a minute, and whether one location quietly drops HSTS. Each of
+those is a single directive. Getting them right needs the mechanism:
+what a timeout actually measures, when a retry is safe, what <code>burst</code>
+really allows, and which headers are lost by inheritance.</p>
+<h2 id="real-world-usage">Real-world usage<a class="headerlink" href="#real-world-usage" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>nginx 1.29.7 (March 2026)</strong> changed proxy defaults: "now the
+  keepalive directive in the upstream block is enabled by default",
+  <code>proxy_http_version</code> defaults to 1.1, and the <code>Connection</code> header is
+  no longer sent (<a href="https://nginx.org/en/CHANGES">nginx CHANGES</a>).
+  Ubuntu 26.04 still ships 1.28.3, so both behaviours are in production
+  today.</li>
+<li><strong>The nginx limit_req documentation</strong> describes the "leaky bucket"
+  method and sizes it: a state takes 64 bytes on 32-bit and 128 bytes
+  on 64-bit platforms, so one megabyte holds about 16,000 or 8,000
+  states
+  (<a href="https://nginx.org/en/docs/http/ngx_http_limit_req_module.html">ngx_http_limit_req_module</a>).</li>
+<li><strong>The nginx cache documentation</strong> sizes the key zone at "about 8
+  thousand keys" per megabyte, and reserves cache purging
+  (<code>proxy_cache_purge</code>) for the commercial NGINX Plus
+  (<a href="https://nginx.org/en/docs/http/ngx_http_proxy_module.html">ngx_http_proxy_module</a>).</li>
+<li><strong>F5</strong> ended its packaged NGINX ModSecurity WAF on 31 March 2024 and
+  now sells F5 WAF for NGINX (formerly NGINX App Protect WAF), so
+  open-source Nginx users rely on Nginx's own limits plus a CDN or
+  cloud WAF for application-layer attacks.</li>
+</ul>
+<p><strong>Popular tools and providers:</strong> Nginx and NGINX Plus, HAProxy, Envoy,
+Traefik, Varnish (a dedicated HTTP cache), Cloudflare and other CDN
+WAFs, AWS WAF, OAuth2 Proxy (behind <code>auth_request</code>), and the MDN HTTP
+Observatory for checking security headers.</p>
+<h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
+<h3 id="how-proxy_pass-builds-the-upstream-request">How proxy_pass builds the upstream request<a class="headerlink" href="#how-proxy_pass-builds-the-upstream-request" title="Permanent link">&para;</a></h3>
+<p><img alt="Diagram: six verified cases from client request through location and proxy_pass to the URI the upstream receives: /api/tasks?x=1 with location /api/ and proxy_pass http://app becomes /api/tasks?x=1 unchanged; with proxy_pass http://app/ the prefix is replaced by a slash, giving /tasks?x=1; with proxy_pass http://app/v1/ it becomes /v1/tasks?x=1; with proxy_pass http://app/v1 and no trailing slash it becomes /v1tasks, a trap; a regex location with proxy_pass http://app/x/$1 sends /x/tasks and loses the query string, a trap; and rewrite with break plus proxy_pass without a URI sends the rewritten /internal/tasks?x=1." src="../nginx-proxy-pass-uri-mapping.svg" /></p>
+<p>The rule: if <code>proxy_pass</code> contains a URI part (anything after the host,
+even a single <code>/</code>), the part of the normalized URI that matched the
+<code>location</code> is replaced by it; without a URI part, the request URI is
+passed as the client sent it. Regex and named locations cannot have a
+URI part, and when <code>proxy_pass</code> contains variables the value is used
+as written, so <code>proxy_pass http://app/x/$1$is_args$args;</code> is needed to
+keep the query string. All six rows were checked against a backend that
+echoed the URI it received.</p>
+<p>Headers are rewritten too:</p>
+<table>
+<thead>
+<tr>
+<th>Header to the upstream</th>
+<th>Default</th>
+<th>Usually set to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Host</code></td>
+<td><code>$proxy_host</code> (the upstream name, such as <code>taskflow_api</code>)</td>
+<td><code>$host</code></td>
+</tr>
+<tr>
+<td><code>Connection</code></td>
+<td><code>close</code> before 1.29.7; not sent from 1.29.7</td>
+<td>nothing on 1.29.7+, <code>""</code> before</td>
+</tr>
+<tr>
+<td><code>X-Forwarded-For</code></td>
+<td>not added</td>
+<td><code>$proxy_add_x_forwarded_for</code></td>
+</tr>
+<tr>
+<td><code>X-Forwarded-Proto</code></td>
+<td>not added</td>
+<td><code>$scheme</code></td>
+</tr>
+<tr>
+<td><code>X-Request-Id</code></td>
+<td>not added</td>
+<td><code>$request_id</code></td>
+</tr>
+</tbody>
+</table>
+<p>Verified: with no <code>proxy_set_header</code>, a Node.js backend behind an
+upstream named <code>echo</code> received <code>Host: echo</code>, which breaks virtual
+hosting and absolute URLs in the app. From the response,
+Nginx strips <code>Date</code>, <code>Server</code>, <code>X-Pad</code>, and <code>X-Accel-*</code> headers
+(<code>proxy_hide_header</code> adds more, such as <code>X-Powered-By</code>) and rewrites
+<code>Location</code> redirects that point at the upstream (<code>proxy_redirect
+default</code>).</p>
+<h3 id="upstream-groups-and-keep-alive">Upstream groups and keep-alive<a class="headerlink" href="#upstream-groups-and-keep-alive" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># /etc/nginx/conf.d/taskflow-upstream.conf: two local instances with keep-alive</span>
+<span class="k">upstream</span><span class="w"> </span><span class="s">taskflow_api</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">zone</span><span class="w"> </span><span class="s">taskflow_api</span><span class="w"> </span><span class="mi">64k</span><span class="p">;</span><span class="w">                          </span><span class="c1"># state shared by all workers</span>
+<span class="w">    </span><span class="kn">server</span><span class="w"> </span><span class="n">127.0.0.1</span><span class="p">:</span><span class="mi">3001</span><span class="w"> </span><span class="s">max_fails=3</span><span class="w"> </span><span class="s">fail_timeout=10s</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">server</span><span class="w"> </span><span class="n">127.0.0.1</span><span class="p">:</span><span class="mi">3002</span><span class="w"> </span><span class="s">max_fails=3</span><span class="w"> </span><span class="s">fail_timeout=10s</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">keepalive</span><span class="w"> </span><span class="mi">32</span><span class="p">;</span><span class="w">                                   </span><span class="c1"># the default from 1.29.7; explicit for 1.28</span>
+<span class="w">    </span><span class="kn">keepalive_timeout</span><span class="w"> </span><span class="s">60s</span><span class="p">;</span><span class="w">                          </span><span class="c1"># below Node's keepAliveTimeout</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Server parameters: <code>weight</code> (default 1), <code>max_fails</code> (default 1) failed
+attempts within <code>fail_timeout</code> (default 10 s) mark a server unavailable
+for <code>fail_timeout</code>; <code>backup</code>, <code>down</code>, <code>max_conns</code>; <code>resolve</code> to follow
+DNS changes (open source since 1.27.3); <code>route</code> and <code>drain</code> with
+<code>sticky</code> (open source since 1.29.6). Health checking in open-source
+Nginx is passive (real requests failing); active probes need NGINX
+Plus, Angie PRO, or HAProxy. Balancing methods are compared in
+<a href="../../load-balancing/load-balancing-algorithms/">load balancing algorithms</a>.</p>
+<p>Keep-alive to upstreams avoids a TCP handshake per request. Measured
+with four sequential requests to a Node.js backend that reported the
+source port of each connection:</p>
+<table>
+<thead>
+<tr>
+<th>Version and configuration</th>
+<th>HTTP to backend</th>
+<th><code>Connection</code> header</th>
+<th>Connections used</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1.28.3, <code>upstream</code> block, defaults</td>
+<td>1.0</td>
+<td><code>close</code></td>
+<td>4 (new port each time)</td>
+</tr>
+<tr>
+<td>1.28.3, <code>keepalive 8</code>, <code>proxy_http_version 1.1</code>, <code>Connection ""</code></td>
+<td>1.1</td>
+<td>none</td>
+<td>1</td>
+</tr>
+<tr>
+<td>1.31.10, <code>upstream</code> block, defaults</td>
+<td>1.1</td>
+<td>none</td>
+<td>1</td>
+</tr>
+<tr>
+<td>1.31.10, <code>proxy_pass http://127.0.0.1:3001</code> (no upstream block)</td>
+<td>1.1</td>
+<td>none</td>
+<td>4</td>
+</tr>
+</tbody>
+</table>
+<p>So the new default applies to <code>upstream</code> groups: a bare address in
+<code>proxy_pass</code> still opens a connection per request. Two more rules:</p>
+<ul>
+<li>The <code>keepalive</code> number is the <strong>idle connections cached per worker</strong>,
+  not a cap on connections.</li>
+<li><strong>Close order matters.</strong> Node.js closes idle connections after
+  <code>keepAliveTimeout</code>, 5 seconds by default. If Nginx keeps them for 60
+  seconds, it sometimes sends a request on a socket Node is closing, and
+  the client gets a 502 (<code>upstream prematurely closed connection</code>). Set
+  Node's <code>keepAliveTimeout</code> above Nginx's upstream <code>keepalive_timeout</code>
+  (TaskFlow uses 65 seconds), so Nginx always closes first.</li>
+</ul>
+<p><code>proxy_http_version 2</code> (1.29.4) speaks HTTP/2 to backends, useful for
+gRPC-style services; WebSockets, SSE, and <code>grpc_pass</code> are covered in the
+reverse proxy subject.</p>
+<h3 id="timeouts">Timeouts<a class="headerlink" href="#timeouts" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Directive</th>
+<th>Default</th>
+<th>What it measures</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>proxy_connect_timeout</code></td>
+<td>60s (cannot usually exceed 75 s)</td>
+<td>Establishing the TCP connection</td>
+</tr>
+<tr>
+<td><code>proxy_send_timeout</code></td>
+<td>60s</td>
+<td>Between two successive writes to the upstream</td>
+</tr>
+<tr>
+<td><code>proxy_read_timeout</code></td>
+<td>60s</td>
+<td>Between two successive reads from the upstream</td>
+</tr>
+<tr>
+<td><code>client_header_timeout</code>, <code>client_body_timeout</code></td>
+<td>60s</td>
+<td>Reading the request header; between two body reads (then 408)</td>
+</tr>
+<tr>
+<td><code>send_timeout</code></td>
+<td>60s</td>
+<td>Between two successive writes to the client</td>
+</tr>
+<tr>
+<td><code>keepalive_timeout</code></td>
+<td>75s</td>
+<td>Idle client keep-alive connection</td>
+</tr>
+</tbody>
+</table>
+<p>None of these is a total request deadline. Worked example: a CSV export
+that streams one line every 20 seconds for 10 minutes never hits a 60 s
+<code>proxy_read_timeout</code>, while a report that computes for 90 seconds before
+sending its first byte gets a 504 at 60 seconds. On loopback, a 2 s
+<code>proxy_connect_timeout</code> fails over quickly when an instance is down.
+Order timeouts so the outer hop waits longest (CDN, then load balancer,
+then Nginx, then the app's own deadline); the full chain is worked
+through in
+<a href="../../reverse-proxy/debugging-proxy-chains/">debugging proxy chains</a>.</p>
+<h3 id="buffering">Buffering<a class="headerlink" href="#buffering" title="Permanent link">&para;</a></h3>
+<p>With <code>proxy_buffering on</code> (the default), Nginx reads the response from
+the app as fast as the app sends it, into <code>proxy_buffer_size</code> (one
+memory page, 4 or 8 KB, for the header) and <code>proxy_buffers</code> (8 x 4 or
+8 KB), spilling to a temporary file up to <code>proxy_max_temp_file_size</code>
+(1024 MB), and then feeds the client at the client's speed.</p>
+<div class="highlight"><pre><span></span><code>A 2 MB report to a phone on a 1 Mbit/s link:
+  sending to the client takes 2 x 8 / 1 = 16 s
+  without buffering: the Node.js response stays open for 16 s
+  with buffering: loopback delivers 2 MB to Nginx in milliseconds,
+                  the app is free, Nginx spends 16 s feeding the phone
+</code></pre></div>
+<p><code>proxy_request_buffering on</code> similarly reads the whole upload before
+contacting the app, so a slow upload never occupies it (and a request
+can be retried on another server). Turn response buffering off for
+Server-Sent Events and streaming AI responses (<code>proxy_buffering off</code>,
+or the app sends <code>X-Accel-Buffering: no</code>), and request buffering off
+only for very large streamed uploads. An app that sends a large header
+(big cookies or JWTs) triggers <code>upstream sent too big header</code>: raise
+<code>proxy_buffer_size</code>.</p>
+<h3 id="retries-and-their-idempotency-risk">Retries and their idempotency risk<a class="headerlink" href="#retries-and-their-idempotency-risk" title="Permanent link">&para;</a></h3>
+<p><code>proxy_next_upstream</code> (default <code>error timeout</code>) sends a failed request
+to the next server when connecting, sending, or reading the response
+<strong>header</strong> fails. Rules worth knowing:</p>
+<ul>
+<li>Non-idempotent requests (POST, LOCK, PATCH) are not retried once
+  they reached an upstream, unless you add <code>non_idempotent</code>.</li>
+<li>Nothing is retried after Nginx started sending the response to the
+  client.</li>
+<li><code>http_502</code>, <code>http_503</code>, <code>http_504</code>, <code>http_500</code>, and <code>http_429</code> are
+  retry (and failure) conditions only if listed; <code>http_404</code> and
+  <code>http_403</code> never count as failures.</li>
+<li><code>proxy_next_upstream_tries</code> and <code>_timeout</code> default to 0 (no limit
+  other than the number of servers); set them.</li>
+</ul>
+<p>The risk is in <code>timeout</code>: a GET whose handler has side effects (sends an
+email, increments a counter) can run twice if the first server was just
+slow. Retries also multiply: three layers (CDN, load balancer, Nginx)
+with three attempts each can turn one user request into 27 database
+calls during an outage. Retry in one layer, once, for connection
+failures, and make writes idempotent with idempotency keys.</p>
+<h3 id="proxy_cache-and-microcaching">proxy_cache and microcaching<a class="headerlink" href="#proxy_cache-and-microcaching" title="Permanent link">&para;</a></h3>
+<p><code>proxy_cache_path</code> defines an on-disk cache plus a shared-memory key
+zone (about 8,000 keys per MB); the cache manager evicts files beyond
+<code>max_size</code> and entries unused for <code>inactive</code> (default 10 minutes, even
+if still fresh). The default key is <code>$scheme$proxy_host$request_uri</code>.</p>
+<p>What gets cached: <code>GET</code> and <code>HEAD</code> responses, for the time set by, in
+priority order, <code>X-Accel-Expires</code>, then <code>Cache-Control</code> or <code>Expires</code>,
+then <code>proxy_cache_valid</code>. Responses with <code>Set-Cookie</code>, <code>Vary: *</code>, or
+<code>Cache-Control: private</code>, <code>no-cache</code>, or <code>no-store</code> are not cached.
+Nginx does <strong>not</strong> look at the request's <code>Authorization</code> or <code>Cookie</code>
+headers when deciding (verified: a response fetched with one bearer
+token was served as a <code>HIT</code> to a request with another), so caching a
+per-user endpoint leaks data unless you exclude it with
+<code>proxy_no_cache</code> and <code>proxy_cache_bypass</code>, or only cache public paths.</p>
+<p><img alt="Diagram: 100 simultaneous requests for one URL with a 300 ms backend and proxy_cache_valid 200 1s; with a cold cache and no lock, all 100 are misses and all 100 reach the backend; with proxy_cache_lock on, 1 miss goes to the backend while 99 wait for the lock and are then hits, all done by about 570 ms; with an expired entry, proxy_cache_use_stale updating and proxy_cache_background_update answer all 100 from the old copy within about 100 ms, 1 as STALE and 99 as UPDATING, while 1 background request refreshes the entry; backend requests: 100, 1, and 1 per expiry." src="../nginx-cache-lock-and-stale.svg" /></p>
+<p><strong>Microcaching</strong> caches dynamic but public responses for about a second.
+Measured with 100 simultaneous requests and a 300 ms backend:</p>
+<table>
+<thead>
+<tr>
+<th>Setup</th>
+<th>Backend requests</th>
+<th>Client experience</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cold cache, no lock</td>
+<td>100</td>
+<td>Every request waited for the backend</td>
+</tr>
+<tr>
+<td><code>proxy_cache_lock on</code></td>
+<td>1</td>
+<td>99 <code>HIT</code> after waiting for the lock, done by about 570 ms</td>
+</tr>
+<tr>
+<td>Expired entry, <code>proxy_cache_use_stale updating</code> + <code>proxy_cache_background_update on</code></td>
+<td>1 (in the background)</td>
+<td>All 100 answered from the stale copy within about 100 ms</td>
+</tr>
+</tbody>
+</table>
+<p>In steady state, a public endpoint receiving 2,000 requests a second
+reaches the app about once a second when cached for 1 second: a 2,000x
+reduction, at the price of data up to a second old. Nginx also honours
+<code>stale-while-revalidate</code> and <code>stale-if-error</code> in <code>Cache-Control</code> (since
+1.11.10), and <code>proxy_cache_use_stale error timeout http_5xx</code> keeps
+serving the last good copy while the app is down. <code>proxy_cache_revalidate
+on</code> refreshes expired entries with conditional requests (<code>304</code>).
+<code>$upstream_cache_status</code> reports <code>MISS</code>, <code>HIT</code>, <code>EXPIRED</code>, <code>STALE</code>,
+<code>UPDATING</code>, <code>REVALIDATED</code>, or <code>BYPASS</code>. Open-source Nginx has no purge
+directive: use short TTLs, put a version in the key, or move purge-heavy
+content to a CDN. HTTP caching rules in general are in
+<a href="../../../05-application-architecture/caching/http-and-cdn-caching/">HTTP and CDN caching</a>.</p>
+<h3 id="rate-limiting-with-limit_req">Rate limiting with limit_req<a class="headerlink" href="#rate-limiting-with-limit_req" title="Permanent link">&para;</a></h3>
+<p><code>limit_req_zone $binary_remote_addr zone=api:10m rate=10r/s;</code> keeps, per
+key, how far the client is ahead of the allowed rate, with millisecond
+precision; <code>rate=10r/s</code> means one request per 100 ms, not ten at the
+start of each second. <code>burst</code> is how many requests may be ahead of
+that schedule; <code>nodelay</code> serves them at once instead of spacing them
+out; <code>delay=N</code> serves the first N at once and spaces the rest. Excess
+beyond the burst is rejected with <code>limit_req_status</code> (default 503; use
+429).</p>
+<p><img alt="Diagram: 30 requests at once from one IP with limit_req_zone rate=10r/s, which frees one slot every 100 ms; with no burst, 1 is served and 29 rejected; with burst=20 nodelay, 21 are served at once and 9 rejected; with burst=20 and no nodelay, 1 is served at once and 20 are queued and released one every 100 ms until about 2.0 s, and 9 rejected; with burst=20 delay=8, 9 are served at once, 12 are paced one every 100 ms until about 1.2 s, and 9 rejected." src="../nginx-limit-req-burst.svg" /></p>
+<p>Measured with 30 simultaneous requests from one address at
+<code>rate=10r/s</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Directive</th>
+<th>Served</th>
+<th>Rejected</th>
+<th>Last success</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>limit_req zone=rl;</code></td>
+<td>1</td>
+<td>29</td>
+<td>immediately</td>
+</tr>
+<tr>
+<td><code>limit_req zone=rl burst=20 nodelay;</code></td>
+<td>21</td>
+<td>9</td>
+<td>immediately</td>
+</tr>
+<tr>
+<td><code>limit_req zone=rl burst=20;</code></td>
+<td>21</td>
+<td>9</td>
+<td>about 2.0 s (one every 100 ms)</td>
+</tr>
+<tr>
+<td><code>limit_req zone=rl burst=20 delay=8;</code></td>
+<td>21 (9 at once)</td>
+<td>9</td>
+<td>about 1.2 s</td>
+</tr>
+<tr>
+<td><code>limit_req</code> in a location that only does <code>return 200</code></td>
+<td>30</td>
+<td>0</td>
+<td>not limited: <code>return</code> runs before the limiter</td>
+</tr>
+</tbody>
+</table>
+<p>Worked capacity: a 10 MB zone holds about 80,000 client addresses on a
+64-bit server; when it fills, the least recently used state is dropped.
+Requests with an empty key are not counted, which is how to exempt
+networks (a <code>geo</code> that yields an empty key). Behind a CDN or load
+balancer, <code>$binary_remote_addr</code> is the balancer's address unless the
+realip module restores the client's, otherwise every user shares one
+bucket. Several <code>limit_req</code> lines can apply at once (per IP and per
+server), and <code>limit_req_dry_run on</code> measures before enforcing.</p>
+<p><code>limit_conn</code> counts concurrent connections that have a request in
+progress (in HTTP/2 and HTTP/3, each concurrent request counts), for
+example <code>limit_conn per_ip 10;</code> on downloads; <code>limit_rate 500k;</code> caps
+bandwidth per response, after <code>limit_rate_after</code>.</p>
+<h3 id="access-control-and-authentication">Access control and authentication<a class="headerlink" href="#access-control-and-authentication" title="Permanent link">&para;</a></h3>
+<p>All of these run in the ACCESS phase, after rate limits:</p>
+<ul>
+<li><strong><code>allow</code> and <code>deny</code></strong> are checked in order, first match wins: list
+  the allowed ranges, then <code>deny all;</code>.</li>
+<li><strong><code>auth_basic</code></strong> with <code>auth_basic_user_file</code> checks a password file
+  (crypt, Apache's <code>apr1</code> MD5, or <code>{SSHA}</code> formats; create entries with
+  <code>htpasswd</code> or <code>openssl passwd -apr1</code>). Use it over HTTPS only, for
+  internal tools, not end users.</li>
+<li><strong><code>auth_request /_auth;</code></strong> sends a subrequest (headers only) to an
+  internal location: 2xx allows, 401 or 403 denies with that code, any
+  other status is an error (500). <code>auth_request_set</code> copies values from
+  the auth response, for example the user ID, into variables. It is how
+  OAuth2 Proxy, SSO gateways, and custom session checks plug into
+  Nginx. It is not built by default from source; check <code>nginx -V</code> for
+  <code>--with-http_auth_request_module</code>.</li>
+<li><strong><code>satisfy any;</code></strong> lets a request through if any access check passes,
+  for example "office network or valid session".</li>
+</ul>
+<h3 id="security-headers-and-request-limits">Security headers and request limits<a class="headerlink" href="#security-headers-and-request-limits" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Header</th>
+<th>Value for TaskFlow</th>
+<th>Protects against</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Strict-Transport-Security</code></td>
+<td><code>max-age=63072000; includeSubDomains</code></td>
+<td>Downgrade to HTTP, cookie theft on Wi-Fi</td>
+</tr>
+<tr>
+<td><code>Content-Security-Policy</code></td>
+<td>API: <code>default-src 'none'; frame-ancestors 'none'</code>; Web: <code>default-src 'self'; connect-src 'self' https://api.example.com; frame-ancestors 'none'</code></td>
+<td>Cross-site scripting, clickjacking</td>
+</tr>
+<tr>
+<td><code>X-Content-Type-Options</code></td>
+<td><code>nosniff</code></td>
+<td>MIME sniffing of uploads</td>
+</tr>
+<tr>
+<td><code>Referrer-Policy</code></td>
+<td><code>strict-origin-when-cross-origin</code></td>
+<td>Leaking full URLs to other sites</td>
+</tr>
+<tr>
+<td><code>Permissions-Policy</code></td>
+<td><code>camera=(), microphone=(), geolocation=()</code></td>
+<td>Unwanted browser features</td>
+</tr>
+<tr>
+<td><code>X-Frame-Options</code></td>
+<td><code>DENY</code></td>
+<td>Clickjacking in old browsers</td>
+</tr>
+</tbody>
+</table>
+<p>Add them with <code>always</code>, from one snippet or with <code>add_header_inherit
+merge;</code>, and hide what helps attackers: <code>server_tokens off;</code> removes the
+version from <code>Server</code> and error pages, and <code>proxy_hide_header
+X-Powered-By;</code> removes Express's banner.</p>
+<table>
+<thead>
+<tr>
+<th>Limit</th>
+<th>Default</th>
+<th>When exceeded</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>client_max_body_size</code></td>
+<td>1m</td>
+<td>413 Request Entity Too Large</td>
+</tr>
+<tr>
+<td><code>client_header_buffer_size</code>, <code>large_client_header_buffers</code></td>
+<td>1k; 4 x 8k</td>
+<td>414 for a long request line, 400 for a long header</td>
+</tr>
+<tr>
+<td><code>max_headers</code> (1.29.8)</td>
+<td>1000</td>
+<td>400</td>
+</tr>
+<tr>
+<td><code>client_header_timeout</code>, <code>client_body_timeout</code></td>
+<td>60s</td>
+<td>408</td>
+</tr>
+<tr>
+<td><code>keepalive_requests</code></td>
+<td>1000</td>
+<td>Connection closed after that many requests</td>
+</tr>
+<tr>
+<td><code>http2_max_concurrent_streams</code></td>
+<td>128</td>
+<td>Further streams refused</td>
+</tr>
+</tbody>
+</table>
+<p>Against common attacks: short header and body timeouts plus
+<code>limit_conn</code> blunt slowloris-style connection hoarding; a catch-all
+default server stops host-header tricks; <code>location ~ /\.(?!well-known/)
+{ deny all; }</code> hides <code>.git</code> and <code>.env</code> on static sites; never build
+<code>proxy_pass</code> from user input without an allow-list <code>map</code> (that is
+SSRF); and keep Nginx patched, because request parsing is where 2026's
+security releases concentrated (for example, header lines without a
+colon are rejected since 1.31.9). Volumetric DDoS and bot management
+belong at a CDN or cloud WAF, not on the origin.</p>
+<h2 id="when-to-use-and-when-not-to-use">When to use and when not to use<a class="headerlink" href="#when-to-use-and-when-not-to-use" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Use in Nginx</th>
+<th>Use elsewhere when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Per-IP request limits</td>
+<td><code>limit_req</code> with 429</td>
+<td>Limits must be global across many proxies: Redis-backed limits in the app or gateway</td>
+</tr>
+<tr>
+<td>Per-user or per-plan quotas</td>
+<td><code>map</code> from an API key to a zone key</td>
+<td>You need billing-grade quotas: an API gateway</td>
+</tr>
+<tr>
+<td>Caching public responses</td>
+<td><code>proxy_cache</code>, microcaching</td>
+<td>Global audience: a CDN</td>
+</tr>
+<tr>
+<td>Caching per-user responses</td>
+<td>Avoid</td>
+<td>The app, with Redis</td>
+</tr>
+<tr>
+<td>Login protection</td>
+<td>Strict <code>limit_req</code> on the login path</td>
+<td>Distributed credential stuffing: a WAF with bot detection</td>
+</tr>
+<tr>
+<td>SSO for internal tools</td>
+<td><code>auth_request</code> with OAuth2 Proxy</td>
+<td>End-user authentication: the app</td>
+</tr>
+<tr>
+<td>Active health checks</td>
+<td>Not in open source</td>
+<td>NGINX Plus, HAProxy, Envoy, cloud load balancers</td>
+</tr>
+</tbody>
+</table>
+<h2 id="practical-examples">Practical examples<a class="headerlink" href="#practical-examples" title="Permanent link">&para;</a></h2>
+<h3 id="taskflow-api-behind-nginx">TaskFlow API behind Nginx<a class="headerlink" href="#taskflow-api-behind-nginx" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># /etc/nginx/snippets/taskflow-proxy.conf: headers every proxied location needs</span>
+<span class="k">proxy_set_header</span><span class="w"> </span><span class="s">Host</span><span class="w"> </span><span class="nv">$host</span><span class="p">;</span>
+<span class="k">proxy_set_header</span><span class="w"> </span><span class="s">X-Real-IP</span><span class="w"> </span><span class="nv">$remote_addr</span><span class="p">;</span>
+<span class="k">proxy_set_header</span><span class="w"> </span><span class="s">X-Forwarded-For</span><span class="w"> </span><span class="nv">$proxy_add_x_forwarded_for</span><span class="p">;</span>
+<span class="k">proxy_set_header</span><span class="w"> </span><span class="s">X-Forwarded-Proto</span><span class="w"> </span><span class="nv">$scheme</span><span class="p">;</span>
+<span class="k">proxy_set_header</span><span class="w"> </span><span class="s">X-Request-Id</span><span class="w"> </span><span class="nv">$request_id</span><span class="p">;</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="c1"># /etc/nginx/snippets/security-headers.conf: response headers for every API response</span>
+<span class="k">add_header</span><span class="w"> </span><span class="s">Strict-Transport-Security</span><span class="w"> </span><span class="s">"max-age=63072000</span><span class="p">;</span><span class="w"> </span><span class="k">includeSubDomains"</span><span class="w"> </span><span class="s">always</span><span class="p">;</span>
+<span class="k">add_header</span><span class="w"> </span><span class="s">Content-Security-Policy</span><span class="w"> </span><span class="s">"default-src</span><span class="w"> </span><span class="s">'none'</span><span class="p">;</span><span class="w"> </span><span class="k">frame-ancestors</span><span class="w"> </span><span class="s">'none'"</span><span class="w"> </span><span class="s">always</span><span class="p">;</span>
+<span class="k">add_header</span><span class="w"> </span><span class="s">X-Content-Type-Options</span><span class="w"> </span><span class="s">"nosniff"</span><span class="w"> </span><span class="s">always</span><span class="p">;</span>
+<span class="k">add_header</span><span class="w"> </span><span class="s">Referrer-Policy</span><span class="w"> </span><span class="s">"strict-origin-when-cross-origin"</span><span class="w"> </span><span class="s">always</span><span class="p">;</span>
+<span class="k">add_header</span><span class="w"> </span><span class="s">X-Frame-Options</span><span class="w"> </span><span class="s">"DENY"</span><span class="w"> </span><span class="s">always</span><span class="p">;</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="c1"># /etc/nginx/conf.d/taskflow-api.conf: proxying, microcache, rate limits, auth, and limits</span>
+<span class="k">proxy_cache_path</span><span class="w"> </span><span class="s">/var/cache/nginx/taskflow</span><span class="w"> </span><span class="s">levels=1:2</span><span class="w"> </span><span class="s">keys_zone=taskflow:10m</span>
+<span class="w">                 </span><span class="s">max_size=1g</span><span class="w"> </span><span class="s">inactive=10m</span><span class="w"> </span><span class="s">use_temp_path=off</span><span class="p">;</span>
+
+<span class="c1"># Office network is exempt: an empty key is not counted</span>
+<span class="k">geo</span><span class="w"> </span><span class="nv">$is_office</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kn">default</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="kn">198.51.100.0/24</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="k">map</span><span class="w"> </span><span class="nv">$is_office</span><span class="w"> </span><span class="nv">$limit_key</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kn">0</span><span class="w"> </span><span class="nv">$binary_remote_addr</span><span class="p">;</span><span class="w"> </span><span class="kn">1</span><span class="w"> </span><span class="s">""</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+
+<span class="k">limit_req_zone</span><span class="w"> </span><span class="nv">$limit_key</span><span class="w"> </span><span class="s">zone=api_ip:10m</span><span class="w"> </span><span class="s">rate=20r/s</span><span class="p">;</span>
+<span class="k">limit_req_zone</span><span class="w"> </span><span class="nv">$limit_key</span><span class="w"> </span><span class="s">zone=login_ip:1m</span><span class="w"> </span><span class="s">rate=10r/m</span><span class="p">;</span>
+<span class="k">limit_conn_zone</span><span class="w"> </span><span class="nv">$binary_remote_addr</span><span class="w"> </span><span class="s">zone=conn_ip:10m</span><span class="p">;</span>
+
+<span class="k">upstream</span><span class="w"> </span><span class="s">taskflow_api</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">zone</span><span class="w"> </span><span class="s">taskflow_api</span><span class="w"> </span><span class="mi">64k</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">server</span><span class="w"> </span><span class="n">127.0.0.1</span><span class="p">:</span><span class="mi">3001</span><span class="w"> </span><span class="s">max_fails=3</span><span class="w"> </span><span class="s">fail_timeout=10s</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">server</span><span class="w"> </span><span class="n">127.0.0.1</span><span class="p">:</span><span class="mi">3002</span><span class="w"> </span><span class="s">max_fails=3</span><span class="w"> </span><span class="s">fail_timeout=10s</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">keepalive</span><span class="w"> </span><span class="mi">32</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">upstream</span><span class="w"> </span><span class="s">taskflow_auth</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">server</span><span class="w"> </span><span class="n">127.0.0.1</span><span class="p">:</span><span class="mi">3005</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">keepalive</span><span class="w"> </span><span class="mi">8</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">server</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">listen</span><span class="w"> </span><span class="mi">443</span><span class="w"> </span><span class="s">ssl</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">http2</span><span class="w"> </span><span class="no">on</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">server_name</span><span class="w"> </span><span class="s">api.example.com</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">ssl_certificate</span><span class="w">     </span><span class="s">/etc/letsencrypt/live/api.example.com/fullchain.pem</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">ssl_certificate_key</span><span class="w"> </span><span class="s">/etc/letsencrypt/live/api.example.com/privkey.pem</span><span class="p">;</span>
+
+<span class="w">    </span><span class="kn">server_tokens</span><span class="w"> </span><span class="no">off</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">proxy_hide_header</span><span class="w"> </span><span class="s">X-Powered-By</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">add_header_inherit</span><span class="w"> </span><span class="s">merge</span><span class="p">;</span><span class="w">                   </span><span class="c1"># 1.29.3+: locations keep these headers</span>
+<span class="w">    </span><span class="kn">include</span><span class="w"> </span><span class="s">snippets/security-headers.conf</span><span class="p">;</span>
+
+<span class="w">    </span><span class="kn">client_max_body_size</span><span class="w"> </span><span class="mi">1m</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">client_header_timeout</span><span class="w"> </span><span class="s">15s</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">client_body_timeout</span><span class="w"> </span><span class="s">15s</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">limit_conn</span><span class="w"> </span><span class="s">conn_ip</span><span class="w"> </span><span class="mi">50</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">limit_req_status</span><span class="w"> </span><span class="mi">429</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">limit_conn_status</span><span class="w"> </span><span class="mi">429</span><span class="p">;</span>
+
+<span class="w">    </span><span class="kn">proxy_connect_timeout</span><span class="w"> </span><span class="s">2s</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">proxy_send_timeout</span><span class="w"> </span><span class="s">30s</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">proxy_read_timeout</span><span class="w"> </span><span class="s">30s</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">proxy_next_upstream</span><span class="w"> </span><span class="s">error</span><span class="w"> </span><span class="s">timeout</span><span class="w"> </span><span class="s">http_502</span><span class="w"> </span><span class="s">http_503</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">proxy_next_upstream_tries</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">proxy_next_upstream_timeout</span><span class="w"> </span><span class="s">5s</span><span class="p">;</span>
+
+<span class="w">    </span><span class="kn">error_page</span><span class="w"> </span><span class="mi">429</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">@rate_limited</span><span class="p">;</span>
+
+<span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="s">/</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kn">limit_req</span><span class="w"> </span><span class="s">zone=api_ip</span><span class="w"> </span><span class="s">burst=40</span><span class="w"> </span><span class="s">nodelay</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">include</span><span class="w"> </span><span class="s">snippets/taskflow-proxy.conf</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_pass</span><span class="w"> </span><span class="s">http://taskflow_api</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">/auth/login</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kn">limit_req</span><span class="w"> </span><span class="s">zone=login_ip</span><span class="w"> </span><span class="s">burst=5</span><span class="w"> </span><span class="s">nodelay</span><span class="p">;</span><span class="w">    </span><span class="c1"># 10 per minute, bursts of 5</span>
+<span class="w">        </span><span class="kn">include</span><span class="w"> </span><span class="s">snippets/taskflow-proxy.conf</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_pass</span><span class="w"> </span><span class="s">http://taskflow_api</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="s">/attachments/</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kn">client_max_body_size</span><span class="w"> </span><span class="mi">25m</span><span class="p">;</span><span class="w">                   </span><span class="c1"># uploads only here</span>
+<span class="w">        </span><span class="kn">limit_req</span><span class="w"> </span><span class="s">zone=api_ip</span><span class="w"> </span><span class="s">burst=10</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">include</span><span class="w"> </span><span class="s">snippets/taskflow-proxy.conf</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_pass</span><span class="w"> </span><span class="s">http://taskflow_api</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="c1"># Public and identical for every user: cache for one second</span>
+<span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">/public/status</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kn">include</span><span class="w"> </span><span class="s">snippets/taskflow-proxy.conf</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_cache</span><span class="w"> </span><span class="s">taskflow</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_cache_valid</span><span class="w"> </span><span class="mi">200</span><span class="w"> </span><span class="s">1s</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_cache_lock</span><span class="w"> </span><span class="no">on</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_cache_use_stale</span><span class="w"> </span><span class="s">updating</span><span class="w"> </span><span class="s">error</span><span class="w"> </span><span class="s">timeout</span><span class="w"> </span><span class="s">http_500</span><span class="w"> </span><span class="s">http_502</span><span class="w"> </span><span class="s">http_503</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_cache_background_update</span><span class="w"> </span><span class="no">on</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">add_header</span><span class="w"> </span><span class="s">X-Cache</span><span class="w"> </span><span class="nv">$upstream_cache_status</span><span class="w"> </span><span class="s">always</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_pass</span><span class="w"> </span><span class="s">http://taskflow_api</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="c1"># Admin: office network, or a session the auth service accepts</span>
+<span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="s">/admin/</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kn">satisfy</span><span class="w"> </span><span class="s">any</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">allow</span><span class="w"> </span><span class="mi">198</span><span class="s">.51.100.0/24</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">deny</span><span class="w"> </span><span class="s">all</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">auth_request</span><span class="w"> </span><span class="s">/_auth</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">auth_request_set</span><span class="w"> </span><span class="nv">$auth_user</span><span class="w"> </span><span class="nv">$upstream_http_x_auth_user</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">include</span><span class="w"> </span><span class="s">snippets/taskflow-proxy.conf</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">X-Auth-User</span><span class="w"> </span><span class="nv">$auth_user</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_pass</span><span class="w"> </span><span class="s">http://taskflow_api</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">/_auth</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kn">internal</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_pass</span><span class="w"> </span><span class="s">http://taskflow_auth/auth/verify</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_pass_request_body</span><span class="w"> </span><span class="no">off</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">Content-Length</span><span class="w"> </span><span class="s">""</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">X-Original-URI</span><span class="w"> </span><span class="nv">$request_uri</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="s">@rate_limited</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kn">default_type</span><span class="w"> </span><span class="s">application/json</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">add_header</span><span class="w"> </span><span class="s">Retry-After</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="s">always</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">return</span><span class="w"> </span><span class="mi">429</span><span class="w"> </span><span class="s">'</span><span class="p">{</span><span class="kn">"error":"rate_limited","detail":"Too</span><span class="w"> </span><span class="s">many</span><span class="w"> </span><span class="s">requests,</span><span class="w"> </span><span class="s">retry</span><span class="w"> </span><span class="s">shortly"</span><span class="err">}</span><span class="s">'</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">/nginx_status</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kn">stub_status</span><span class="p">;</span><span class="w">                                </span><span class="c1"># active connections, accepts, requests</span>
+<span class="w">        </span><span class="kn">allow</span><span class="w"> </span><span class="mi">127</span><span class="s">.0.0.1</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">deny</span><span class="w"> </span><span class="s">all</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li><code>proxy_set_header</code> lines live in a snippet because a location that
+  sets one (<code>X-Auth-User</code>) would otherwise lose the rest; the include
+  and the extra line sit at the same level, so both apply.</li>
+<li>The login limit allows 10 attempts a minute per address with a burst
+  of 5, and the 429 body is JSON with <code>Retry-After</code>, which clients can
+  act on.</li>
+<li>On Nginx before 1.29.7, add <code>proxy_http_version 1.1;</code> and
+  <code>proxy_set_header Connection "";</code> to the snippet, and drop
+  <code>add_header_inherit merge;</code> (before 1.29.3) in favour of including
+  the header snippet in every location that adds a header.</li>
+<li>The configuration passes <code>nginx -t</code> on 1.30.8 and 1.31.10.</li>
+</ul>
+<h3 id="the-auth-service-endpoint">The auth service endpoint<a class="headerlink" href="#the-auth-service-endpoint" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// src/auth-verify.js: answers Nginx auth_request subrequests (200 allows, 401 denies)</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">express</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"express"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createHmac</span><span class="p">,</span><span class="w"> </span><span class="nx">timingSafeEqual</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"node:crypto"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">SECRET</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">SESSION_SECRET</span><span class="p">;</span><span class="w"> </span><span class="c1">// shared with the app that issues the cookie</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">app</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">express</span><span class="p">();</span>
+
+<span class="c1">// Cookie format: tf_admin=&lt;userId&gt;.&lt;expiresEpochSeconds&gt;.&lt;hex HMAC-SHA256 of "userId.expires"&gt;</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">verify</span><span class="p">(</span><span class="nx">cookieHeader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">""</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">raw</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">cookieHeader</span><span class="p">.</span><span class="nx">split</span><span class="p">(</span><span class="sr">/;\s*/</span><span class="p">).</span><span class="nx">find</span><span class="p">((</span><span class="nx">c</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">c</span><span class="p">.</span><span class="nx">startsWith</span><span class="p">(</span><span class="s2">"tf_admin="</span><span class="p">))</span><span class="o">?</span><span class="p">.</span><span class="nx">slice</span><span class="p">(</span><span class="mf">9</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">raw</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">userId</span><span class="p">,</span><span class="w"> </span><span class="nx">expires</span><span class="p">,</span><span class="w"> </span><span class="nx">sig</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">raw</span><span class="p">.</span><span class="nx">split</span><span class="p">(</span><span class="s2">"."</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">userId</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">!</span><span class="nx">expires</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">!</span><span class="nx">sig</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">Number</span><span class="p">(</span><span class="nx">expires</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="nb">Date</span><span class="p">.</span><span class="nx">now</span><span class="p">()</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">1000</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">expected</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createHmac</span><span class="p">(</span><span class="s2">"sha256"</span><span class="p">,</span><span class="w"> </span><span class="nx">SECRET</span><span class="p">).</span><span class="nx">update</span><span class="p">(</span><span class="sb">`</span><span class="si">${</span><span class="nx">userId</span><span class="si">}</span><span class="sb">.</span><span class="si">${</span><span class="nx">expires</span><span class="si">}</span><span class="sb">`</span><span class="p">).</span><span class="nx">digest</span><span class="p">();</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">given</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Buffer</span><span class="p">.</span><span class="kr">from</span><span class="p">(</span><span class="nx">sig</span><span class="p">,</span><span class="w"> </span><span class="s2">"hex"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">given</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">expected</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">timingSafeEqual</span><span class="p">(</span><span class="nx">given</span><span class="p">,</span><span class="w"> </span><span class="nx">expected</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">userId</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="nx">app</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"/auth/verify"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">req</span><span class="p">,</span><span class="w"> </span><span class="nx">res</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">userId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">verify</span><span class="p">(</span><span class="nx">req</span><span class="p">.</span><span class="nx">headers</span><span class="p">.</span><span class="nx">cookie</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">userId</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">sendStatus</span><span class="p">(</span><span class="mf">401</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">res</span><span class="p">.</span><span class="nx">set</span><span class="p">(</span><span class="s2">"X-Auth-User"</span><span class="p">,</span><span class="w"> </span><span class="nx">userId</span><span class="p">).</span><span class="nx">sendStatus</span><span class="p">(</span><span class="mf">200</span><span class="p">);</span>
+<span class="p">});</span>
+
+<span class="nx">app</span><span class="p">.</span><span class="nx">listen</span><span class="p">(</span><span class="mf">3005</span><span class="p">,</span><span class="w"> </span><span class="s2">"127.0.0.1"</span><span class="p">);</span>
+</code></pre></div>
+<p>The subrequest carries the client's headers (cookies included) but no
+body, and Nginx copies <code>X-Auth-User</code> into the proxied request. Keep the
+check fast: it runs on every admin request, and its latency adds to
+each one.</p>
+<h3 id="measure-your-limits-locally">Measure your limits locally<a class="headerlink" href="#measure-your-limits-locally" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// scripts/burst.mjs: fire N concurrent GETs at one URL and summarize statuses and finish times</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">http</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"node:http"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">url</span><span class="p">,</span><span class="w"> </span><span class="nx">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"30"</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">process</span><span class="p">.</span><span class="nx">argv</span><span class="p">.</span><span class="nx">slice</span><span class="p">(</span><span class="mf">2</span><span class="p">);</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">agent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">http</span><span class="p">.</span><span class="nx">Agent</span><span class="p">({</span><span class="w"> </span><span class="nx">keepAlive</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="nx">maxSockets</span><span class="o">:</span><span class="w"> </span><span class="kc">Infinity</span><span class="w"> </span><span class="p">});</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">t0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">performance</span><span class="p">.</span><span class="nx">now</span><span class="p">();</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">one</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">  </span><span class="ow">new</span><span class="w"> </span><span class="nb">Promise</span><span class="p">((</span><span class="nx">resolve</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">http</span>
+<span class="w">      </span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="nx">url</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">agent</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">(</span><span class="nx">res</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nx">res</span><span class="p">.</span><span class="nx">resume</span><span class="p">();</span>
+<span class="w">        </span><span class="nx">res</span><span class="p">.</span><span class="nx">on</span><span class="p">(</span><span class="s2">"end"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">resolve</span><span class="p">({</span><span class="w"> </span><span class="nx">s</span><span class="o">:</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">statusCode</span><span class="p">,</span><span class="w"> </span><span class="nx">t</span><span class="o">:</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">round</span><span class="p">(</span><span class="nx">performance</span><span class="p">.</span><span class="nx">now</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">t0</span><span class="p">)</span><span class="w"> </span><span class="p">}));</span>
+<span class="w">      </span><span class="p">})</span>
+<span class="w">      </span><span class="p">.</span><span class="nx">on</span><span class="p">(</span><span class="s2">"error"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">resolve</span><span class="p">({</span><span class="w"> </span><span class="nx">s</span><span class="o">:</span><span class="w"> </span><span class="s2">"ERR "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">e</span><span class="p">.</span><span class="nx">code</span><span class="p">,</span><span class="w"> </span><span class="nx">t</span><span class="o">:</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">round</span><span class="p">(</span><span class="nx">performance</span><span class="p">.</span><span class="nx">now</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">t0</span><span class="p">)</span><span class="w"> </span><span class="p">}));</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">results</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nb">Promise</span><span class="p">.</span><span class="nx">all</span><span class="p">(</span><span class="nb">Array</span><span class="p">.</span><span class="kr">from</span><span class="p">({</span><span class="w"> </span><span class="nx">length</span><span class="o">:</span><span class="w"> </span><span class="nb">Number</span><span class="p">(</span><span class="nx">n</span><span class="p">)</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">one</span><span class="p">));</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">by</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{};</span>
+<span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">const</span><span class="w"> </span><span class="nx">r</span><span class="w"> </span><span class="k">of</span><span class="w"> </span><span class="nx">results</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nx">by</span><span class="p">[</span><span class="nx">r</span><span class="p">.</span><span class="nx">s</span><span class="p">]</span><span class="w"> </span><span class="o">??=</span><span class="w"> </span><span class="p">[]).</span><span class="nx">push</span><span class="p">(</span><span class="nx">r</span><span class="p">.</span><span class="nx">t</span><span class="p">);</span>
+<span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">s</span><span class="p">,</span><span class="w"> </span><span class="nx">ts</span><span class="p">]</span><span class="w"> </span><span class="k">of</span><span class="w"> </span><span class="nb">Object</span><span class="p">.</span><span class="nx">entries</span><span class="p">(</span><span class="nx">by</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">ts</span><span class="p">.</span><span class="nx">sort</span><span class="p">((</span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">a</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">b</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="sb">`</span><span class="si">${</span><span class="nx">s</span><span class="si">}</span><span class="sb">: </span><span class="si">${</span><span class="nx">ts</span><span class="p">.</span><span class="nx">length</span><span class="si">}</span><span class="sb"> requests, done at ms: </span><span class="si">${</span><span class="nx">ts</span><span class="p">.</span><span class="nx">join</span><span class="p">(</span><span class="s2">" "</span><span class="p">)</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Example output against <code>burst=20 delay=8</code> on a test server (localhost
+only; never point load at hosts you do not own):</p>
+<div class="highlight"><pre><span></span><code>200: 21 requests, done at ms: 14 15 15 16 16 17 18 18 19 130 218 328 426 517 628 717 821 916 1029 1127 1219
+503: 9 requests, done at ms: 20 20 20 20 20 20 20 20 20
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="c1"># Is the cache working? Watch X-Cache go MISS -&gt; HIT -&gt; STALE/UPDATING</span>
+<span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="m">3</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>curl<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-D<span class="w"> </span>-<span class="w"> </span>https://api.example.com/public/status<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-i<span class="w"> </span>x-cache<span class="p">;</span><span class="w"> </span>sleep<span class="w"> </span><span class="m">0</span>.6<span class="p">;</span><span class="w"> </span><span class="k">done</span>
+
+<span class="c1"># Which upstream answered, and how long each hop took (from the JSON access log)</span>
+jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'[.status, .upstream, .upstream_status, .upstream_time, .request_time] | @tsv'</span><span class="w"> </span>/var/log/nginx/access.json<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail
+</code></pre></div>
+<h2 id="best-practices">Best practices<a class="headerlink" href="#best-practices" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Use <code>upstream</code> blocks (not bare addresses) so keep-alive applies;
+  make the app's keep-alive timeout longer than Nginx's.</li>
+<li>Put shared <code>proxy_set_header</code> lines in a snippet; always send <code>Host</code>,
+  <code>X-Forwarded-For</code>, <code>X-Forwarded-Proto</code>, and <code>X-Request-Id</code>.</li>
+<li>Short connect timeouts on local upstreams; read timeouts just above
+  the slowest normal endpoint; move long work to queues.</li>
+<li>Retry once, for connection errors and 502/503, with tries and a time
+  budget; never add <code>non_idempotent</code> without idempotency keys.</li>
+<li>Cache only public responses; add <code>proxy_cache_lock</code> and
+  <code>proxy_cache_use_stale updating</code> to every cache.</li>
+<li>Rate-limit with <code>$binary_remote_addr</code> restored by realip, return 429,
+  and put stricter zones on login and password reset.</li>
+<li>Send security headers with <code>always</code> from one place; hide versions and
+  framework banners.</li>
+<li>Keep upload limits per location and timeouts short for headers and
+  bodies.</li>
+</ul>
+<h2 id="in-production">In production<a class="headerlink" href="#in-production" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>502 Bad Gateway on a small share of requests, more after idle
+  periods.</strong> <em>Detect:</em> error log shows <code>upstream prematurely closed
+  connection</code> or <code>recv() failed (104: Connection reset by peer)</code>.
+  <em>Cause:</em> the app closes idle keep-alive sockets before Nginx does.
+  <em>Fix:</em> raise Node's <code>keepAliveTimeout</code> above Nginx's upstream
+  <code>keepalive_timeout</code>.</li>
+<li><strong>504 Gateway Timeout on reports.</strong> <em>Detect:</em> <code>upstream timed out
+  (110: Connection timed out) while reading response header</code>, at
+  exactly 60 s. <em>Cause:</em> <code>proxy_read_timeout</code> default. <em>Fix:</em> raise it
+  for that location only, or make the job asynchronous (202 plus a
+  status URL).</li>
+<li><strong>Everyone is rate-limited at once.</strong> <em>Detect:</em> 429s from many users
+  together; the access log shows the load balancer's address as
+  <code>remote_addr</code>. <em>Cause:</em> all traffic shares one key. <em>Fix:</em> realip
+  with <code>set_real_ip_from</code> for the balancer's ranges.</li>
+<li><strong>One user sees another user's data.</strong> <em>Detect:</em> reports of wrong
+  accounts; <code>X-Cache: HIT</code> on a personal endpoint. <em>Cause:</em>
+  <code>proxy_cache</code> on a path whose response depends on the cookie or
+  token. <em>Fix:</em> remove caching there, or bypass and skip the cache when
+  <code>$http_authorization</code> or the session cookie is present.</li>
+<li><strong>Duplicate orders during an incident.</strong> <em>Detect:</em> two upstream
+  attempts for one POST in <code>$upstream_addr</code>. <em>Cause:</em>
+  <code>proxy_next_upstream ... non_idempotent</code>. <em>Fix:</em> remove it, add
+  idempotency keys in the API.</li>
+<li><strong>Uploads fail with 413.</strong> <em>Detect:</em> Nginx's own error page, no app
+  log line. <em>Cause:</em> <code>client_max_body_size 1m</code> default. <em>Fix:</em> raise it
+  on the upload location only.</li>
+<li><strong>HSTS missing on cached or error responses.</strong> <em>Detect:</em> <code>curl -sI</code>
+  on a 404 or a cached path lacks it. <em>Cause:</em> no <code>always</code>, or a
+  location with its own <code>add_header</code>. <em>Fix:</em> <code>always</code> plus a snippet or
+  <code>add_header_inherit merge</code>.</li>
+</ul>
+<h2 id="important-terminology">Important terminology<a class="headerlink" href="#important-terminology" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Upstream:</strong> A named group of backend servers.</li>
+<li><strong>Implicit upstream:</strong> An address written directly in <code>proxy_pass</code>.</li>
+<li><strong>Keep-alive pool:</strong> Idle upstream connections cached per worker for
+  reuse.</li>
+<li><strong>Passive health check:</strong> Marking a server down after real requests
+  fail (<code>max_fails</code>, <code>fail_timeout</code>).</li>
+<li><strong>Response buffering:</strong> Reading the upstream response quickly into
+  memory or a temp file and feeding the client separately.</li>
+<li><strong>Idempotent request:</strong> One that has the same effect if repeated.</li>
+<li><strong>Cache key:</strong> The string that identifies a cached response.</li>
+<li><strong>Microcaching:</strong> Caching dynamic public responses for about a second.</li>
+<li><strong>Cache lock:</strong> Letting one request fill a missing entry while others
+  wait.</li>
+<li><strong>Leaky bucket:</strong> The limit_req model: requests drain at a fixed rate
+  and a burst may queue.</li>
+<li><strong>Subrequest:</strong> An internal request Nginx makes on its own, as
+  <code>auth_request</code> does.</li>
+</ul>
+<h2 id="common-mistakes-and-misconceptions">Common mistakes and misconceptions<a class="headerlink" href="#common-mistakes-and-misconceptions" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>proxy_pass http://app/v1;</code> without the trailing slash.</li>
+<li>Regex locations with <code>$1</code> in <code>proxy_pass</code> that drop the query string.</li>
+<li>Assuming keep-alive works with a bare address in <code>proxy_pass</code>.</li>
+<li>Reading <code>proxy_read_timeout</code> as a total request timeout.</li>
+<li>Turning on <code>non_idempotent</code> retries for POST endpoints.</li>
+<li>Caching endpoints whose output depends on the logged-in user.</li>
+<li>Reading <code>rate=10r/s</code> as "ten at the start of each second".</li>
+<li>Forgetting that <code>burst</code> without <code>nodelay</code> delays, which can look like
+  a slow app.</li>
+<li>Rate-limiting by <code>$remote_addr</code> behind a load balancer.</li>
+<li>Setting security headers without <code>always</code>.</li>
+</ul>
+<h2 id="revision-questions">Revision questions<a class="headerlink" href="#revision-questions" title="Permanent link">&para;</a></h2>
+<ol>
+<li>What URI does the upstream receive for <code>/shop/cart?id=3</code> with
+   <code>location /shop/ { proxy_pass http://app/store/; }</code>, and with
+   <code>proxy_pass http://app;</code>?</li>
+<li>Why does <code>proxy_pass http://127.0.0.1:3001</code> not reuse connections on
+   1.31.10, while an <code>upstream</code> block does?</li>
+<li>A Node app uses the default <code>keepAliveTimeout</code>. What error appears
+   in Nginx's log, and what are two fixes?</li>
+<li>A client sends 50 requests at once against <code>rate=5r/s burst=10
+   nodelay</code>. How many succeed immediately, how many are rejected, and
+   when is the next request allowed? (11 succeed, 39 are rejected, and
+   one slot frees every 200 ms.)</li>
+<li>Explain <code>proxy_cache_lock</code>, <code>proxy_cache_use_stale updating</code>, and
+   <code>proxy_cache_background_update</code>, and what each changed in the
+   measurements above.</li>
+<li>Which responses does Nginx refuse to cache by default, and which
+   dangerous case does it not detect?</li>
+<li>Why can a retry on <code>timeout</code> still be unsafe for a GET request?</li>
+<li>Design access for <code>/admin/</code>: office network or valid SSO session,
+   and pass the user ID to the app.</li>
+</ol>
+<h2 id="further-learning">Further learning<a class="headerlink" href="#further-learning" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://nginx.org/en/docs/http/ngx_http_proxy_module.html">nginx: ngx_http_proxy_module</a></li>
+<li><a href="https://nginx.org/en/docs/http/ngx_http_upstream_module.html">nginx: ngx_http_upstream_module</a></li>
+<li><a href="https://nginx.org/en/docs/http/ngx_http_limit_req_module.html">nginx: ngx_http_limit_req_module</a> and <a href="https://nginx.org/en/docs/http/ngx_http_limit_conn_module.html">limit_conn</a></li>
+<li><a href="https://nginx.org/en/docs/http/ngx_http_auth_request_module.html">nginx: ngx_http_auth_request_module</a></li>
+<li><a href="https://nginx.org/en/docs/http/ngx_http_headers_module.html">nginx: ngx_http_headers_module (add_header_inherit)</a></li>
+<li><a href="https://owasp.org/www-project-secure-headers/">OWASP Secure Headers Project</a></li>
+<li><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy">MDN: Content-Security-Policy</a></li>
+<li>Next: <a href="../interview-questions-and-answers/">Nginx interview questions and answers</a>. Back to the <a href="../">Nginx overview</a>.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <nav class="md-content-nav" aria-label="Page navigation">
+    
+      <a href="../static-files-compression-and-http2-http3/" class="md-content-nav__link md-content-nav__link--previous" aria-label="Previous: Static Files, Compression, HTTP/2 and HTTP/3">
+        <span class="md-content-nav__direction">&larr; Previous</span>
+        <span class="md-content-nav__title">Static Files, Compression, HTTP/2 and HTTP/3</span>
+      </a>
+    
+    
+      <a href="../cheat-sheet/" class="md-content-nav__link md-content-nav__link--next" aria-label="Next: Cheat Sheet">
+        <span class="md-content-nav__direction">Next &rarr;</span>
+        <span class="md-content-nav__title">Cheat Sheet</span>
+      </a>
+    
+  </nav>
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.instant", "navigation.tabs", "navigation.sections", "navigation.prune", "navigation.top", "search.suggest", "search.highlight", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../../javascripts/external-links.js"></script>
+      
+    
+  </body>
+</html>

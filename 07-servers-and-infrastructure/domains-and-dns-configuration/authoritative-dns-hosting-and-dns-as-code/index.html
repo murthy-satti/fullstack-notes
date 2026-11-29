@@ -1,0 +1,3520 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A practical learning guide to full-stack engineering.">
+      
+      
+        <meta name="author" content="Murthy Satti">
+      
+      
+      
+        <link rel="prev" href="../domain-registrars-and-dns-providers/">
+      
+      
+        <link rel="next" href="../dnssec-caa-and-dns-security/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Authoritative DNS Hosting and DNS as Code - Full Stack Engineering Notes</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#authoritative-dns-hosting-and-dns-as-code" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Full Stack Engineering Notes" class="md-header__button md-logo" aria-label="Full Stack Engineering Notes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Full Stack Engineering Notes
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Authoritative DNS Hosting and DNS as Code
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../01-networking-and-protocols/" class="md-tabs__link">
+          
+  
+  
+  Networking and Protocols
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../02-frontend-development/" class="md-tabs__link">
+          
+  
+  
+  Frontend Development
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../03-backend-development/" class="md-tabs__link">
+          
+  
+  
+  Backend Development
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../04-databases/" class="md-tabs__link">
+          
+  
+  
+  Databases
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../05-application-architecture/" class="md-tabs__link">
+          
+  
+  
+  Application Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../06-ai-and-machine-learning/" class="md-tabs__link">
+          
+  
+  
+  AI and Machine Learning
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  
+  Servers and Infrastructure
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../08-devops-and-deployment/" class="md-tabs__link">
+          
+  
+  
+  DevOps and Deployment
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../09-operating-systems-and-linux/" class="md-tabs__link">
+          
+  
+  
+  Operating Systems and Linux
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../10-security-and-testing/" class="md-tabs__link">
+          
+  
+  
+  Security and Testing
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../11-rust-and-systems-programming/" class="md-tabs__link">
+          
+  
+  
+  Rust and Systems Programming
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+
+
+
+
+
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Full Stack Engineering Notes" class="md-nav__button md-logo" aria-label="Full Stack Engineering Notes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Full Stack Engineering Notes
+  </label>
+  
+    <div class="md-nav__home md-nav__home--root">
+      
+        <a href="../../" class="md-nav__link" aria-label="Back to Servers and Infrastructure">
+          <span class="md-ellipsis">&larr; Back to Servers</span>
+        </a>
+      
+    </div>
+  
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../01-networking-and-protocols/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Networking and Protocols
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../02-frontend-development/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frontend Development
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../03-backend-development/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend Development
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../04-databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databases
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../05-application-architecture/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Application Architecture
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../06-ai-and-machine-learning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI and Machine Learning
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        
+          
+          
+        
+        <nav class="md-nav" data-md-level="1" aria-label="Infrastructure module lessons" aria-expanded="true">
+          
+            <div class="md-nav__home md-nav__home--mobile">
+              
+                <a href="../../" class="md-nav__link" aria-label="Back to Servers and Infrastructure">
+                  <span class="md-ellipsis">&larr; Back to Servers</span>
+                </a>
+              
+            </div>
+          
+          
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+                  
+                  
+  
+  
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+    
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                    
+  
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+        
+        
+      
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_3" checked>
+        
+          
+          
+            <label class="md-nav__link" for="__nav_8_3" id="__nav_8_3_label" tabindex="">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Domains and DNS Configuration
+  
+
+    
+  </span>
+  
+  
+
+              <span class="md-nav__icon md-icon"></span>
+            </label>
+          
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_3_label" aria-expanded="true">
+          
+          
+            <label class="md-nav__title" for="__nav_8_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+    Domains and DNS Configuration
+  
+
+            </label>
+          
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../domain-registrars-and-dns-providers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Domain Registrars and DNS Providers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authoritative DNS Hosting and DNS as Code
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authoritative DNS Hosting and DNS as Code
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-it-matters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why it matters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#real-world-usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Real-world usage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#zones-delegation-and-glue" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zones, delegation, and glue
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#how-an-authoritative-server-builds-an-answer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How an authoritative server builds an answer
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#soa-and-ns-in-depth" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SOA and NS in depth
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#anycast-nameservers-and-how-resolvers-choose" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Anycast nameservers and how resolvers choose
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#secondary-and-multi-provider-dns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Secondary and multi-provider DNS
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ttl-and-query-volume-math" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TTL and query volume math
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dns-as-code-the-tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DNS as code: the tools
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-to-use-and-when-not-to-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When to use and when not to use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#practical-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Practical examples
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Practical examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#delegating-devexamplecom-to-another-account-terraform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Delegating dev.example.com to another account (Terraform)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#one-yaml-source-two-providers-octodns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One YAML source, two providers (OctoDNS)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#shared-records-a-delegation-and-records-another-tool-owns-dnscontrol" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Shared records, a delegation, and records another tool owns (DNSControl)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-hidden-primary-with-signed-transfers-bind" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A hidden primary with signed transfers (BIND)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#best-practices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Best practices
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-production" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In production
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#important-terminology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Important terminology
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-mistakes-and-misconceptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common mistakes and misconceptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#revision-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revision questions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#further-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Further learning
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dnssec-caa-and-dns-security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DNSSEC, CAA and DNS Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../private-dns-and-split-horizon/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Private DNS and Split Horizon
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../email-sending-services/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Email Sending Services
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cheat-sheet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cheat Sheet
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../interview-questions-and-answers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Interview Questions and Answers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+
+                  
+                
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../08-devops-and-deployment/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DevOps and Deployment
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../09-operating-systems-and-linux/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operating Systems and Linux
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../10-security-and-testing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and Testing
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../11-rust-and-systems-programming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rust and Systems Programming
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-it-matters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why it matters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#real-world-usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Real-world usage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#zones-delegation-and-glue" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zones, delegation, and glue
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#how-an-authoritative-server-builds-an-answer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How an authoritative server builds an answer
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#soa-and-ns-in-depth" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SOA and NS in depth
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#anycast-nameservers-and-how-resolvers-choose" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Anycast nameservers and how resolvers choose
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#secondary-and-multi-provider-dns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Secondary and multi-provider DNS
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ttl-and-query-volume-math" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TTL and query volume math
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dns-as-code-the-tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DNS as code: the tools
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-to-use-and-when-not-to-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When to use and when not to use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#practical-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Practical examples
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Practical examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#delegating-devexamplecom-to-another-account-terraform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Delegating dev.example.com to another account (Terraform)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#one-yaml-source-two-providers-octodns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One YAML source, two providers (OctoDNS)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#shared-records-a-delegation-and-records-another-tool-owns-dnscontrol" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Shared records, a delegation, and records another tool owns (DNSControl)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-hidden-primary-with-signed-transfers-bind" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A hidden primary with signed transfers (BIND)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#best-practices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Best practices
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-production" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In production
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#important-terminology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Important terminology
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-mistakes-and-misconceptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common mistakes and misconceptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#revision-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revision questions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#further-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Further learning
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="authoritative-dns-hosting-and-dns-as-code">Authoritative DNS Hosting and DNS as Code<a class="headerlink" href="#authoritative-dns-hosting-and-dns-as-code" title="Permanent link">&para;</a></h1>
+<p>An authoritative DNS service is the set of nameservers that hold the real
+data for <code>example.com</code> and answer for it with the <code>aa</code> (authoritative
+answer) flag. This lesson looks at how that service works underneath:
+zones, delegation, and glue; how a nameserver decides between an answer,
+a referral, and "does not exist"; the SOA and NS records in depth; anycast;
+how one zone is served by two providers through zone transfers or API
+sync; the arithmetic of TTLs and query volume; and how to keep the whole
+zone in code with Terraform, OctoDNS, and DNSControl.</p>
+<p>Record types are covered in
+<a href="../../../08-devops-and-deployment/domains-dns-and-email/domains-and-dns-records/">domains and DNS records</a>,
+and moving a zone between providers (with a DNSControl example and a CI
+workflow) in
+<a href="../../../08-devops-and-deployment/domains-dns-and-email/dns-migrations-and-troubleshooting/">DNS migrations and troubleshooting</a>.</p>
+<h2 id="why-it-matters">Why it matters<a class="headerlink" href="#why-it-matters" title="Permanent link">&para;</a></h2>
+<p>Every request TaskFlow serves starts with a DNS answer from your
+nameservers, or from a cache that got one from them. If they are slow,
+every cold lookup is slow; if they are down for longer than resolvers'
+caches last, the product is down; if two of them disagree, users see
+different things depending on which one their resolver asked. Most
+outages here are configuration, not hardware: a delegation that points at
+a server that no longer serves the zone, a secondary that stopped
+receiving updates, a record deleted by a tool that thought it owned the
+zone.</p>
+<p>Knowing the mechanics turns these from mysteries into checks: <code>dig
++norecurse</code> against each server, a comparison of SOA serials, a look at
+the delegation in the parent, and a TTL calculation that says exactly how
+long a mistake will linger.</p>
+<h2 id="real-world-usage">Real-world usage<a class="headerlink" href="#real-world-usage" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Split authority at GitHub.</strong> The engineering post
+  <a href="https://github.blog/engineering/enabling-split-authority-dns-with-octodns/">Enabling DNS split authority with OctoDNS</a>
+  describes listing two or more providers' nameservers at the registrar so
+  queries are split across them, adding all of them as apex NS records at
+  both providers, and keeping the records identical with OctoDNS, which
+  GitHub open-sourced for this.</li>
+<li><strong>Cloudflare's own infrastructure zone.</strong> In
+  <a href="https://blog.cloudflare.com/improving-the-resiliency-of-our-infrastructure-dns-zone/">Improving the resiliency of our infrastructure DNS zone</a>
+  (2020), Cloudflare explains that losing its own nameservers mid-incident
+  could stop engineers resolving internal hostnames, so it added a
+  third-party provider and uses OctoDNS to "independently and
+  simultaneously manage the zone at both providers" instead of zone
+  transfers.</li>
+<li><strong>Nameservers spread across TLDs.</strong> The
+  <a href="https://aws.amazon.com/route53/faqs/">Route 53 FAQ</a> explains that each
+  hosted zone receives four nameservers "across four different Top-Level
+  Domains", so a problem in one TLD cannot take out every nameserver.</li>
+<li><strong>Co-hosting without transfers.</strong> The
+  <a href="https://learn.microsoft.com/en-us/azure/dns/dns-faq">Azure DNS FAQ</a>
+  supports co-hosting a domain with another provider, but because Azure
+  DNS does not do zone transfers, "DNS records must be synchronized" by
+  the API, SDKs, or CLI.</li>
+<li><strong>Glue rules tightened.</strong> <a href="https://www.rfc-editor.org/rfc/rfc9471.html">RFC 9471</a>
+  (2023) requires an authoritative server to include all glue for
+  in-domain nameservers in a referral, or set the truncation flag so the
+  resolver retries over TCP.</li>
+</ul>
+<p><strong>Popular tools and providers:</strong> Amazon Route 53, Cloudflare DNS, Azure
+DNS, Google Cloud DNS, IBM NS1 Connect, DNSimple; BIND, Knot DNS,
+PowerDNS, and NSD for self-hosted primaries; Terraform, OctoDNS,
+DNSControl, Pulumi, and ExternalDNS for DNS as code; <code>dig</code>, <code>kdig</code>, and
+DNSViz for checks.</p>
+<h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
+<h3 id="zones-delegation-and-glue">Zones, delegation, and glue<a class="headerlink" href="#zones-delegation-and-glue" title="Permanent link">&para;</a></h3>
+<p>A <strong>domain</strong> is a name and everything under it; a <strong>zone</strong> is the part of
+that tree one set of nameservers is responsible for. <code>example.com</code> and
+<code>dev.example.com</code> are one domain tree but can be two zones: the parent
+creates a <strong>zone cut</strong> by publishing NS records for <code>dev</code>, and from then
+on the child's servers answer for everything below it.</p>
+<p><img alt="Diagram: a recursive resolver looks up www.example.com and api.dev.example.com. Step 1, the .com zone on the TLD servers answers with a referral without the aa flag: NS records for example.com naming ns1.example.com, inside the child and therefore with a glue A record 192.0.2.53, and ns1.dns-host-b.example.net, outside it with no glue, plus the DS record that links DNSSEC. Step 2, the example.com zone on your provider holds the SOA, the same NS set, ns1's authoritative address, www as a CNAME, and an NS record for dev, a zone cut; it answers www with aa and refers dev queries onward. Step 3, the dev.example.com zone in another account answers api.dev.example.com with 198.51.100.30 and the aa flag." src="../delegation-referral-and-glue.svg" /></p>
+<p>Details that matter in operations:</p>
+<ul>
+<li><strong>The NS set exists twice.</strong> The parent's copy (the delegation) is what
+  resolvers use to find you; the child's copy at the apex is what your
+  servers return. RFC 2181 ranks the child's authoritative copy above the
+  parent's referral, so resolvers that saw both may switch to the child's
+  set. Keep them identical; a mismatch means some resolvers use a
+  different set of servers than you think.</li>
+<li><strong>Glue breaks the loop.</strong> If <code>example.com</code> is served by
+  <code>ns1.example.com</code>, a resolver cannot look up that address without first
+  reaching <code>example.com</code>. The parent therefore stores a copy of the
+  address (glue), set through the registrar's "host" or "glue record"
+  settings. Glue is a copy: change the server's IP and you must update the
+  glue too. Out-of-domain nameservers such as a provider's
+  <code>ns1.dns-host-b.example.net</code> need no glue, which is one reason managed
+  DNS uses its own domains.</li>
+<li><strong>Lame delegation.</strong> A server listed in the delegation that does not
+  serve the zone (it answers <code>REFUSED</code>, or answers without <code>aa</code>) is
+  <em>lame</em>. Resolvers waste time on it and may fail if every listed server
+  is lame, which is the usual state after a provider was removed in the
+  zone but not at the registrar.</li>
+</ul>
+<h3 id="how-an-authoritative-server-builds-an-answer">How an authoritative server builds an answer<a class="headerlink" href="#how-an-authoritative-server-builds-an-answer" title="Permanent link">&para;</a></h3>
+<p>For each query, the server walks down its zone from the apex (the
+algorithm in RFC 1034, section 4.3.2):</p>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Response</th>
+<th>Flags and sections</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The name exists with records of that type</td>
+<td>The records</td>
+<td><code>aa</code>; RRSIG records too if signed and asked for</td>
+</tr>
+<tr>
+<td>The name has a CNAME</td>
+<td>The CNAME, plus the target if it is in the same zone</td>
+<td><code>aa</code></td>
+</tr>
+<tr>
+<td>The name is at or below a zone cut</td>
+<td>A referral: the child's NS records and glue</td>
+<td>No <code>aa</code>; NS in the authority section</td>
+</tr>
+<tr>
+<td>Nothing exists, but a wildcard covers the name</td>
+<td>Records synthesised from the wildcard</td>
+<td><code>aa</code></td>
+</tr>
+<tr>
+<td>The name exists but not with that type</td>
+<td>NODATA: empty answer</td>
+<td><code>aa</code>, status <code>NOERROR</code>, SOA in authority</td>
+</tr>
+<tr>
+<td>The name does not exist at all</td>
+<td>NXDOMAIN</td>
+<td><code>aa</code>, status <code>NXDOMAIN</code>, SOA in authority</td>
+</tr>
+</tbody>
+</table>
+<p>The SOA in negative answers is how resolvers learn how long to cache "no":
+per RFC 2308, the smaller of the SOA record's own TTL and its <code>minimum</code>
+field.</p>
+<div class="highlight"><pre><span></span><code>; example output: dig @ns1.dns-host-a.example.net api.example.com AAAA +norecurse
+;; -&gt;&gt;HEADER&lt;&lt;- opcode: QUERY, status: NOERROR, id: 4120
+;; flags: qr aa; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+api.example.com.        60      IN      AAAA    2001:db8::20
+
+; example output: dig @a.gtld-servers.net www.example.com +norecurse   (a referral)
+;; -&gt;&gt;HEADER&lt;&lt;- opcode: QUERY, status: NOERROR, id: 3305
+;; flags: qr; QUERY: 1, ANSWER: 0, AUTHORITY: 2, ADDITIONAL: 2
+;; AUTHORITY SECTION:
+example.com.            172800  IN      NS      ns1.example.com.
+example.com.            172800  IN      NS      ns1.dns-host-b.example.net.
+;; ADDITIONAL SECTION:
+ns1.example.com.        172800  IN      A       192.0.2.53
+</code></pre></div>
+<p>No <code>aa</code> flag plus an authority section means "ask someone else". An empty
+answer with <code>aa</code> and <code>NOERROR</code> is NODATA; with <code>NXDOMAIN</code> the whole name is
+missing.</p>
+<h3 id="soa-and-ns-in-depth">SOA and NS in depth<a class="headerlink" href="#soa-and-ns-in-depth" title="Permanent link">&para;</a></h3>
+<p>Route 53 creates this SOA for every public zone (from its
+<a href="https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/SOA-NSrecords.html">documentation</a>):</p>
+<div class="highlight"><pre><span></span><code>ns-2048.awsdns-64.net. hostmaster.example.com. 1 7200 900 1209600 86400
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Example</th>
+<th>Meaning</th>
+<th>Who uses it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MNAME</td>
+<td><code>ns-2048.awsdns-64.net.</code></td>
+<td>The primary server</td>
+<td>Dynamic updates, NOTIFY</td>
+</tr>
+<tr>
+<td>RNAME</td>
+<td><code>hostmaster.example.com.</code></td>
+<td>Contact mailbox, first dot is the <code>@</code></td>
+<td>People</td>
+</tr>
+<tr>
+<td>SERIAL</td>
+<td><code>1</code></td>
+<td>Zone version; Route 53 never changes it itself</td>
+<td>Secondaries decide whether to transfer</td>
+</tr>
+<tr>
+<td>REFRESH</td>
+<td><code>7200</code> (2 h)</td>
+<td>How often secondaries check the serial</td>
+<td>Secondaries without NOTIFY</td>
+</tr>
+<tr>
+<td>RETRY</td>
+<td><code>900</code> (15 min)</td>
+<td>Retry interval after a failed check</td>
+<td>Secondaries</td>
+</tr>
+<tr>
+<td>EXPIRE</td>
+<td><code>1209600</code> (14 days)</td>
+<td>How long secondaries keep answering without reaching the primary</td>
+<td>Secondaries</td>
+</tr>
+<tr>
+<td>MINIMUM</td>
+<td><code>86400</code> (1 day)</td>
+<td>Upper bound for caching negative answers</td>
+<td>Resolvers</td>
+</tr>
+</tbody>
+</table>
+<p>Negative caching on that zone is <code>min(SOA TTL 900, minimum 86400)</code> = 900
+seconds: someone who looks up <code>beta.example.com</code> before you create it may
+keep getting NXDOMAIN for up to 15 minutes. Route 53 also charges for
+NXDOMAIN and NODATA answers, so a buggy client that hammers a missing name
+costs money; raising the negative TTL lowers that cost but lengthens the
+outage when a record is deleted by mistake.</p>
+<p><strong>Serials.</strong> Two conventions are common: <code>YYYYMMDDnn</code> (<code>2026112801</code>, up to
+100 edits a day) and Unix time. The serial is a 32-bit number compared
+with serial-number arithmetic (RFC 1982): a secondary treats a new value
+as newer only if it is ahead by less than 2^31. If someone sets a serial
+too high and you need a smaller one, you cannot just lower it; add
+2,147,483,647 (wrapping past 2^32), let every secondary transfer, then set
+the value you want, which now counts as an increase.</p>
+<p><strong>The timers in practice.</strong> With REFRESH 7200 and no NOTIFY, a secondary
+can serve old data for up to two hours after a change. If the primary
+dies, secondaries keep answering until EXPIRE (14 days here) and then
+return SERVFAIL for the whole zone: a hidden primary is a dependency with
+a two-week fuse.</p>
+<p><strong>NS records.</strong> Use at least two nameservers on different networks (RFC
+2182); managed providers give four (Route 53, Azure DNS, Google Cloud DNS)
+or two anycast names (Cloudflare). The NS TTL is usually long: Route 53's
+migration guide calls 172,800 seconds (two days) typical and recommends
+60 to 900 seconds only while you are about to change nameservers.</p>
+<h3 id="anycast-nameservers-and-how-resolvers-choose">Anycast nameservers and how resolvers choose<a class="headerlink" href="#anycast-nameservers-and-how-resolvers-choose" title="Permanent link">&para;</a></h3>
+<p>Managed providers announce each nameserver address from many locations
+with BGP anycast (the mechanism is covered in
+<a href="../../../08-devops-and-deployment/load-balancing-and-multi-server/global-traffic-management/#anycast">global traffic management</a>),
+so <code>ns-2048.awsdns-64.net</code> is really dozens of sites. Resolvers measure
+response times per nameserver and send most queries to the fastest,
+retrying another after a timeout. Consequences:</p>
+<ul>
+<li>One slow or unreachable nameserver adds latency only to the queries
+  that try it first; a resolver that times out on it moves on.</li>
+<li>Anycast survives a site or a region failing inside one provider; it
+  does not survive a provider-wide outage or a bad configuration push,
+  which is what a second provider is for.</li>
+<li>Nameserver names in different TLDs, as Route 53 assigns, protect
+  against a TLD-level problem.</li>
+</ul>
+<h3 id="secondary-and-multi-provider-dns">Secondary and multi-provider DNS<a class="headerlink" href="#secondary-and-multi-provider-dns" title="Permanent link">&para;</a></h3>
+<p><img alt="Diagram: two panels. Left, zone transfer: a hidden primary running BIND, Knot, or PowerDNS, not listed in the NS set, sends NOTIFY to secondary A and secondary B when the serial changes; each queries the SOA and pulls changes with IXFR over TCP, signed with TSIG or carried over TLS; resolvers query either secondary; secondaries hold exact copies with DNSSEC signatures, but both providers must support transfers, which Route 53 and Azure DNS do not. Right, API sync: the zone lives in Git, a CI job plans and applies it with octodns-sync or dnscontrol through the APIs of provider A and provider B, each a primary zone; each keeps its own features, one tool must own every record, and DNSSEC needs multi-signer." src="../secondary-dns-models.svg" /></p>
+<p><strong>Zone transfers</strong> are DNS's built-in replication:</p>
+<ul>
+<li><strong>AXFR</strong> (RFC 5936) sends the whole zone; <strong>IXFR</strong> (RFC 1995) sends
+  only the differences since a given serial. Both run over TCP.</li>
+<li><strong>NOTIFY</strong> (RFC 1996) lets the primary tell secondaries to check the
+  serial now instead of waiting for REFRESH.</li>
+<li><strong>TSIG</strong> (RFC 8945) signs transfer messages with a shared HMAC key, so
+  only holders of the key can pull the zone and secondaries know the data
+  came from the primary. TSIG includes a timestamp, so clocks must agree
+  (within a "fudge" window, typically 300 seconds). <strong>XoT</strong> (RFC 9103)
+  carries transfers over TLS for confidentiality.</li>
+<li>A <strong>hidden primary</strong> is a primary that is not in the NS set: only the
+  secondaries talk to it, so it can sit behind a firewall and its outage
+  does not affect queries until EXPIRE.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Provider</th>
+<th>Zone transfers</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Amazon Route 53</td>
+<td>No</td>
+<td>Second provider via API sync; DNSSEC cannot be signed by two providers at once</td>
+</tr>
+<tr>
+<td>Azure DNS</td>
+<td>No</td>
+<td>Co-hosting supported with records synced by API</td>
+</tr>
+<tr>
+<td>Cloudflare</td>
+<td>Enterprise only, as primary or secondary</td>
+<td>"Multi-provider DNS" setting keeps other providers' apex NS; multi-signer DNSSEC supported</td>
+</tr>
+<tr>
+<td>IBM NS1 Connect</td>
+<td>Yes, primary or secondary</td>
+<td>No traffic steering on secondary zones</td>
+</tr>
+<tr>
+<td>DNSimple</td>
+<td>Outbound on all, inbound on higher plans</td>
+<td>ALIAS records are sent as A and AAAA</td>
+</tr>
+<tr>
+<td>BIND, Knot, PowerDNS</td>
+<td>Yes</td>
+<td>The usual hidden primaries</td>
+</tr>
+</tbody>
+</table>
+<p><strong>API sync (multi-primary)</strong> treats each provider as a primary and pushes
+the same records to both from code. It works with any provider, lets each
+use non-standard features carefully (aliases, proxied records), and
+removes the hidden primary, but every record must come from the tool; a
+record added by hand at one provider is a difference waiting to bite.</p>
+<p><strong>DNSSEC across two providers</strong> has three answers: transfer a zone signed
+at the primary (secondaries serve the signatures unchanged, though not
+every provider accepts a signed zone inbound; DNSimple does not), use
+the multi-signer model of RFC 8901 in which each provider signs and both
+providers' keys are published (both must support it), or leave the zone
+unsigned. The DS record and its risks are covered in
+<a href="../dnssec-caa-and-dns-security/">DNSSEC, CAA and DNS security</a>.</p>
+<h3 id="ttl-and-query-volume-math">TTL and query volume math<a class="headerlink" href="#ttl-and-query-volume-math" title="Permanent link">&para;</a></h3>
+<p>How many queries reach your nameservers depends far more on TTLs than on
+traffic, because each resolver asks at most once per TTL per name.</p>
+<div class="highlight"><pre><span></span><code>Assume 30,000 distinct resolver caches look up api.example.com all day
+(ISP resolvers, public resolver nodes, corporate resolvers, cloud VPC resolvers).
+
+Queries per day to your nameservers  ~ caches x (86,400 / TTL)
+  TTL 30       30,000 x 2,880  = 86,400,000
+  TTL 60       30,000 x 1,440  = 43,200,000
+  TTL 300      30,000 x   288  =  8,640,000
+  TTL 3,600    30,000 x    24  =    720,000
+  TTL 86,400   30,000 x     1  =     30,000
+
+Raising TTL from 60 to 300 cuts authoritative load (and a per-query bill) by 5x.
+</code></pre></div>
+<p>Short TTLs buy agility: after a change, the worst case is one TTL (plus
+client caches), and DNS-based failover cannot be faster than it. Long TTLs
+buy resilience and cost: during a provider outage, resolvers keep serving
+cached answers until the TTL runs out, and per-query billing falls
+linearly. Practical splits:</p>
+<ul>
+<li>60 to 300 seconds for names that fail over or move (<code>api</code>, <code>app</code>).</li>
+<li>3,600 seconds for stable records; 86,400 for NS and MX.</li>
+<li>Raise TTLs again after a migration; very low TTLs left in place are the
+  most common cause of an inflated DNS bill.</li>
+</ul>
+<p>Resolvers also impose their own bounds: Unbound, for example, caps any TTL
+at <code>cache-max-ttl</code>, 86,400 seconds by default, and some resolvers serve
+stale data when authoritative servers are unreachable (RFC 8767).</p>
+<h3 id="dns-as-code-the-tools">DNS as code: the tools<a class="headerlink" href="#dns-as-code-the-tools" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Model</th>
+<th>Owns</th>
+<th>Strengths</th>
+<th>Watch out for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Terraform (or OpenTofu, Pulumi)</td>
+<td>Resources in state, one per record set</td>
+<td>Only the records it declares</td>
+<td>Same tool as the rest of the infrastructure; wires zones to load balancers and certificates</td>
+<td>Records created elsewhere are invisible; state holds every value</td>
+</tr>
+<tr>
+<td>OctoDNS</td>
+<td>YAML source, providers as plugins, plan then apply</td>
+<td>The whole zone</td>
+<td>Built for multiple providers; safety limits on bulk changes</td>
+<td>Deletes anything not in YAML unless excluded</td>
+</tr>
+<tr>
+<td>DNSControl</td>
+<td>JavaScript config, providers in <code>creds.json</code></td>
+<td>The whole zone, unless <code>IGNORE</code> or <code>NO_PURGE</code></td>
+<td>Macros and variables, many providers, <code>preview</code> and <code>push</code></td>
+<td>JavaScript surprises; one source of truth needed</td>
+</tr>
+<tr>
+<td>ExternalDNS</td>
+<td>Kubernetes controller</td>
+<td>Records it created (tracked with TXT records)</td>
+<td>Names follow Services, Ingresses, Gateways</td>
+<td>Must not fight another tool over the same names</td>
+</tr>
+<tr>
+<td>CloudFormation, Bicep</td>
+<td>Provider-native templates</td>
+<td>Declared records</td>
+<td>Native to AWS or Azure</td>
+<td>One provider only</td>
+</tr>
+</tbody>
+</table>
+<p>The ownership model decides how accidents happen. Terraform ignores
+records it does not know about, which keeps hand-made records alive and
+lets drift accumulate. OctoDNS and DNSControl make the file the whole
+truth and delete the rest, which prevents drift but deletes anything you
+forgot to import. OctoDNS refuses a plan that would update or delete more
+than 30% of a zone of 10 or more records, and any change to the apex NS
+set, unless you pass <code>--force</code>.</p>
+<h2 id="when-to-use-and-when-not-to-use">When to use and when not to use<a class="headerlink" href="#when-to-use-and-when-not-to-use" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Approach</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One provider, small team</td>
+<td>Managed anycast DNS, records in Terraform next to the resources they point at</td>
+</tr>
+<tr>
+<td>A product that must survive a DNS provider outage</td>
+<td>Two providers, kept identical by OctoDNS or DNSControl (or zone transfers where both support them), both in the delegation</td>
+</tr>
+<tr>
+<td>A team or environment that needs its own DNS</td>
+<td>Delegate a subdomain (<code>dev.example.com</code>) to a zone in its own account</td>
+</tr>
+<tr>
+<td>Kubernetes services that come and go</td>
+<td>ExternalDNS for those names, excluded from the main tool with <code>IGNORE</code></td>
+</tr>
+<tr>
+<td>Existing BIND servers, or a regulated network</td>
+<td>Hidden primary with TSIG-signed transfers to managed secondaries</td>
+</tr>
+<tr>
+<td>Many brands and zones with shared records</td>
+<td>DNSControl or OctoDNS macros instead of copy-pasted resources</td>
+</tr>
+</tbody>
+</table>
+<p>Do not add a second provider before the zone is in code; two hand-edited
+consoles drift within weeks. Do not let two tools manage the same names.
+And do not run a self-hosted public authoritative server facing the
+internet without anycast, DDoS capacity, and someone on call; use it as a
+hidden primary instead.</p>
+<h2 id="practical-examples">Practical examples<a class="headerlink" href="#practical-examples" title="Permanent link">&para;</a></h2>
+<h3 id="delegating-devexamplecom-to-another-account-terraform">Delegating dev.example.com to another account (Terraform)<a class="headerlink" href="#delegating-devexamplecom-to-another-account-terraform" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># infra/dns/delegate-dev.tf: dev.example.com lives in the dev account; example.com delegates to it</span>
+<span class="nb">terraform</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">required_version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"&gt;= 1.6"</span>
+<span class="w">  </span><span class="nb">required_providers</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nb">aws</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="na">source</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="s2">"hashicorp/aws"</span>
+<span class="w">      </span><span class="na">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"~&gt; 6.0"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kr">provider</span><span class="w"> </span><span class="nv">"aws"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">alias</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="s2">"prod"</span>
+<span class="w">  </span><span class="na">region</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"us-east-1"</span>
+<span class="w">  </span><span class="nb">assume_role</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="na">role_arn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"arn:aws:iam::111122223333:role/dns-admin"</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kr">provider</span><span class="w"> </span><span class="nv">"aws"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">alias</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="s2">"dev"</span>
+<span class="w">  </span><span class="na">region</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"us-east-1"</span>
+<span class="w">  </span><span class="nb">assume_role</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="na">role_arn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"arn:aws:iam::444455556666:role/dns-admin"</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kr">data</span><span class="w"> </span><span class="nc">"aws_route53_zone"</span><span class="w"> </span><span class="nv">"parent"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">aws.prod</span>
+<span class="w">  </span><span class="na">name</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="s2">"example.com"</span>
+<span class="p">}</span>
+
+<span class="c1"># The child zone, owned by the dev account</span>
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_route53_zone"</span><span class="w"> </span><span class="nv">"dev"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">aws.dev</span>
+<span class="w">  </span><span class="na">name</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="s2">"dev.example.com"</span>
+<span class="p">}</span>
+
+<span class="c1"># The zone cut: NS records in the parent that point at the child's four nameservers</span>
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_route53_record"</span><span class="w"> </span><span class="nv">"dev_delegation"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">aws.prod</span>
+<span class="w">  </span><span class="na">zone_id</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="nv">data.aws_route53_zone.parent.zone_id</span>
+<span class="w">  </span><span class="na">name</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="s2">"dev.example.com"</span>
+<span class="w">  </span><span class="na">type</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="s2">"NS"</span>
+<span class="w">  </span><span class="na">ttl</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="m">3600</span>
+<span class="w">  </span><span class="na">records</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_route53_zone.dev.name_servers</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li>The dev team gets full control of <code>dev.example.com</code> without any access
+  to the production zone; the only shared object is the NS record.</li>
+<li>Wiring <code>records</code> to the child's <code>name_servers</code> means a recreated child
+  zone (which gets new nameservers) is re-delegated on the next apply
+  instead of silently becoming lame. Route 53's reusable delegation sets
+  (<code>aws_route53_delegation_set</code>) keep the same four nameservers across
+  zones when that matters.</li>
+<li>If the child zone is DNSSEC-signed, the parent also needs its DS record
+  (an <code>aws_route53_record</code> of type <code>DS</code>).</li>
+</ul>
+<h3 id="one-yaml-source-two-providers-octodns">One YAML source, two providers (OctoDNS)<a class="headerlink" href="#one-yaml-source-two-providers-octodns" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># config/production.yaml: one YAML source of truth, two providers that both serve example.com</span>
+<span class="nt">providers</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">config</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">octodns.provider.yaml.YamlProvider</span>
+<span class="w">    </span><span class="nt">directory</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./zones</span>
+<span class="w">    </span><span class="nt">default_ttl</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3600</span>
+<span class="w">    </span><span class="nt">enforce_order</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">  </span><span class="nt">route53</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">octodns_route53.Route53Provider</span>
+<span class="w">    </span><span class="nt">access_key_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">env/AWS_ACCESS_KEY_ID</span>
+<span class="w">    </span><span class="nt">secret_access_key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">env/AWS_SECRET_ACCESS_KEY</span>
+<span class="w">    </span><span class="nt">session_token</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">env/AWS_SESSION_TOKEN</span>
+<span class="w">  </span><span class="nt">cloudflare</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">octodns_cloudflare.CloudflareProvider</span>
+<span class="w">    </span><span class="nt">token</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">env/CLOUDFLARE_API_TOKEN</span>
+
+<span class="nt">zones</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">example.com.</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">sources</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">config</span>
+<span class="w">    </span><span class="nt">targets</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">route53</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cloudflare</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="nn">---</span>
+<span class="c1"># zones/example.com.yaml: every record of example.com, applied to both providers</span>
+<span class="s">''</span><span class="p p-Indicator">:</span>
+<span class="w">  </span><span class="c1"># Split authority: the apex NS set lists both providers' servers. Only Route 53</span>
+<span class="w">  </span><span class="c1"># lets OctoDNS manage it; on Cloudflare, turn on multi-provider DNS instead.</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">octodns</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">included</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">route53</span>
+<span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">NS</span>
+<span class="w">    </span><span class="nt">values</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ada.ns.cloudflare.com.</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bob.ns.cloudflare.com.</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ns-2048.awsdns-64.com.</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ns-2049.awsdns-65.net.</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ns-2050.awsdns-66.org.</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ns-2051.awsdns-67.co.uk.</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">CAA</span>
+<span class="w">    </span><span class="nt">values</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">flags</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0</span>
+<span class="w">        </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">iodef</span>
+<span class="w">        </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mailto:security@example.com</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">flags</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0</span>
+<span class="w">        </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">issue</span>
+<span class="w">        </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">letsencrypt.org</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">MX</span>
+<span class="w">    </span><span class="nt">values</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">exchange</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mx1.mail.example.net.</span>
+<span class="w">        </span><span class="nt">preference</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">exchange</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mx2.mail.example.net.</span>
+<span class="w">        </span><span class="nt">preference</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">20</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">TXT</span>
+<span class="w">    </span><span class="nt">values</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v=spf1 include:_spf.mail.example.net -all</span>
+<span class="nt">_dmarc</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">TXT</span>
+<span class="w">  </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v=DMARC1\; p=quarantine\; rua=mailto:dmarc-reports@example.com</span>
+<span class="nt">api</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">ttl</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">60</span>
+<span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">A</span>
+<span class="w">    </span><span class="nt">values</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">198.51.100.20</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">198.51.100.21</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">ttl</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">60</span>
+<span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AAAA</span>
+<span class="w">    </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2001:db8::20</span>
+<span class="nt">www</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">ttl</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">300</span>
+<span class="w">  </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">CNAME</span>
+<span class="w">  </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">taskflow-web.cdn.example.net.</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="c1"># Install the core and the two provider plugins (versions current in November 2026)</span>
+pip<span class="w"> </span>install<span class="w"> </span><span class="nv">octodns</span><span class="o">==</span><span class="m">1</span>.22.0<span class="w"> </span>octodns-route53<span class="o">==</span><span class="m">1</span>.3.1<span class="w"> </span>octodns-cloudflare<span class="o">==</span><span class="m">2</span>.0.1
+
+octodns-validate<span class="w"> </span>--config-file<span class="o">=</span>config/production.yaml<span class="w">        </span><span class="c1"># schema, ordering, record rules</span>
+octodns-sync<span class="w"> </span>--config-file<span class="o">=</span>config/production.yaml<span class="w">            </span><span class="c1"># dry run: prints the plan per provider</span>
+octodns-sync<span class="w"> </span>--config-file<span class="o">=</span>config/production.yaml<span class="w"> </span>--doit<span class="w">     </span><span class="c1"># apply</span>
+octodns-dump<span class="w"> </span>--config-file<span class="o">=</span>config/production.yaml<span class="w"> </span>--output-dir<span class="o">=</span>import<span class="w"> </span>example.com.<span class="w"> </span>route53<span class="w">   </span><span class="c1"># import a zone</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>; example output of the dry run (trimmed)
+* route53 (Route53Provider)
+*   Create &lt;NsRecord NS 3600, example.com., ['ada.ns.cloudflare.com.', 'bob.ns.cloudflare.com.', 'ns-2048.awsdns-64.com.', ...]&gt;
+*   Create &lt;ARecord A 60, api.example.com., ['198.51.100.20', '198.51.100.21']&gt;
+*   Summary: Creates=8, Updates=0, Deletes=0, Existing=0, Meta=False
+* cloudflare (CloudflareProvider)
+*   Create &lt;ARecord A 60, api.example.com., ['198.51.100.20', '198.51.100.21']&gt;
+*   Summary: Creates=7, Updates=0, Deletes=0, Existing=0, Meta=False
+</code></pre></div>
+<ul>
+<li><code>enforce_order</code> makes OctoDNS reject keys out of alphabetical order,
+  which keeps diffs readable; values are written escaped (<code>\;</code> in TXT).</li>
+<li><code>octodns.included</code> limits the apex NS record to Route 53, because
+  Cloudflare's provider cannot manage apex NS. In Cloudflare, enable
+  <em>multi-provider DNS</em> so its own apex NS answer includes the Route 53
+  servers.</li>
+<li>Use the two nameserver names Cloudflare assigned to your zone and the
+  four Route 53 gave you; the ones above are placeholders. Changing them
+  later needs <code>--force</code>.</li>
+</ul>
+<h3 id="shared-records-a-delegation-and-records-another-tool-owns-dnscontrol">Shared records, a delegation, and records another tool owns (DNSControl)<a class="headerlink" href="#shared-records-a-delegation-and-records-another-tool-owns-dnscontrol" title="Permanent link">&para;</a></h3>
+<p>The migration lesson shows DNSControl pushing one zone to two providers.
+This configuration adds what bigger setups need: shared record sets, a
+CAA builder, a delegation, and boundaries with other tools.</p>
+<div class="highlight"><pre><span></span><code><span class="c1">// dns/dnsconfig.js: two zones, shared mail records, a delegation, and records another tool owns</span>
+<span class="kd">var</span><span class="w"> </span><span class="nx">MAIL</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="nx">MX</span><span class="p">(</span><span class="s2">"@"</span><span class="p">,</span><span class="w"> </span><span class="mf">10</span><span class="p">,</span><span class="w"> </span><span class="s2">"mx1.mail.example.net."</span><span class="p">),</span>
+<span class="w">  </span><span class="nx">MX</span><span class="p">(</span><span class="s2">"@"</span><span class="p">,</span><span class="w"> </span><span class="mf">20</span><span class="p">,</span><span class="w"> </span><span class="s2">"mx2.mail.example.net."</span><span class="p">),</span>
+<span class="w">  </span><span class="nx">TXT</span><span class="p">(</span><span class="s2">"@"</span><span class="p">,</span><span class="w"> </span><span class="s2">"v=spf1 include:_spf.mail.example.net -all"</span><span class="p">),</span>
+<span class="w">  </span><span class="nx">TXT</span><span class="p">(</span><span class="s2">"_dmarc"</span><span class="p">,</span><span class="w"> </span><span class="s2">"v=DMARC1; p=quarantine; rua=mailto:dmarc-reports@example.com"</span><span class="p">),</span>
+<span class="p">];</span>
+
+<span class="nx">DEFAULTS</span><span class="p">(</span><span class="nx">DefaultTTL</span><span class="p">(</span><span class="mf">3600</span><span class="p">));</span>
+
+<span class="nx">D</span><span class="p">(</span><span class="s2">"example.com"</span><span class="p">,</span><span class="w"> </span><span class="nx">REGISTRAR</span><span class="p">(</span><span class="s2">"none"</span><span class="p">),</span>
+<span class="w">  </span><span class="nx">SERVICE</span><span class="p">(</span><span class="s2">"route53"</span><span class="p">),</span>
+<span class="w">  </span><span class="nx">SERVICE</span><span class="p">(</span><span class="s2">"cloudflare"</span><span class="p">),</span>
+<span class="w">  </span><span class="nx">MAIL</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">CAA_BUILDER</span><span class="p">({</span>
+<span class="w">    </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="s2">"@"</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">iodef</span><span class="o">:</span><span class="w"> </span><span class="s2">"mailto:security@example.com"</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">issue</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"letsencrypt.org"</span><span class="p">,</span><span class="w"> </span><span class="s2">"amazon.com"</span><span class="p">],</span>
+<span class="w">    </span><span class="nx">issuewild</span><span class="o">:</span><span class="w"> </span><span class="s2">"none"</span><span class="p">,</span>
+<span class="w">  </span><span class="p">}),</span>
+<span class="w">  </span><span class="nx">A</span><span class="p">(</span><span class="s2">"api"</span><span class="p">,</span><span class="w"> </span><span class="s2">"198.51.100.20"</span><span class="p">,</span><span class="w"> </span><span class="nx">TTL</span><span class="p">(</span><span class="mf">60</span><span class="p">)),</span>
+<span class="w">  </span><span class="nx">AAAA</span><span class="p">(</span><span class="s2">"api"</span><span class="p">,</span><span class="w"> </span><span class="s2">"2001:db8::20"</span><span class="p">,</span><span class="w"> </span><span class="nx">TTL</span><span class="p">(</span><span class="mf">60</span><span class="p">)),</span>
+<span class="w">  </span><span class="nx">CNAME</span><span class="p">(</span><span class="s2">"www"</span><span class="p">,</span><span class="w"> </span><span class="s2">"taskflow-web.cdn.example.net."</span><span class="p">),</span>
+<span class="w">  </span><span class="c1">// dev.example.com is a separate zone in another account: delegate it</span>
+<span class="w">  </span><span class="nx">NS</span><span class="p">(</span><span class="s2">"dev"</span><span class="p">,</span><span class="w"> </span><span class="s2">"ns-1.awsdns-01.org."</span><span class="p">),</span>
+<span class="w">  </span><span class="nx">NS</span><span class="p">(</span><span class="s2">"dev"</span><span class="p">,</span><span class="w"> </span><span class="s2">"ns-2.awsdns-02.net."</span><span class="p">),</span>
+<span class="w">  </span><span class="nx">NS</span><span class="p">(</span><span class="s2">"dev"</span><span class="p">,</span><span class="w"> </span><span class="s2">"ns-3.awsdns-03.com."</span><span class="p">),</span>
+<span class="w">  </span><span class="nx">NS</span><span class="p">(</span><span class="s2">"dev"</span><span class="p">,</span><span class="w"> </span><span class="s2">"ns-4.awsdns-04.co.uk."</span><span class="p">),</span>
+<span class="w">  </span><span class="c1">// ExternalDNS creates records under k8s.example.com; never modify or delete them</span>
+<span class="w">  </span><span class="nx">IGNORE</span><span class="p">(</span><span class="s2">"*.k8s"</span><span class="p">,</span><span class="w"> </span><span class="s2">"A,AAAA,CNAME,TXT"</span><span class="p">),</span>
+<span class="p">);</span>
+
+<span class="nx">D</span><span class="p">(</span><span class="s2">"example.net"</span><span class="p">,</span><span class="w"> </span><span class="nx">REGISTRAR</span><span class="p">(</span><span class="s2">"none"</span><span class="p">),</span>
+<span class="w">  </span><span class="nx">SERVICE</span><span class="p">(</span><span class="s2">"cloudflare"</span><span class="p">),</span>
+<span class="w">  </span><span class="nx">NO_PURGE</span><span class="p">,</span><span class="w"> </span><span class="c1">// legacy zone: add and update, but never delete records not listed here</span>
+<span class="w">  </span><span class="nx">MAIL</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">CNAME</span><span class="p">(</span><span class="s2">"www"</span><span class="p">,</span><span class="w"> </span><span class="s2">"www.example.com."</span><span class="p">),</span>
+<span class="p">);</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>dnscontrol<span class="w"> </span>check<span class="w">            </span><span class="c1"># syntax and rule checks, no network calls</span>
+dnscontrol<span class="w"> </span>preview<span class="w">          </span><span class="c1"># per-provider diff (needs creds.json)</span>
+dnscontrol<span class="w"> </span>push<span class="w">             </span><span class="c1"># apply</span>
+dnscontrol<span class="w"> </span>get-zones<span class="w"> </span>--format<span class="o">=</span>js<span class="w"> </span>--out<span class="o">=</span>draft.js<span class="w"> </span>route53<span class="w"> </span>example.com<span class="w">   </span><span class="c1"># import an existing zone</span>
+</code></pre></div>
+<ul>
+<li>This uses DNSControl 5's syntax: <code>REGISTRAR("name")</code> and
+  <code>SERVICE("name")</code> refer to entries in <code>creds.json</code> (the older
+  <code>NewRegistrar</code>, <code>NewDnsProvider</code>, and <code>DnsProvider</code> still work).</li>
+<li><code>CAA_BUILDER</code> expands to four CAA records, including
+  <code>0 issuewild ";"</code>, which forbids wildcard certificates.</li>
+<li><code>IGNORE</code> draws the boundary with ExternalDNS; without it, every push
+  would delete the records the cluster created, and the controller would
+  recreate them, forever.</li>
+</ul>
+<h3 id="a-hidden-primary-with-signed-transfers-bind">A hidden primary with signed transfers (BIND)<a class="headerlink" href="#a-hidden-primary-with-signed-transfers-bind" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># Generate a shared TSIG key (prints a key block to paste into named.conf on both sides)</span>
+tsig-keygen<span class="w"> </span>-a<span class="w"> </span>hmac-sha256<span class="w"> </span>xfr-example
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>// /etc/bind/named.conf.local on the hidden primary (BIND 9.18 or later)
+key "xfr-example" {
+    algorithm hmac-sha256;
+    secret "&lt;base64-secret-from-tsig-keygen&gt;";
+};
+
+zone "example.com" {
+    type primary;
+    file "/var/lib/bind/example.com.zone";
+    notify explicit;                                   // notify only the servers below
+    also-notify { 192.0.2.53 key xfr-example; 198.51.100.53 key xfr-example; };
+    allow-transfer { key xfr-example; };               // AXFR and IXFR only with the key
+};
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="c1"># From a secondary's address: a transfer without the key must be refused, with it must work</span>
+dig<span class="w"> </span>@203.0.113.5<span class="w"> </span>example.com<span class="w"> </span>AXFR<span class="w">                                   </span><span class="c1"># expect "Transfer failed"</span>
+dig<span class="w"> </span>@203.0.113.5<span class="w"> </span>example.com<span class="w"> </span>AXFR<span class="w"> </span>-y<span class="w"> </span>hmac-sha256:xfr-example:&lt;base64-secret&gt;<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-n<span class="w"> </span><span class="m">3</span>
+dig<span class="w"> </span>@203.0.113.5<span class="w"> </span>example.com<span class="w"> </span>SOA<span class="w"> </span>+short<span class="w">                              </span><span class="c1"># compare serials with the secondaries</span>
+</code></pre></div>
+<p>Every provider you use as a secondary asks for the primary's address, the
+key name, algorithm, and secret, and gives you the addresses its transfer
+requests come from; allow only those in the primary's firewall.</p>
+<h2 id="best-practices">Best practices<a class="headerlink" href="#best-practices" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Keep the parent's NS set, the child's apex NS set, and any glue
+  identical, and check them after every change.</li>
+<li>Use managed anycast DNS for public zones; self-host only as a hidden
+  primary.</li>
+<li>Delegate subdomains to separate zones for separate teams or
+  environments, wired so the delegation follows the child zone.</li>
+<li>Choose TTLs per record from the failover and cost math, and raise them
+  again after migrations.</li>
+<li>Keep every zone in code with exactly one tool owning each name; mark
+  boundaries with <code>IGNORE</code>, <code>NO_PURGE</code>, or <code>octodns.excluded</code>.</li>
+<li>Run a plan or preview on every pull request and apply only from the
+  main branch.</li>
+<li>For two providers, prefer API sync from code unless both support zone
+  transfers and DNSSEC is signed at the primary.</li>
+<li>Monitor SOA serials on every nameserver, and alert when they differ for
+  longer than one sync interval.</li>
+</ul>
+<h2 id="in-production">In production<a class="headerlink" href="#in-production" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Some users cannot resolve a new name; others can.</strong>
+  <em>Detect:</em> <code>dig @</code> each nameserver from the delegation; one provider
+  returns NXDOMAIN. <em>Cause:</em> the record was added by hand at one provider,
+  or the sync job failed. <em>Fix:</em> add it through the tool, re-run the sync,
+  and alert on per-provider differences.</li>
+<li><strong>Secondaries keep serving yesterday's data.</strong>
+  <em>Detect:</em> SOA serials differ between primary and secondaries.
+  <em>Cause:</em> the serial was not incremented, NOTIFY is blocked by a
+  firewall, or TSIG fails with <code>BADTIME</code> because a clock drifted.
+  <em>Fix:</em> bump the serial, open NOTIFY and transfer ports from the
+  provider's ranges, and run NTP on the primary.</li>
+<li><strong>Lookups for a delegated subdomain fail after a rebuild.</strong>
+  <em>Detect:</em> <code>dig +trace api.dev.example.com</code> shows the parent pointing
+  at nameservers that answer <code>REFUSED</code>. <em>Cause:</em> the child zone was
+  recreated with new nameservers and the parent's NS record was not
+  updated. <em>Fix:</em> update the delegation, wire it to the child zone in
+  code, or use a reusable delegation set.</li>
+<li><strong>A DNS-as-code push deletes records nobody declared.</strong>
+  <em>Detect:</em> the plan shows many deletes; OctoDNS stops with "Too many
+  deletes". <em>Cause:</em> records created by hand or by another system were
+  never imported. <em>Fix:</em> import them (<code>octodns-dump</code>, <code>dnscontrol
+  get-zones</code>), or mark them with <code>IGNORE</code> or <code>excluded</code>; never use
+  <code>--force</code> to get past this check without reading the plan.</li>
+<li><strong>Resolution slows down for a fraction of users.</strong>
+  <em>Detect:</em> <code>dig @</code> each listed nameserver: one times out. <em>Cause:</em> a lame
+  or unreachable server left in the delegation. <em>Fix:</em> remove it at the
+  registrar and from the apex NS set.</li>
+<li><strong>The DNS bill jumped after a migration.</strong>
+  <em>Detect:</em> query counts per record. <em>Cause:</em> TTLs lowered for the move and
+  never raised. <em>Fix:</em> raise them (the math above shows the factor).</li>
+</ul>
+<h2 id="important-terminology">Important terminology<a class="headerlink" href="#important-terminology" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Zone and zone cut:</strong> The part of the namespace one set of servers
+  answers for, and the boundary where a parent delegates to a child.</li>
+<li><strong>Referral:</strong> A response without <code>aa</code> that names the next zone's
+  nameservers.</li>
+<li><strong>Glue:</strong> Address records for in-domain nameservers, stored in the
+  parent so resolvers can reach them.</li>
+<li><strong>Lame delegation:</strong> A listed nameserver that does not serve the zone.</li>
+<li><strong>NODATA and NXDOMAIN:</strong> The name exists without that type, or the
+  name does not exist.</li>
+<li><strong>SOA serial:</strong> The zone version number secondaries compare.</li>
+<li><strong>AXFR, IXFR, NOTIFY, TSIG:</strong> Full transfer, incremental transfer,
+  change notification, and transfer authentication.</li>
+<li><strong>Hidden primary:</strong> A primary that only secondaries know about.</li>
+<li><strong>Split authority / multi-provider DNS:</strong> One zone served by two
+  providers that both appear in the delegation.</li>
+<li><strong>Ownership model:</strong> Whether a DNS-as-code tool manages only declared
+  records or the whole zone.</li>
+</ul>
+<h2 id="common-mistakes-and-misconceptions">Common mistakes and misconceptions<a class="headerlink" href="#common-mistakes-and-misconceptions" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Changing a nameserver's IP without updating its glue at the registrar.</li>
+<li>Assuming anycast within one provider is the same as two providers.</li>
+<li>Editing a record in a console when the zone is in code.</li>
+<li>Letting two tools (or a tool and ExternalDNS) manage the same names.</li>
+<li>Lowering a serial and wondering why secondaries ignore the change.</li>
+<li>Expecting a new name to work instantly for people who looked it up
+  before it existed (negative caching).</li>
+<li>Setting very low TTLs everywhere "for flexibility" and paying for it in
+  queries and in exposure to provider outages.</li>
+<li>Forgetting that OctoDNS and DNSControl delete records that are not in
+  the file.</li>
+</ul>
+<h2 id="revision-questions">Revision questions<a class="headerlink" href="#revision-questions" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Why does <code>ns1.example.com</code> need glue in the <code>.com</code> zone while
+   <code>ns1.dns-host-b.example.net</code> does not?</li>
+<li>How do you tell a referral from an authoritative answer in <code>dig</code>
+   output, and NODATA from NXDOMAIN?</li>
+<li>With Route 53's default SOA, how long can a resolver cache an NXDOMAIN
+   for <code>beta.example.com</code>, and why that number? (900 seconds: the smaller
+   of the SOA TTL, 900, and the minimum field, 86,400.)</li>
+<li>30,000 resolver caches look up <code>api.example.com</code>. How many daily
+   queries reach your nameservers with a TTL of 60 seconds, and with 600?
+   (43.2 million; 4.32 million.)</li>
+<li>Your hidden primary has been down for ten days with EXPIRE set to 14
+   days. What happens in four days, and what should you do now?</li>
+<li>Why can't Route 53 be a zone-transfer secondary of your BIND primary,
+   and what is the alternative?</li>
+<li>Compare how Terraform and OctoDNS treat a record someone created in
+   the console.</li>
+<li>How would you give the dev team full control of <code>dev.example.com</code>
+   without access to the production zone?</li>
+</ol>
+<h2 id="further-learning">Further learning<a class="headerlink" href="#further-learning" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://www.rfc-editor.org/rfc/rfc1034">RFC 1034: Domain Names, Concepts and Facilities (section 4.3.2)</a></li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc2308">RFC 2308: Negative Caching of DNS Queries</a></li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc9471.html">RFC 9471: DNS Glue Requirements in Referral Responses</a></li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc9103">RFC 9103: DNS Zone Transfer over TLS</a></li>
+<li><a href="https://octodns.readthedocs.io/en/latest/">OctoDNS documentation</a></li>
+<li><a href="https://docs.dnscontrol.org/">DNSControl documentation</a></li>
+<li><a href="https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route53_record">Terraform AWS provider: aws_route53_record</a></li>
+<li>Next: <a href="../dnssec-caa-and-dns-security/">DNSSEC, CAA and DNS security</a>. Back to the <a href="../">domains and DNS configuration overview</a>.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <nav class="md-content-nav" aria-label="Page navigation">
+    
+      <a href="../domain-registrars-and-dns-providers/" class="md-content-nav__link md-content-nav__link--previous" aria-label="Previous: Domain Registrars and DNS Providers">
+        <span class="md-content-nav__direction">&larr; Previous</span>
+        <span class="md-content-nav__title">Domain Registrars and DNS Providers</span>
+      </a>
+    
+    
+      <a href="../dnssec-caa-and-dns-security/" class="md-content-nav__link md-content-nav__link--next" aria-label="Next: DNSSEC, CAA and DNS Security">
+        <span class="md-content-nav__direction">Next &rarr;</span>
+        <span class="md-content-nav__title">DNSSEC, CAA and DNS Security</span>
+      </a>
+    
+  </nav>
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.instant", "navigation.tabs", "navigation.sections", "navigation.prune", "navigation.top", "search.suggest", "search.highlight", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../../javascripts/external-links.js"></script>
+      
+    
+  </body>
+</html>

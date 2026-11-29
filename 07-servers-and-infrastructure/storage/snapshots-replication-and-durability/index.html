@@ -1,0 +1,3318 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A practical learning guide to full-stack engineering.">
+      
+      
+        <meta name="author" content="Murthy Satti">
+      
+      
+      
+        <link rel="prev" href="../disks-raid-and-iops/">
+      
+      
+        <link rel="next" href="../storage-options-across-providers/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Snapshots, Replication, and Durability - Full Stack Engineering Notes</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#snapshots-replication-and-durability" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Full Stack Engineering Notes" class="md-header__button md-logo" aria-label="Full Stack Engineering Notes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Full Stack Engineering Notes
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Snapshots, Replication, and Durability
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../01-networking-and-protocols/" class="md-tabs__link">
+          
+  
+  
+  Networking and Protocols
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../02-frontend-development/" class="md-tabs__link">
+          
+  
+  
+  Frontend Development
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../03-backend-development/" class="md-tabs__link">
+          
+  
+  
+  Backend Development
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../04-databases/" class="md-tabs__link">
+          
+  
+  
+  Databases
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../05-application-architecture/" class="md-tabs__link">
+          
+  
+  
+  Application Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../06-ai-and-machine-learning/" class="md-tabs__link">
+          
+  
+  
+  AI and Machine Learning
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  
+  Servers and Infrastructure
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../08-devops-and-deployment/" class="md-tabs__link">
+          
+  
+  
+  DevOps and Deployment
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../09-operating-systems-and-linux/" class="md-tabs__link">
+          
+  
+  
+  Operating Systems and Linux
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../10-security-and-testing/" class="md-tabs__link">
+          
+  
+  
+  Security and Testing
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../11-rust-and-systems-programming/" class="md-tabs__link">
+          
+  
+  
+  Rust and Systems Programming
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+
+
+
+
+
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Full Stack Engineering Notes" class="md-nav__button md-logo" aria-label="Full Stack Engineering Notes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Full Stack Engineering Notes
+  </label>
+  
+    <div class="md-nav__home md-nav__home--root">
+      
+        <a href="../../" class="md-nav__link" aria-label="Back to Servers and Infrastructure">
+          <span class="md-ellipsis">&larr; Back to Servers</span>
+        </a>
+      
+    </div>
+  
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../01-networking-and-protocols/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Networking and Protocols
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../02-frontend-development/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frontend Development
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../03-backend-development/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend Development
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../04-databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databases
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../05-application-architecture/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Application Architecture
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../06-ai-and-machine-learning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI and Machine Learning
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        
+          
+          
+        
+        <nav class="md-nav" data-md-level="1" aria-label="Infrastructure module lessons" aria-expanded="true">
+          
+            <div class="md-nav__home md-nav__home--mobile">
+              
+                <a href="../../" class="md-nav__link" aria-label="Back to Servers and Infrastructure">
+                  <span class="md-ellipsis">&larr; Back to Servers</span>
+                </a>
+              
+            </div>
+          
+          
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+                  
+                  
+  
+  
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+    
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                    
+  
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+        
+        
+      
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_8" checked>
+        
+          
+          
+            <label class="md-nav__link" for="__nav_8_8" id="__nav_8_8_label" tabindex="">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage
+  
+
+    
+  </span>
+  
+  
+
+              <span class="md-nav__icon md-icon"></span>
+            </label>
+          
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_8_label" aria-expanded="true">
+          
+          
+            <label class="md-nav__title" for="__nav_8_8">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+    Storage
+  
+
+            </label>
+          
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../block-file-and-object-storage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Block, File, and Object Storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../disks-raid-and-iops/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Disks, RAID, and IOPS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Snapshots, Replication, and Durability
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Snapshots, Replication, and Durability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-it-matters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why it matters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#real-world-usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Real-world usage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#snapshot-mechanics-copy-on-write-and-redirect-on-write" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Snapshot mechanics: copy-on-write and redirect-on-write
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cloud-snapshots-incremental-copies-in-object-storage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cloud snapshots: incremental copies in object storage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consistency-crash-consistent-and-application-consistent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consistency: crash-consistent and application-consistent
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#replication-synchronous-and-asynchronous" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Replication: synchronous and asynchronous
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#erasure-coding" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Erasure coding
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#durability-and-availability" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Durability and availability
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-to-use-and-when-not-to-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When to use and when not to use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#practical-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Practical examples
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Practical examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#an-application-consistent-snapshot-of-a-self-managed-database-volume" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An application-consistent snapshot of a self-managed database volume
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#scheduled-snapshots-with-cross-region-copies-terraform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scheduled snapshots with cross-region copies (Terraform)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#restore-drill-a-new-volume-from-a-snapshot-initialized-at-a-fixed-rate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Restore drill: a new volume from a snapshot, initialized at a fixed rate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lvm-and-zfs-snapshots-on-your-own-servers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LVM and ZFS snapshots on your own servers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-durability-calculator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The durability calculator
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#best-practices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Best practices
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-production" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In production
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#important-terminology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Important terminology
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-mistakes-and-misconceptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common mistakes and misconceptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#revision-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revision questions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#further-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Further learning
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../storage-options-across-providers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage Options Across Providers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cheat-sheet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cheat Sheet
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../interview-questions-and-answers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Interview Questions and Answers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+
+                  
+                
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../08-devops-and-deployment/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DevOps and Deployment
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../09-operating-systems-and-linux/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operating Systems and Linux
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../10-security-and-testing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and Testing
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../11-rust-and-systems-programming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rust and Systems Programming
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-it-matters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why it matters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#real-world-usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Real-world usage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#snapshot-mechanics-copy-on-write-and-redirect-on-write" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Snapshot mechanics: copy-on-write and redirect-on-write
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cloud-snapshots-incremental-copies-in-object-storage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cloud snapshots: incremental copies in object storage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consistency-crash-consistent-and-application-consistent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consistency: crash-consistent and application-consistent
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#replication-synchronous-and-asynchronous" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Replication: synchronous and asynchronous
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#erasure-coding" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Erasure coding
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#durability-and-availability" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Durability and availability
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-to-use-and-when-not-to-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When to use and when not to use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#practical-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Practical examples
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Practical examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#an-application-consistent-snapshot-of-a-self-managed-database-volume" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An application-consistent snapshot of a self-managed database volume
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#scheduled-snapshots-with-cross-region-copies-terraform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scheduled snapshots with cross-region copies (Terraform)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#restore-drill-a-new-volume-from-a-snapshot-initialized-at-a-fixed-rate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Restore drill: a new volume from a snapshot, initialized at a fixed rate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lvm-and-zfs-snapshots-on-your-own-servers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LVM and ZFS snapshots on your own servers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-durability-calculator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The durability calculator
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#best-practices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Best practices
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-production" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In production
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#important-terminology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Important terminology
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-mistakes-and-misconceptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common mistakes and misconceptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#revision-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revision questions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#further-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Further learning
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="snapshots-replication-and-durability">Snapshots, Replication, and Durability<a class="headerlink" href="#snapshots-replication-and-durability" title="Permanent link">&para;</a></h1>
+<p>Three mechanisms keep stored data from disappearing. A <strong>snapshot</strong> is a
+point-in-time image of a volume or file system, cheap to take because it
+shares unchanged blocks. <strong>Replication</strong> keeps more copies up to date,
+synchronously or asynchronously, so a failed disk, server, zone, or
+region does not lose data. <strong>Erasure coding</strong> splits data into pieces
+plus parity, so a storage service can lose several disks and still
+rebuild everything at a fraction of the cost of full copies. Together
+they produce the durability numbers that providers publish, such as
+"eleven nines".</p>
+<p>This lesson explains how each mechanism works, what makes a snapshot
+consistent enough to restore, what synchronous replication costs in
+latency, how erasure coding and repair speed drive durability, and how
+to read durability and availability figures. Backup strategy (3-2-1,
+retention, immutability), RPO and RTO, and restore testing are covered
+in the DevOps section's
+<a href="../../../08-devops-and-deployment/backups/backup-fundamentals-and-strategies/">backups subject</a>;
+this page explains the storage mechanisms those strategies are built
+from.</p>
+<h2 id="why-it-matters">Why it matters<a class="headerlink" href="#why-it-matters" title="Permanent link">&para;</a></h2>
+<p>Each mechanism protects against some failures and is useless against
+others. Replication survives a dead disk or a lost zone, and copies a
+<code>DROP TABLE</code> to every replica within milliseconds. A snapshot rolls a
+volume back in minutes, but if it is taken while a database is halfway
+through a write, or of only one of two volumes, it may not restore at
+all. A provider's eleven nines describe hardware failures inside its
+storage system, not a deleted bucket or a ransomware attack.</p>
+<p>Developers meet these mechanisms in everyday decisions: whether a
+self-managed MongoDB needs snapshots if it already has a replica set,
+why a database restored from a snapshot is slow for an hour, why
+cross-region replication has a recovery point of minutes rather than
+zero, and why "three copies" is not automatically safer than an erasure
+code. Getting them wrong shows up only on the worst day.</p>
+<h2 id="real-world-usage">Real-world usage<a class="headerlink" href="#real-world-usage" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Backblaze Vaults.</strong> Backblaze's
+  <a href="https://www.backblaze.com/blog/vault-cloud-storage-architecture/">Vault architecture</a>
+  stores each file as 20 shards, "17 data shards and three parity
+  shards", across 20 storage pods using Reed-Solomon coding, so a file
+  survives the loss of any three pods at an overhead of 20/17 = 1.18x.</li>
+<li><strong>Hadoop HDFS.</strong> The
+  <a href="https://hadoop.apache.org/docs/stable/hadoop-project-dist/hadoop-hdfs/HDFSErasureCoding.html">HDFS erasure coding guide</a>
+  notes that the default 3x replication "has 200% overhead in storage
+  space", while typical erasure coding setups keep overhead "no more than
+  50%"; its default policy is <code>RS-6-3-1024k</code> (6 data and 3 parity
+  blocks).</li>
+<li><strong>Microsoft Azure Storage.</strong> The USENIX ATC 2012 paper
+  <a href="https://www.usenix.org/conference/atc12/technical-sessions/presentation/huang">Erasure Coding in Windows Azure Storage</a>
+  introduced Local Reconstruction Codes, which reduce "the number of
+  erasure coding fragments that need to be read" during repair while
+  keeping storage overhead low: repair cost, not only overhead, shapes
+  real designs.</li>
+<li><strong>Cloudflare R2.</strong> The
+  <a href="https://developers.cloudflare.com/r2/reference/durability/">R2 durability page</a>
+  says R2 confirms a write only after the data has been persisted to
+  disk, without relying on asynchronous replication for durability, and
+  explains eleven nines as losing about one object every 10,000 years
+  among 10 million.</li>
+<li><strong>MongoDB.</strong> MongoDB's
+  <a href="https://www.mongodb.com/docs/manual/tutorial/backup-with-filesystem-snapshots/">file system snapshot guide</a>
+  requires the database to be locked during the snapshot when its data
+  files and journal sit on separate volumes, because a crash-consistent
+  image is valid only if both are captured at the same instant.</li>
+</ul>
+<p><strong>Popular tools and providers:</strong> Amazon EBS snapshots, Amazon Data
+Lifecycle Manager, AWS Backup, Azure disk snapshots and Azure Backup,
+Google Cloud standard, archive, and instant snapshots, LVM, ZFS, Btrfs,
+Kubernetes CSI volume snapshots, S3 Replication, Azure geo-redundant
+storage, and Cloud Storage dual-region buckets.</p>
+<h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
+<h3 id="snapshot-mechanics-copy-on-write-and-redirect-on-write">Snapshot mechanics: copy-on-write and redirect-on-write<a class="headerlink" href="#snapshot-mechanics-copy-on-write-and-redirect-on-write" title="Permanent link">&para;</a></h3>
+<p>A snapshot freezes the block map of a volume at one instant and then
+shares every unchanged block between the live volume and the snapshot.
+Two designs handle the next write:</p>
+<ul>
+<li><strong>Copy-on-write (CoW):</strong> before a block is overwritten for the first
+  time after the snapshot, the old contents are copied to a snapshot
+  area, then the new data replaces them in place. Classic LVM snapshots
+  work this way: every first write costs an extra read and write, and
+  if the snapshot area fills up, the snapshot becomes invalid.</li>
+<li><strong>Redirect-on-write (RoW):</strong> new data goes to a fresh location and
+  the live volume's map points there; the snapshot simply keeps the old
+  pointers. ZFS, Btrfs, thin-provisioned LVM, and most storage arrays
+  work this way, so snapshots are nearly free to take and keep, and
+  space grows only with change.</li>
+</ul>
+<p>Either way, a snapshot on the same disks as the data shares their fate:
+a failed array or a deleted pool takes the snapshots with it. A snapshot
+protects against change, not against the loss of the storage system.</p>
+<h3 id="cloud-snapshots-incremental-copies-in-object-storage">Cloud snapshots: incremental copies in object storage<a class="headerlink" href="#cloud-snapshots-incremental-copies-in-object-storage" title="Permanent link">&para;</a></h3>
+<p>Cloud block snapshots go one step further and copy blocks off the
+volume into the provider's regional object storage. On EBS the first
+snapshot copies every written block, and each later snapshot copies only
+blocks changed since the previous one
+(<a href="https://docs.aws.amazon.com/ebs/latest/userguide/how_snapshots_work.html">how EBS snapshots work</a>):</p>
+<p><img alt="Diagram: a volume of eight blocks at three points in time. In state 1, blocks a1 to a5 are written; snapshot A, the first, is a full copy storing those five blocks. In state 2, blocks 2 and 3 are overwritten with b2 and b3; snapshot B stores only b2 and b3 and references a1, a4, and a5 in A. In state 3, block 6 is written as c6; snapshot C stores only c6 and references everything else, so the three snapshots store 8 blocks instead of 16. Deleting snapshot A frees only a2 and a3, because B and C still reference a1, a4, and a5. Restoring snapshot C makes a usable volume in seconds, but each block is fetched from object storage on first read, so the volume should be initialized before production traffic." src="../incremental-snapshots.svg" /></p>
+<p>Consequences worth knowing:</p>
+<ul>
+<li><strong>Size follows written data and change rate, not volume size.</strong> AWS's
+  own example: a 200 GiB volume holding 50 GiB gives a 50 GiB first
+  snapshot; changing 20 GiB and adding 10 GiB makes the next one 30 GiB.</li>
+<li><strong>Deleting a snapshot never breaks the others.</strong> Blocks still
+  referenced by a later snapshot are kept, so you can delete any
+  snapshot in the chain; only the blocks unique to it are freed.</li>
+<li><strong>Snapshots are regional.</strong> They outlive the volume, its zone's
+  failure, and the instance, and you restore them into any zone of the
+  region, or copy them to another region or account (which is what turns
+  them into backups).</li>
+<li><strong>Restores load lazily.</strong> A volume created from a snapshot is usable
+  at once, but each block is pulled from object storage on first access,
+  so a database's first queries can be many times slower. Options: read
+  every block once (<code>fio</code> or <code>dd</code>), enable fast snapshot restore on the
+  snapshot, or request a <strong>provisioned initialization rate</strong> between 100
+  and 300 MiB/s
+  (<a href="https://docs.aws.amazon.com/ebs/latest/userguide/initalize-volume.html">initialize volumes</a>).
+  At 300 MiB/s, a snapshot holding 500 GiB of data initializes in
+  500 x 1,024 / 300 = 1,707 s, about 28 minutes.</li>
+</ul>
+<p>Azure managed disks offer full and incremental snapshots billed by the
+data they hold, and Google Cloud offers standard snapshots (incremental,
+stored regionally or multi-regionally), archive snapshots for long
+retention, and instant snapshots that stay with the disk for restores in
+minutes. Kubernetes exposes all of them through CSI <code>VolumeSnapshot</code>
+objects.</p>
+<h3 id="consistency-crash-consistent-and-application-consistent">Consistency: crash-consistent and application-consistent<a class="headerlink" href="#consistency-crash-consistent-and-application-consistent" title="Permanent link">&para;</a></h3>
+<p>A snapshot of a running system captures whatever was on the volume at
+that instant: pages still in the page cache, or in the database's own
+buffers, are missing.</p>
+<ul>
+<li><strong>Crash-consistent</strong> means the image looks like the server lost power
+  at that moment. Journaling file systems and databases with a write-ahead
+  log (WAL) are designed to recover from exactly that, so a single
+  volume holding both data files and the WAL can be restored safely. The
+  <a href="https://www.postgresql.org/docs/current/backup-file.html">PostgreSQL manual</a>
+  says a "frozen snapshot" of the data directory works while the server
+  runs, because on start it "will replay the WAL log", and warns that
+  data spread across several file systems may not be snapshotted at
+  exactly the same instant.</li>
+<li><strong>Several volumes</strong> (data and journal on different disks, or a RAID 0
+  stripe) must be captured at the same instant. EBS multi-volume
+  snapshots do this for all volumes of an instance with one call.</li>
+<li><strong>Application-consistent</strong> means the application flushed and paused
+  writes first: <code>fsfreeze</code> on Linux, <code>db.fsyncLock()</code> in MongoDB, Volume
+  Shadow Copy Service (VSS) on Windows, or the provider's agent doing the
+  same. It costs a few seconds of blocked writes and gives an image that
+  starts without recovery.</li>
+</ul>
+<p>Cloud volume snapshots are crash-consistent unless you add one of these
+steps. For databases, logical dumps and point-in-time recovery from a
+WAL or oplog are covered in
+<a href="../../../08-devops-and-deployment/backups/database-backups-and-point-in-time-recovery/">database backups and point-in-time recovery</a>.</p>
+<h3 id="replication-synchronous-and-asynchronous">Replication: synchronous and asynchronous<a class="headerlink" href="#replication-synchronous-and-asynchronous" title="Permanent link">&para;</a></h3>
+<p>Replication keeps another copy current. The difference that matters is
+<strong>when the write is acknowledged</strong>:</p>
+<p><img alt="Diagram: two sequences. Synchronous replication across zones: the client writes to the primary in zone A, the primary replicates to the replica in zone B, the replica confirms it stored the write, and only then does the primary acknowledge the client; every commit waits one zone round trip of about 1 to 2 ms, and if the primary is lost the replica holds every acknowledged write, so the RPO is zero. Asynchronous replication across regions: the client writes to the primary in region 1, which acknowledges at once and ships the write to the replica in region 2 later; writes are as fast as a single copy but the replica trails by seconds to minutes, and if region 1 is lost before shipping, those acknowledged writes are gone, so the RPO equals the replication lag. Light in fiber covers about 200 km per millisecond, so 1,000 km adds at least 10 ms to every synchronous round trip." src="../sync-vs-async-replication.svg" /></p>
+<p>Synchronous replication is the norm over short distances and
+asynchronous over long ones, because every synchronous write pays the
+round trip:</p>
+<table>
+<thead>
+<tr>
+<th>Scope</th>
+<th>Typical mode</th>
+<th>Examples</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Within a zone</td>
+<td>Synchronous</td>
+<td>EBS, Persistent Disk, Managed Disks (copies on several servers); Azure LRS (three copies)</td>
+</tr>
+<tr>
+<td>Across zones</td>
+<td>Synchronous</td>
+<td>S3 Standard; Azure ZRS ("returns successfully only after the data is written to all replicas"); Regional Persistent Disk and Hyperdisk Balanced High Availability (two zones)</td>
+</tr>
+<tr>
+<td>Across regions</td>
+<td>Asynchronous</td>
+<td>S3 Cross-Region Replication (with Replication Time Control, 99.9% of objects within 15 minutes); Azure GRS and GZRS (Geo priority replication targets an RPO of 15 minutes or less for block blobs); Cloud Storage dual-region (default: 99.9% of new objects within an hour, 100% within 12 hours; turbo replication: 15 minutes)</td>
+</tr>
+<tr>
+<td>Databases</td>
+<td>Configurable</td>
+<td>MongoDB write concern <code>majority</code>; PostgreSQL <code>synchronous_commit</code> with synchronous standbys</td>
+</tr>
+</tbody>
+</table>
+<p>Sources: <a href="https://learn.microsoft.com/en-us/azure/storage/common/storage-redundancy">Azure Storage redundancy</a>,
+<a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-time-control.html">S3 Replication Time Control</a>,
+<a href="https://docs.cloud.google.com/storage/docs/availability-durability">Cloud Storage availability and durability</a>.</p>
+<p>Many systems use <strong>quorums</strong>: a write succeeds when a majority of copies
+confirm it, so a minority can be slow or lost without blocking writes or
+losing acknowledged data. MongoDB's <code>w: "majority"</code> with three members
+is a quorum of two (see
+<a href="../../../04-databases/mongodb/replication/">MongoDB replication</a>).</p>
+<p>Replication's limit is the same everywhere: it faithfully copies
+deletions, corrupting writes, and ransomware. Versioning, soft delete,
+Object Lock, and backups in another account cover that, as described in
+<a href="../../../08-devops-and-deployment/hosting-and-platforms/backup-and-archive-storage/">backup and archive storage</a>.</p>
+<h3 id="erasure-coding">Erasure coding<a class="headerlink" href="#erasure-coding" title="Permanent link">&para;</a></h3>
+<p>Keeping three full copies costs 3x the storage. An <strong>erasure code</strong>
+splits data into <em>k</em> data shards, computes <em>m</em> parity shards, and can
+rebuild the original from <strong>any</strong> <em>k</em> of the <em>k + m</em> shards:</p>
+<p><img alt="Diagram: a 4 MB object goes through an encoder that produces four 1 MB data shards, D1 to D4, and two 1 MB parity shards, P1 and P2. The six shards sit on six nodes in three zones: D1 and D2 in zone A, D3 and P1 in zone B, D4 and P2 in zone C. Zone C is lost, taking D4 and P2, and the remaining D1, D2, D3, and P1 rebuild the object. A comparison shows three full replicas storing 12 MB, three times the object, surviving two lost copies and repaired by copying one replica, while the 4 plus 2 code stores 6 MB, 1.5 times, survives any two lost shards, and needs four shards read and computed for a repair." src="../erasure-coding-shards.svg" /></p>
+<table>
+<thead>
+<tr>
+<th>Scheme</th>
+<th>Storage overhead</th>
+<th>Pieces that can be lost</th>
+<th>Repair reads</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3 replicas</td>
+<td>3.00x</td>
+<td>2</td>
+<td>1 copy</td>
+</tr>
+<tr>
+<td>Reed-Solomon 4 + 2</td>
+<td>1.50x</td>
+<td>2</td>
+<td>4 shards</td>
+</tr>
+<tr>
+<td>Reed-Solomon 6 + 3 (HDFS default)</td>
+<td>1.50x</td>
+<td>3</td>
+<td>6 shards</td>
+</tr>
+<tr>
+<td>Reed-Solomon 10 + 4</td>
+<td>1.40x</td>
+<td>4</td>
+<td>10 shards</td>
+</tr>
+<tr>
+<td>Reed-Solomon 17 + 3 (Backblaze Vault)</td>
+<td>1.18x</td>
+<td>3</td>
+<td>17 shards</td>
+</tr>
+</tbody>
+</table>
+<p>The price is repair work (reading <em>k</em> shards and computing) and more
+nodes touched per read, which is why object stores use erasure coding
+while latency-sensitive block storage mostly uses replication. Placement
+matters as much as the code: 4 + 2 spread over three zones with two
+shards each survives the loss of a whole zone.</p>
+<h3 id="durability-and-availability">Durability and availability<a class="headerlink" href="#durability-and-availability" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Durability</strong> is the probability that stored data is not lost over a
+  year: Amazon S3 and Cloud Storage are designed for 99.999999999%
+  (eleven nines); Azure states at least eleven nines for LRS, twelve for
+  ZRS, and sixteen for GRS and GZRS.</li>
+<li><strong>Availability</strong> is the share of time requests succeed. Azure lists at
+  least 99.9% for reads on LRS, and 99.99% for read-access geo-redundant
+  storage. Availability SLAs are contracts with service credits;
+  durability figures are design targets.</li>
+</ul>
+<p>Block volumes publish durability as an <strong>annual failure rate</strong>: AWS
+designs <code>gp3</code> for 99.8 to 99.9% durability, "a maximum of two volume
+failures per 1,000 running volumes" a year, and <code>io2</code> Block Express for
+99.999%. A fleet of 500 <code>gp3</code> volumes should therefore expect to lose
+about one volume a year: the reason volumes need snapshots even though
+they are replicated.</p>
+<p><strong>Where the nines come from.</strong> Data is lost only if enough pieces fail
+before the first failure is repaired. The calculator in the practical
+examples models independent disk failures at Backblaze's 2025 rate of
+1.36% a year:</p>
+<div class="highlight"><pre><span></span><code>scheme                     overhead   repair 24 h  nines   repair 2 h  nines
+2 replicas                    2.00x       1.0e-06    6.0      8.6e-08    7.1
+3 replicas                    3.00x       5.8e-11   10.2      4.0e-13   12.4
+RS 6+3 (HDFS default)         1.50x       3.6e-13   12.4      2.1e-16   15.7
+RS 17+3 (Backblaze Vault)     1.18x       1.4e-11   10.9      8.1e-15   14.1
+</code></pre></div>
+<p>Three lessons: <strong>repair speed</strong> is worth several nines (detect failures
+fast and rebuild in parallel from many disks); an erasure code can beat
+three replicas at half the storage; and the model's assumption of
+independent failures is the weak point. Real losses come from
+correlated events (a batch of bad drives, a power or cooling failure, a
+software bug that corrupts every copy), which is why providers spread
+pieces across zones and why their published nines include large safety
+margins.</p>
+<p><strong>Silent corruption.</strong> Disks, memory, and networks occasionally flip
+bits without reporting an error. Storage systems detect it with
+<strong>checksums</strong> on every block and repair it from redundancy: Azure
+Storage verifies stored data with CRCs, ZFS checksums every block and
+fixes errors during scrubs, and since January 2025 the AWS SDKs
+(JavaScript from version 3.729.0) send a CRC checksum with every S3
+upload by default, so corruption in transit is caught before it is
+stored.</p>
+<h2 id="when-to-use-and-when-not-to-use">When to use and when not to use<a class="headerlink" href="#when-to-use-and-when-not-to-use" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Protected by</th>
+<th>Not protected by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One disk or server fails</td>
+<td>Replication within a zone, RAID, erasure coding</td>
+<td>Nothing extra needed on cloud volumes and buckets</td>
+</tr>
+<tr>
+<td>A zone is lost</td>
+<td>Zone-redundant storage, cross-zone database replicas, snapshots (regional)</td>
+<td>Single-zone volumes, One Zone storage classes</td>
+</tr>
+<tr>
+<td>A region is lost</td>
+<td>Cross-region replication, snapshot and backup copies in another region</td>
+<td>Anything stored in one region only</td>
+</tr>
+<tr>
+<td><code>DELETE</code> or a bad migration</td>
+<td>Snapshots, versioning, point-in-time recovery, backups</td>
+<td>Replication (copies the mistake)</td>
+</tr>
+<tr>
+<td>Ransomware or a stolen admin credential</td>
+<td>Immutable backups in another account (Object Lock, vault lock)</td>
+<td>Snapshots the attacker can delete</td>
+</tr>
+<tr>
+<td>Silent corruption</td>
+<td>Checksums, scrubbing, verified restores</td>
+<td>Replicas that copy corrupt data</td>
+</tr>
+<tr>
+<td>A quick rollback before a risky change</td>
+<td>A snapshot right before it</td>
+<td>Waiting for the nightly backup</td>
+</tr>
+</tbody>
+</table>
+<h2 id="practical-examples">Practical examples<a class="headerlink" href="#practical-examples" title="Permanent link">&para;</a></h2>
+<h3 id="an-application-consistent-snapshot-of-a-self-managed-database-volume">An application-consistent snapshot of a self-managed database volume<a class="headerlink" href="#an-application-consistent-snapshot-of-a-self-managed-database-volume" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="ch">#!/usr/bin/env bash</span>
+<span class="c1"># /usr/local/sbin/snapshot-mongodb-volume: freeze the data file system, snapshot it, thaw it</span>
+<span class="c1"># Data files and journal are on one volume mounted at /var/lib/mongodb.</span>
+<span class="nb">set</span><span class="w"> </span>-euo<span class="w"> </span>pipefail
+
+<span class="nv">VOLUME_ID</span><span class="o">=</span><span class="s2">"vol-0123456789abcdef0"</span>
+<span class="nv">MOUNT</span><span class="o">=</span>/var/lib/mongodb
+
+sync
+fsfreeze<span class="w"> </span>--freeze<span class="w"> </span><span class="s2">"</span><span class="nv">$MOUNT</span><span class="s2">"</span><span class="w">                    </span><span class="c1"># block new writes and flush the file system</span>
+<span class="nb">trap</span><span class="w"> </span><span class="s1">'fsfreeze --unfreeze "$MOUNT"'</span><span class="w"> </span>EXIT<span class="w">      </span><span class="c1"># always thaw, even if the AWS call fails</span>
+
+<span class="c1"># The snapshot's point in time is fixed when the API call returns; the copy continues in the background</span>
+<span class="nv">SNAP_ID</span><span class="o">=</span><span class="k">$(</span>aws<span class="w"> </span>ec2<span class="w"> </span>create-snapshot<span class="w"> </span>--volume-id<span class="w"> </span><span class="s2">"</span><span class="nv">$VOLUME_ID</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--description<span class="w"> </span><span class="s2">"taskflow mongodb </span><span class="k">$(</span>date<span class="w"> </span>-u<span class="w"> </span>+%FT%TZ<span class="k">)</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--tag-specifications<span class="w"> </span><span class="s1">'ResourceType=snapshot,Tags=[{Key=app,Value=taskflow},{Key=role,Value=mongodb}]'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--query<span class="w"> </span>SnapshotId<span class="w"> </span>--output<span class="w"> </span>text<span class="k">)</span>
+
+fsfreeze<span class="w"> </span>--unfreeze<span class="w"> </span><span class="s2">"</span><span class="nv">$MOUNT</span><span class="s2">"</span>
+<span class="nb">trap</span><span class="w"> </span>-<span class="w"> </span>EXIT
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"started </span><span class="nv">$SNAP_ID</span><span class="s2">"</span>
+aws<span class="w"> </span>ec2<span class="w"> </span><span class="nb">wait</span><span class="w"> </span>snapshot-completed<span class="w"> </span>--snapshot-ids<span class="w"> </span><span class="s2">"</span><span class="nv">$SNAP_ID</span><span class="s2">"</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"completed </span><span class="nv">$SNAP_ID</span><span class="s2">"</span>
+</code></pre></div>
+<p>Writes are blocked only for the second or two that <code>create-snapshot</code>
+takes; the data copy runs afterwards. Run it on a secondary member of
+the replica set so the primary is never frozen. For an instance with
+several data volumes, replace the single call with a multi-volume,
+crash-consistent snapshot:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># All data volumes of one instance captured at the same instant (boot volume excluded)</span>
+aws<span class="w"> </span>ec2<span class="w"> </span>create-snapshots<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--instance-specification<span class="w"> </span><span class="nv">InstanceId</span><span class="o">=</span>i-0123456789abcdef0,ExcludeBootVolume<span class="o">=</span><span class="nb">true</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--description<span class="w"> </span><span class="s2">"taskflow db </span><span class="k">$(</span>date<span class="w"> </span>-u<span class="w"> </span>+%F<span class="k">)</span><span class="s2">"</span><span class="w"> </span>--copy-tags-from-source<span class="w"> </span>volume
+</code></pre></div>
+<h3 id="scheduled-snapshots-with-cross-region-copies-terraform">Scheduled snapshots with cross-region copies (Terraform)<a class="headerlink" href="#scheduled-snapshots-with-cross-region-copies-terraform" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># snapshots.tf: daily snapshots of volumes tagged Snapshot=daily, kept 14 days, copied to another region for 30 days</span>
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_iam_role"</span><span class="w"> </span><span class="nv">"dlm"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"taskflow-dlm"</span>
+<span class="w">  </span><span class="na">assume_role_policy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nf">jsonencode</span><span class="p">({</span>
+<span class="w">    </span><span class="na">Version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"2012-10-17"</span>
+<span class="w">    </span><span class="na">Statement</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[{</span>
+<span class="w">      </span><span class="na">Effect</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="s2">"Allow"</span>
+<span class="w">      </span><span class="nb">Principal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">Service</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"dlm.amazonaws.com"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">      </span><span class="na">Action</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="s2">"sts:AssumeRole"</span>
+<span class="w">    </span><span class="p">}]</span>
+<span class="w">  </span><span class="p">})</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_iam_role_policy_attachment"</span><span class="w"> </span><span class="nv">"dlm"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">role</span><span class="w">       </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_iam_role.dlm.name</span>
+<span class="w">  </span><span class="na">policy_arn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"arn:aws:iam::aws:policy/service-role/AWSDataLifecycleManagerServiceRole"</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_dlm_lifecycle_policy"</span><span class="w"> </span><span class="nv">"daily"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">description</span><span class="w">        </span><span class="o">=</span><span class="w"> </span><span class="s2">"taskflow daily volume snapshots"</span>
+<span class="w">  </span><span class="na">execution_role_arn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_iam_role.dlm.arn</span>
+<span class="w">  </span><span class="na">state</span><span class="w">              </span><span class="o">=</span><span class="w"> </span><span class="s2">"ENABLED"</span>
+
+<span class="w">  </span><span class="nb">policy_details</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="na">resource_types</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"VOLUME"</span><span class="p">]</span>
+<span class="w">    </span><span class="nb">target_tags</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">Snapshot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"daily"</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nb">schedule</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="na">name</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="s2">"daily-14d"</span>
+<span class="w">      </span><span class="na">copy_tags</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">true</span>
+
+<span class="w">      </span><span class="nb">create_rule</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="na">interval</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="m">24</span>
+<span class="w">        </span><span class="na">interval_unit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"HOURS"</span>
+<span class="w">        </span><span class="na">times</span><span class="w">         </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"03:00"</span><span class="p">]</span>
+<span class="w">      </span><span class="p">}</span>
+
+<span class="w">      </span><span class="nb">retain_rule</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="na">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">14</span>
+<span class="w">      </span><span class="p">}</span>
+
+<span class="w">      </span><span class="nb">cross_region_copy_rule</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="na">target</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="s2">"us-west-2"</span>
+<span class="w">        </span><span class="na">encrypted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">true</span>
+<span class="w">        </span><span class="na">copy_tags</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">true</span>
+<span class="w">        </span><span class="nb">retain_rule</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="na">interval</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="m">30</span>
+<span class="w">          </span><span class="na">interval_unit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"DAYS"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Copies in another region survive a regional outage; copies into a
+separate backup account (AWS Backup with a vault lock) also survive a
+compromised production account.</p>
+<h3 id="restore-drill-a-new-volume-from-a-snapshot-initialized-at-a-fixed-rate">Restore drill: a new volume from a snapshot, initialized at a fixed rate<a class="headerlink" href="#restore-drill-a-new-volume-from-a-snapshot-initialized-at-a-fixed-rate" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># Create a gp3 volume from the latest snapshot; blocks load at 300 MiB/s instead of on first read</span>
+aws<span class="w"> </span>ec2<span class="w"> </span>create-volume<span class="w"> </span>--availability-zone<span class="w"> </span>us-east-1b<span class="w"> </span>--volume-type<span class="w"> </span>gp3<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--snapshot-id<span class="w"> </span>snap-0123456789abcdef0<span class="w"> </span>--volume-initialization-rate<span class="w"> </span><span class="m">300</span>
+aws<span class="w"> </span>ec2<span class="w"> </span>attach-volume<span class="w"> </span>--volume-id<span class="w"> </span>vol-0fedcba9876543210<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--instance-id<span class="w"> </span>i-0abcdef1234567890<span class="w"> </span>--device<span class="w"> </span>/dev/sdf
+
+<span class="c1"># On the restore host: mount read-only and check the data before trusting it</span>
+sudo<span class="w"> </span>mkdir<span class="w"> </span>-p<span class="w"> </span>/mnt/restore
+sudo<span class="w"> </span>mount<span class="w"> </span>-o<span class="w"> </span>ro,nouuid<span class="w"> </span>/dev/nvme1n1<span class="w"> </span>/mnt/restore<span class="w">      </span><span class="c1"># nouuid: XFS refuses a duplicate UUID otherwise</span>
+ls<span class="w"> </span>-la<span class="w"> </span>/mnt/restore<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>df<span class="w"> </span>-h<span class="w"> </span>/mnt/restore
+</code></pre></div>
+<h3 id="lvm-and-zfs-snapshots-on-your-own-servers">LVM and ZFS snapshots on your own servers<a class="headerlink" href="#lvm-and-zfs-snapshots-on-your-own-servers" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># LVM: a classic copy-on-write snapshot with 20 GiB for changed blocks, backed up, then removed</span>
+sudo<span class="w"> </span>lvcreate<span class="w"> </span>--snapshot<span class="w"> </span>--size<span class="w"> </span>20G<span class="w"> </span>--name<span class="w"> </span>data-snap<span class="w"> </span>/dev/vg0/data
+sudo<span class="w"> </span>mount<span class="w"> </span>-o<span class="w"> </span>ro,nouuid<span class="w"> </span>/dev/vg0/data-snap<span class="w"> </span>/mnt/snap
+sudo<span class="w"> </span>restic<span class="w"> </span>-r<span class="w"> </span>sftp:backup@backup.example.com:/srv/restic<span class="w"> </span>backup<span class="w"> </span>/mnt/snap
+sudo<span class="w"> </span>umount<span class="w"> </span>/mnt/snap<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>sudo<span class="w"> </span>lvremove<span class="w"> </span>-y<span class="w"> </span>/dev/vg0/data-snap
+sudo<span class="w"> </span>lvs<span class="w">                                   </span><span class="c1"># Data% of a snapshot near 100% means it is about to become invalid</span>
+
+<span class="c1"># ZFS: an instant snapshot, then an incremental send to another server</span>
+sudo<span class="w"> </span>zfs<span class="w"> </span>snapshot<span class="w"> </span>tank/db@2026-11-28
+sudo<span class="w"> </span>zfs<span class="w"> </span>send<span class="w"> </span>-i<span class="w"> </span>tank/db@2026-11-27<span class="w"> </span>tank/db@2026-11-28<span class="w"> </span><span class="p">|</span><span class="w"> </span>ssh<span class="w"> </span>backup.example.com<span class="w"> </span>sudo<span class="w"> </span>zfs<span class="w"> </span>receive<span class="w"> </span>-F<span class="w"> </span>backup/db
+</code></pre></div>
+<h3 id="the-durability-calculator">The durability calculator<a class="headerlink" href="#the-durability-calculator" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># durability.py: why repair speed and spreading data matter more than the number of copies</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+
+<span class="n">HOURS_PER_YEAR</span> <span class="o">=</span> <span class="mi">8760</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">annual_loss</span><span class="p">(</span><span class="n">total_pieces</span><span class="p">,</span> <span class="n">tolerated</span><span class="p">,</span> <span class="n">afr</span><span class="p">,</span> <span class="n">repair_hours</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Approximate yearly chance of losing a group of pieces (replicas or erasure-coded shards).</span>
+
+<span class="sd">    Model: disks fail independently at a constant rate. Data is lost when, after one failure,</span>
+<span class="sd">    `tolerated` more of the remaining pieces fail before the first one has been repaired.</span>
+<span class="sd">    """</span>
+    <span class="n">rate</span> <span class="o">=</span> <span class="o">-</span><span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">afr</span><span class="p">)</span> <span class="o">/</span> <span class="n">HOURS_PER_YEAR</span>           <span class="c1"># failures per disk-hour</span>
+    <span class="n">first_failures_per_year</span> <span class="o">=</span> <span class="n">total_pieces</span> <span class="o">*</span> <span class="n">rate</span> <span class="o">*</span> <span class="n">HOURS_PER_YEAR</span>
+    <span class="n">p_one</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">math</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">rate</span> <span class="o">*</span> <span class="n">repair_hours</span><span class="p">)</span>            <span class="c1"># one given disk fails within the window</span>
+    <span class="n">others</span> <span class="o">=</span> <span class="n">total_pieces</span> <span class="o">-</span> <span class="mi">1</span>
+    <span class="n">p_enough</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">comb</span><span class="p">(</span><span class="n">others</span><span class="p">,</span> <span class="n">k</span><span class="p">)</span> <span class="o">*</span> <span class="n">p_one</span><span class="o">**</span><span class="n">k</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">p_one</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="n">others</span> <span class="o">-</span> <span class="n">k</span><span class="p">)</span>
+                   <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">tolerated</span><span class="p">,</span> <span class="n">others</span> <span class="o">+</span> <span class="mi">1</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">first_failures_per_year</span> <span class="o">*</span> <span class="n">p_enough</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">nines</span><span class="p">(</span><span class="n">p</span><span class="p">):</span>
+    <span class="k">return</span> <span class="o">-</span><span class="n">math</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">p</span><span class="p">)</span>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="n">afr</span> <span class="o">=</span> <span class="mf">0.0136</span>  <span class="c1"># Backblaze's 2025 fleet-wide annualized failure rate</span>
+    <span class="n">schemes</span> <span class="o">=</span> <span class="p">[</span>  <span class="c1"># name, pieces, failures tolerated, storage overhead</span>
+        <span class="p">(</span><span class="s2">"2 replicas"</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">),</span>
+        <span class="p">(</span><span class="s2">"3 replicas"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">),</span>
+        <span class="p">(</span><span class="s2">"RS 6+3 (HDFS default)"</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">9</span> <span class="o">/</span> <span class="mi">6</span><span class="p">),</span>
+        <span class="p">(</span><span class="s2">"RS 17+3 (Backblaze Vault)"</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">20</span> <span class="o">/</span> <span class="mi">17</span><span class="p">),</span>
+    <span class="p">]</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Disk AFR </span><span class="si">{</span><span class="n">afr</span><span class="si">:</span><span class="s2">.2%</span><span class="si">}</span><span class="s2">; independent failures only</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'scheme'</span><span class="si">:</span><span class="s2">&lt;26</span><span class="si">}{</span><span class="s1">'overhead'</span><span class="si">:</span><span class="s2">&gt;9</span><span class="si">}{</span><span class="s1">'repair 24 h'</span><span class="si">:</span><span class="s2">&gt;14</span><span class="si">}{</span><span class="s1">'nines'</span><span class="si">:</span><span class="s2">&gt;7</span><span class="si">}{</span><span class="s1">'repair 2 h'</span><span class="si">:</span><span class="s2">&gt;13</span><span class="si">}{</span><span class="s1">'nines'</span><span class="si">:</span><span class="s2">&gt;7</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">pieces</span><span class="p">,</span> <span class="n">tol</span><span class="p">,</span> <span class="n">overhead</span> <span class="ow">in</span> <span class="n">schemes</span><span class="p">:</span>
+        <span class="n">slow</span> <span class="o">=</span> <span class="n">annual_loss</span><span class="p">(</span><span class="n">pieces</span><span class="p">,</span> <span class="n">tol</span><span class="p">,</span> <span class="n">afr</span><span class="p">,</span> <span class="mi">24</span><span class="p">)</span>
+        <span class="n">fast</span> <span class="o">=</span> <span class="n">annual_loss</span><span class="p">(</span><span class="n">pieces</span><span class="p">,</span> <span class="n">tol</span><span class="p">,</span> <span class="n">afr</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">&lt;26</span><span class="si">}{</span><span class="n">overhead</span><span class="si">:</span><span class="s2">&gt;8.2f</span><span class="si">}</span><span class="s2">x</span><span class="si">{</span><span class="n">slow</span><span class="si">:</span><span class="s2">&gt;14.1e</span><span class="si">}{</span><span class="n">nines</span><span class="p">(</span><span class="n">slow</span><span class="p">)</span><span class="si">:</span><span class="s2">&gt;7.1f</span><span class="si">}{</span><span class="n">fast</span><span class="si">:</span><span class="s2">&gt;13.1e</span><span class="si">}{</span><span class="n">nines</span><span class="p">(</span><span class="n">fast</span><span class="p">)</span><span class="si">:</span><span class="s2">&gt;7.1f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Expected objects lost per year at 11 nines (annual loss 1e-11 per object):"</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">objects</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">10_000</span><span class="p">,</span> <span class="mi">10_000_000</span><span class="p">,</span> <span class="mi">1_000_000_000</span><span class="p">):</span>
+        <span class="n">lost</span> <span class="o">=</span> <span class="n">objects</span> <span class="o">*</span> <span class="mf">1e-11</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">objects</span><span class="si">:</span><span class="s2">&gt;13,</span><span class="si">}</span><span class="s2"> objects: </span><span class="si">{</span><span class="n">lost</span><span class="si">:</span><span class="s2">.0e</span><span class="si">}</span><span class="s2"> per year = one every </span><span class="si">{</span><span class="mi">1</span><span class="o">/</span><span class="n">lost</span><span class="si">:</span><span class="s2">,.0f</span><span class="si">}</span><span class="s2"> years"</span><span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Availability as downtime:"</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="p">(</span><span class="mf">0.999</span><span class="p">,</span> <span class="mf">0.9999</span><span class="p">,</span> <span class="mf">0.99999</span><span class="p">):</span>
+        <span class="n">minutes</span> <span class="o">=</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">a</span><span class="p">)</span> <span class="o">*</span> <span class="n">HOURS_PER_YEAR</span> <span class="o">*</span> <span class="mi">60</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">a</span><span class="si">:</span><span class="s2">.3%</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">minutes</span><span class="si">:</span><span class="s2">7.1f</span><span class="si">}</span><span class="s2"> minutes a year, </span><span class="si">{</span><span class="n">minutes</span><span class="o">/</span><span class="mi">12</span><span class="si">:</span><span class="s2">5.1f</span><span class="si">}</span><span class="s2"> a month"</span><span class="p">)</span>
+</code></pre></div>
+<p>The rest of its output:</p>
+<div class="highlight"><pre><span></span><code>Expected objects lost per year at 11 nines (annual loss 1e-11 per object):
+         10,000 objects: 1e-07 per year = one every 10,000,000 years
+     10,000,000 objects: 1e-04 per year = one every 10,000 years
+  1,000,000,000 objects: 1e-02 per year = one every 100 years
+
+Availability as downtime:
+  99.900%:   525.6 minutes a year,  43.8 a month
+  99.990%:    52.6 minutes a year,   4.4 a month
+  99.999%:     5.3 minutes a year,   0.4 a month
+</code></pre></div>
+<h2 id="best-practices">Best practices<a class="headerlink" href="#best-practices" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decide per threat (disk, zone, region, mistake, attacker) which
+  mechanism covers it, and write the answer down.</li>
+<li>Snapshot volumes on a schedule with retention (Data Lifecycle Manager,
+  AWS Backup, Azure Backup, Google snapshot schedules), and copy them to
+  another region and account.</li>
+<li>Keep a database's data and journal on one volume, or use multi-volume
+  snapshots; freeze or lock for application consistency when in doubt.</li>
+<li>Snapshot a replica or secondary, not the primary.</li>
+<li>Initialize restored volumes (or use fast restore or a provisioned
+  initialization rate) before sending production traffic.</li>
+<li>Choose synchronous replication within a region and asynchronous
+  across regions, and measure the lag you would lose.</li>
+<li>Treat providers' nines as protection from hardware failure only; add
+  versioning, immutability, and tested restores for everything else.</li>
+<li>Alert on snapshot failures, replication lag, and scrub errors.</li>
+</ul>
+<h2 id="in-production">In production<a class="headerlink" href="#in-production" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>A restored database is slow for the first hour.</strong>
+  <em>Detect:</em> high read latency and low throughput right after a restore,
+  improving gradually. <em>Cause:</em> lazy loading of snapshot blocks.
+  <em>Fix:</em> initialize the volume, enable fast snapshot restore, or set a
+  provisioned initialization rate in the runbook.</li>
+<li><strong>A restored database refuses to start or reports corruption.</strong>
+  <em>Detect:</em> recovery errors on startup after restoring two volumes.
+  <em>Cause:</em> data and journal volumes were snapshotted separately, at
+  different instants. <em>Fix:</em> use multi-volume snapshots or
+  <code>fsfreeze</code>/<code>db.fsyncLock()</code>, and test restores regularly.</li>
+<li><strong>Snapshot storage keeps growing.</strong>
+  <em>Detect:</em> snapshot bytes rise much faster than data. <em>Cause:</em> a high
+  change rate (database compaction, rewriting large files) or a policy
+  without retention. <em>Fix:</em> set retention counts, exclude scratch and
+  swap volumes, and check what rewrites blocks.</li>
+<li><strong>An LVM snapshot became invalid during the backup.</strong>
+  <em>Detect:</em> <code>lvs</code> shows the snapshot at 100% <code>Data%</code> and it is marked
+  invalid. <em>Cause:</em> more blocks changed than the snapshot area holds.
+  <em>Fix:</em> size the area for the change rate during the backup, or use
+  thin snapshots, ZFS, or Btrfs.</li>
+<li><strong>The DR region is missing the last 20 minutes of uploads.</strong>
+  <em>Detect:</em> objects present in the primary bucket are absent in the
+  replica after failover. <em>Cause:</em> asynchronous replication lag.
+  <em>Fix:</em> monitor replication metrics, enable Replication Time Control
+  where the RPO matters, and document the expected loss window.</li>
+<li><strong>A deleted table is gone on every replica.</strong>
+  <em>Detect:</em> the mistake appears on all members within seconds.
+  <em>Cause:</em> replication copies changes, including destructive ones.
+  <em>Fix:</em> restore from a snapshot or point-in-time backup; keep a delayed
+  or backup copy for exactly this case.</li>
+</ul>
+<h2 id="important-terminology">Important terminology<a class="headerlink" href="#important-terminology" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Snapshot:</strong> a point-in-time image that shares unchanged blocks
+  with its source.</li>
+<li><strong>Copy-on-write / redirect-on-write:</strong> copying old blocks aside before
+  overwriting them, or writing new data elsewhere and keeping old
+  pointers.</li>
+<li><strong>Incremental snapshot:</strong> a snapshot that stores only blocks changed
+  since the previous one.</li>
+<li><strong>Lazy loading (hydration):</strong> fetching a restored volume's blocks on
+  first access.</li>
+<li><strong>Crash-consistent / application-consistent:</strong> an image equivalent to
+  a power cut, or one taken after the application flushed and paused.</li>
+<li><strong>Synchronous / asynchronous replication:</strong> acknowledging a write
+  after, or before, the copy is stored.</li>
+<li><strong>Replication lag:</strong> how far an asynchronous replica trails.</li>
+<li><strong>Quorum:</strong> the number of copies (usually a majority) that must
+  confirm a write.</li>
+<li><strong>Erasure coding:</strong> storing <em>k</em> data and <em>m</em> parity shards, any <em>k</em>
+  of which rebuild the data.</li>
+<li><strong>Durability:</strong> the probability of not losing stored data in a year.</li>
+<li><strong>Availability:</strong> the share of time requests succeed.</li>
+<li><strong>AFR:</strong> annualized failure rate of disks or volumes.</li>
+<li><strong>Scrub:</strong> reading all data to find and repair errors while redundancy
+  remains.</li>
+</ul>
+<h2 id="common-mistakes-and-misconceptions">Common mistakes and misconceptions<a class="headerlink" href="#common-mistakes-and-misconceptions" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Treating replication as a backup.</li>
+<li>Keeping snapshots only in the same account and region as the data.</li>
+<li>Snapshotting two volumes of one database separately.</li>
+<li>Assuming a snapshot restore is instantly as fast as the original.</li>
+<li>Believing eleven nines protects against deletion or ransomware.</li>
+<li>Assuming three replicas are always safer than an erasure code.</li>
+<li>Expecting zero data loss from cross-region replication.</li>
+<li>Forgetting that a snapshot on the same array as the data dies with it.</li>
+</ul>
+<h2 id="revision-questions">Revision questions<a class="headerlink" href="#revision-questions" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Explain copy-on-write and redirect-on-write snapshots, and why a
+   classic LVM snapshot can become invalid.</li>
+<li>Snapshots A, B, and C of a volume store 10, 4, and 2 GiB. What is
+   freed when A is deleted, and why do B and C still restore completely?</li>
+<li>What is the difference between crash-consistent and
+   application-consistent snapshots, and when is crash-consistent
+   enough for a database?</li>
+<li>Why is replication between zones usually synchronous and between
+   regions asynchronous? Calculate the minimum added round-trip time for
+   regions 1,500 km apart. (Answer: 1,500 km / 200 km per ms = 7.5 ms
+   each way, so at least 15 ms per round trip.)</li>
+<li>Compare 3 replicas with a 6 + 3 erasure code: overhead, failures
+   tolerated, repair cost.</li>
+<li>With eleven nines, how many objects would you expect to lose per year
+   among 5 billion? (Answer: 5e9 x 1e-11 = 0.05, one every 20 years.)</li>
+<li>A fleet runs 2,000 <code>gp3</code> volumes. How many volume failures a year
+   does AWS's design figure allow, and what follows for your design?
+   (Answer: up to 0.2% x 2,000 = 4 a year; every volume needs
+   snapshots or a replica.)</li>
+<li>Which mechanisms protect against ransomware, and which do not?</li>
+</ol>
+<h2 id="further-learning">Further learning<a class="headerlink" href="#further-learning" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://docs.aws.amazon.com/ebs/latest/userguide/how_snapshots_work.html">How Amazon EBS snapshots work</a></li>
+<li><a href="https://docs.aws.amazon.com/ebs/latest/userguide/initalize-volume.html">Initialize Amazon EBS volumes</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/storage/common/storage-redundancy">Azure Storage redundancy</a></li>
+<li><a href="https://docs.cloud.google.com/storage/docs/availability-durability">Cloud Storage availability and durability</a></li>
+<li><a href="https://hadoop.apache.org/docs/stable/hadoop-project-dist/hadoop-hdfs/HDFSErasureCoding.html">HDFS erasure coding</a></li>
+<li><a href="https://www.postgresql.org/docs/current/backup-file.html">PostgreSQL: file system level backup</a></li>
+<li>Next: <a href="../storage-options-across-providers/">storage options across providers</a>. Back to the <a href="../">storage overview</a>.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <nav class="md-content-nav" aria-label="Page navigation">
+    
+      <a href="../disks-raid-and-iops/" class="md-content-nav__link md-content-nav__link--previous" aria-label="Previous: Disks, RAID, and IOPS">
+        <span class="md-content-nav__direction">&larr; Previous</span>
+        <span class="md-content-nav__title">Disks, RAID, and IOPS</span>
+      </a>
+    
+    
+      <a href="../storage-options-across-providers/" class="md-content-nav__link md-content-nav__link--next" aria-label="Next: Storage Options Across Providers">
+        <span class="md-content-nav__direction">Next &rarr;</span>
+        <span class="md-content-nav__title">Storage Options Across Providers</span>
+      </a>
+    
+  </nav>
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.instant", "navigation.tabs", "navigation.sections", "navigation.prune", "navigation.top", "search.suggest", "search.highlight", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../../javascripts/external-links.js"></script>
+      
+    
+  </body>
+</html>

@@ -1,0 +1,3620 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A practical learning guide to full-stack engineering.">
+      
+      
+        <meta name="author" content="Murthy Satti">
+      
+      
+      
+        <link rel="prev" href="../load-balancing-algorithms/">
+      
+      
+        <link rel="next" href="../load-balancer-options-compared/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Layer 4 and Layer 7 Internals - Full Stack Engineering Notes</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#layer-4-and-layer-7-internals" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Full Stack Engineering Notes" class="md-header__button md-logo" aria-label="Full Stack Engineering Notes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Full Stack Engineering Notes
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Layer 4 and Layer 7 Internals
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../01-networking-and-protocols/" class="md-tabs__link">
+          
+  
+  
+  Networking and Protocols
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../02-frontend-development/" class="md-tabs__link">
+          
+  
+  
+  Frontend Development
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../03-backend-development/" class="md-tabs__link">
+          
+  
+  
+  Backend Development
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../04-databases/" class="md-tabs__link">
+          
+  
+  
+  Databases
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../05-application-architecture/" class="md-tabs__link">
+          
+  
+  
+  Application Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../06-ai-and-machine-learning/" class="md-tabs__link">
+          
+  
+  
+  AI and Machine Learning
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  
+  Servers and Infrastructure
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../08-devops-and-deployment/" class="md-tabs__link">
+          
+  
+  
+  DevOps and Deployment
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../09-operating-systems-and-linux/" class="md-tabs__link">
+          
+  
+  
+  Operating Systems and Linux
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../10-security-and-testing/" class="md-tabs__link">
+          
+  
+  
+  Security and Testing
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../11-rust-and-systems-programming/" class="md-tabs__link">
+          
+  
+  
+  Rust and Systems Programming
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+
+
+
+
+
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Full Stack Engineering Notes" class="md-nav__button md-logo" aria-label="Full Stack Engineering Notes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Full Stack Engineering Notes
+  </label>
+  
+    <div class="md-nav__home md-nav__home--root">
+      
+        <a href="../../" class="md-nav__link" aria-label="Back to Servers and Infrastructure">
+          <span class="md-ellipsis">&larr; Back to Servers</span>
+        </a>
+      
+    </div>
+  
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../01-networking-and-protocols/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Networking and Protocols
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../02-frontend-development/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frontend Development
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../03-backend-development/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend Development
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../04-databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databases
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../05-application-architecture/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Application Architecture
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../06-ai-and-machine-learning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI and Machine Learning
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        
+          
+          
+        
+        <nav class="md-nav" data-md-level="1" aria-label="Infrastructure module lessons" aria-expanded="true">
+          
+            <div class="md-nav__home md-nav__home--mobile">
+              
+                <a href="../../" class="md-nav__link" aria-label="Back to Servers and Infrastructure">
+                  <span class="md-ellipsis">&larr; Back to Servers</span>
+                </a>
+              
+            </div>
+          
+          
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+                  
+                  
+  
+  
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+    
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                    
+  
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+        
+        
+      
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_6" checked>
+        
+          
+          
+            <label class="md-nav__link" for="__nav_8_6" id="__nav_8_6_label" tabindex="">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Load Balancing
+  
+
+    
+  </span>
+  
+  
+
+              <span class="md-nav__icon md-icon"></span>
+            </label>
+          
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_6_label" aria-expanded="true">
+          
+          
+            <label class="md-nav__title" for="__nav_8_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+    Load Balancing
+  
+
+            </label>
+          
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../load-balancing-algorithms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Load Balancing Algorithms
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Layer 4 and Layer 7 Internals
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Layer 4 and Layer 7 Internals
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-it-matters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why it matters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#real-world-usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Real-world usage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#four-ways-to-forward-a-packet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Four ways to forward a packet
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#connection-tracking-and-consistent-hashing-together" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Connection tracking and consistent hashing together
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#packet-rates-and-why-the-kernel-gets-bypassed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Packet rates and why the kernel gets bypassed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#encapsulation-overhead-and-mtu" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Encapsulation overhead and MTU
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#inside-a-layer-7-proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Inside a layer 7 proxy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tls-termination-passthrough-and-re-encryption" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TLS: termination, passthrough, and re-encryption
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-proxy-protocol-byte-by-byte" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The PROXY protocol, byte by byte
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#preserving-the-client-ip-without-a-header" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Preserving the client IP without a header
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#udp-and-quic" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        UDP and QUIC
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#layer-3-gateway-load-balancers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Layer 3: gateway load balancers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#when-layer-4-beats-layer-7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When layer 4 beats layer 7
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-to-use-and-when-not-to-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When to use and when not to use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#practical-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Practical examples
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Practical examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#direct-routing-with-linux-ipvs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Direct routing with Linux IPVS
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sni-passthrough-termination-and-re-encryption-in-haproxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SNI passthrough, termination, and re-encryption in HAProxy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#re-encryption-with-a-warm-pool-in-nginx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Re-encryption with a warm pool in Nginx
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reading-the-proxy-protocol-in-nodejs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reading the PROXY protocol in Node.js
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#finding-an-mtu-problem" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Finding an MTU problem
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#best-practices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Best practices
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-production" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In production
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#important-terminology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Important terminology
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-mistakes-and-misconceptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common mistakes and misconceptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#revision-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revision questions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#further-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Further learning
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../load-balancer-options-compared/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Load Balancer Options Compared
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cheat-sheet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cheat Sheet
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../interview-questions-and-answers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Interview Questions and Answers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+
+                  
+                
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../08-devops-and-deployment/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DevOps and Deployment
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../09-operating-systems-and-linux/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operating Systems and Linux
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../10-security-and-testing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and Testing
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../11-rust-and-systems-programming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rust and Systems Programming
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-it-matters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why it matters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#real-world-usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Real-world usage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#four-ways-to-forward-a-packet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Four ways to forward a packet
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#connection-tracking-and-consistent-hashing-together" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Connection tracking and consistent hashing together
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#packet-rates-and-why-the-kernel-gets-bypassed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Packet rates and why the kernel gets bypassed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#encapsulation-overhead-and-mtu" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Encapsulation overhead and MTU
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#inside-a-layer-7-proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Inside a layer 7 proxy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tls-termination-passthrough-and-re-encryption" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TLS: termination, passthrough, and re-encryption
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-proxy-protocol-byte-by-byte" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The PROXY protocol, byte by byte
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#preserving-the-client-ip-without-a-header" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Preserving the client IP without a header
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#udp-and-quic" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        UDP and QUIC
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#layer-3-gateway-load-balancers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Layer 3: gateway load balancers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#when-layer-4-beats-layer-7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When layer 4 beats layer 7
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-to-use-and-when-not-to-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When to use and when not to use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#practical-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Practical examples
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Practical examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#direct-routing-with-linux-ipvs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Direct routing with Linux IPVS
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sni-passthrough-termination-and-re-encryption-in-haproxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SNI passthrough, termination, and re-encryption in HAProxy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#re-encryption-with-a-warm-pool-in-nginx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Re-encryption with a warm pool in Nginx
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reading-the-proxy-protocol-in-nodejs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reading the PROXY protocol in Node.js
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#finding-an-mtu-problem" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Finding an MTU problem
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#best-practices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Best practices
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-production" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In production
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#important-terminology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Important terminology
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-mistakes-and-misconceptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common mistakes and misconceptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#revision-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revision questions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#further-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Further learning
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="layer-4-and-layer-7-internals">Layer 4 and Layer 7 Internals<a class="headerlink" href="#layer-4-and-layer-7-internals" title="Permanent link">&para;</a></h1>
+<p>"Layer 4" and "layer 7" describe what a load balancer reads, but the more
+useful question is what it does to each packet. A layer 4 balancer can
+rewrite addresses (NAT), rewrite only the Ethernet destination and let the
+backend answer the client directly (direct server return), wrap the packet
+in another IP header (a tunnel), or terminate the TCP connection and open
+a new one (a full proxy). A layer 7 balancer is always a full proxy: it
+terminates TLS, parses HTTP, and sends each request over a pooled
+connection of its own.</p>
+<p>This lesson follows packets and requests through each design: the
+addresses on every hop, connection tracking and why consistent hashing is
+still needed on top of it, packet-rate math and why kernel bypass (XDP)
+exists, encapsulation overhead and MTU traps, Linux IPVS, Katran and
+Unimog, anycast with ECMP, the inside of an L7 proxy (workers, connection
+pools, multiplexing), TLS termination, passthrough, and re-encryption, the
+PROXY protocol byte by byte, UDP and QUIC, and when layer 4 is the better
+choice. The comparison of L4 and L7 features, health checks, and draining
+is in
+<a href="../../../08-devops-and-deployment/load-balancing-and-multi-server/load-balancers-in-depth/">load balancers in depth</a>,
+and the company stories behind Maglev, Katran, GLB, and Unimog are in
+<a href="../../../08-devops-and-deployment/load-balancing-and-multi-server/how-top-companies-run-at-scale/">how top companies run at scale</a>.</p>
+<h2 id="why-it-matters">Why it matters<a class="headerlink" href="#why-it-matters" title="Permanent link">&para;</a></h2>
+<p>Most hard load-balancer incidents are mechanical, not algorithmic. A
+tunnel adds 20 to 36 bytes to every packet and large responses silently
+stall when ICMP "fragmentation needed" messages are dropped or delivered
+to the wrong server. A balancer that rewrites source addresses runs out
+of ports at about 55,000 simultaneous connections per backend address and
+port on AWS NLB. Direct server return needs ARP settings on every backend
+or the backends start answering for the virtual IP. A pool of upstream
+connections per worker turns into tens of thousands of connections on the
+backends. And a TLS session ticket key that differs between balancer
+nodes quietly disables session resumption for every client that lands on
+another node.</p>
+<p>Knowing the packet path is also how you choose: a 10 Gbit/s link carries
+up to 14.88 million minimum-size packets per second, which no user-space
+HTTP proxy parses, while a layer 7 proxy is the only place where an HTTP/2
+connection's requests can be spread across backends.</p>
+<h2 id="real-world-usage">Real-world usage<a class="headerlink" href="#real-world-usage" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Meta Katran.</strong> The <a href="https://github.com/facebookincubator/katran">Katran repository</a>
+  describes an XDP and eBPF forwarding plane that "works only in DSR
+  (direct service response) mode", encapsulates packets in IP-in-IP to
+  the layer 7 balancers, selects backends with a modified Maglev hash, and
+  has no fragmentation support, so backends should advertise a lower TCP
+  MSS (its example: 1450 instead of 1460).</li>
+<li><strong>Cloudflare Unimog.</strong> The post
+  <a href="https://blog.cloudflare.com/unimog-cloudflares-edge-load-balancer/">Unimog: Cloudflare's edge load balancer</a>
+  explains forwarding with XDP's TX action, Generic UDP Encapsulation that
+  turns a 1,500-byte packet into 1,536 bytes (hence jumbo frames inside
+  the data center), and a second-hop slot in each bucket so established
+  connections survive changes; the second hop is needed for "usually less
+  than 1%" of packets.</li>
+<li><strong>Cloudflare and ICMP.</strong> The 2015 post
+  <a href="https://blog.cloudflare.com/path-mtu-discovery-in-practice/">Path MTU discovery in practice</a>
+  shows ECMP hashing ICMP messages only on source and destination IP, so
+  "Packet Too Big" replies reached servers that did not own the
+  connection; the fix was a daemon that broadcasts them to every server.</li>
+<li><strong>AWS Network Load Balancer.</strong> The
+  <a href="https://docs.aws.amazon.com/elasticloadbalancing/latest/network/edit-target-group-attributes.html">target group attributes guide</a>
+  documents client IP preservation, the NAT loopback (hairpinning)
+  failure it causes, the 55,000 connections per unique target when it is
+  off, and the PROXY protocol v2 type-length-value field <code>0xEA</code> that
+  carries the VPC endpoint ID.</li>
+</ul>
+<p><strong>Popular tools and providers:</strong> Linux IPVS with keepalived, Katran,
+Cilium, GitHub GLB Director, HAProxy (<code>mode tcp</code> and <code>mode http</code>), Nginx
+<code>stream</code> and <code>http</code>, Envoy, AWS NLB, ALB, and Gateway Load Balancer, Google
+Cloud passthrough (Maglev) and proxy load balancers, and Azure Load
+Balancer.</p>
+<h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
+<h3 id="four-ways-to-forward-a-packet">Four ways to forward a packet<a class="headerlink" href="#four-ways-to-forward-a-packet" title="Permanent link">&para;</a></h3>
+<p><img alt="Diagram: four rows with a client at 203.0.113.9, a VIP 192.0.2.10 on a load balancer node at 10.0.0.5, and backend api-1 at 10.0.1.11; with NAT the balancer rewrites the destination to 10.0.1.11, the backend replies through the balancer as its gateway, and the balancer rewrites the source back to 192.0.2.10; with direct server return the balancer forwards the unchanged IP packet to the backend's MAC address, and the backend, holding the VIP on loopback, replies straight to the client; with a tunnel the balancer wraps the packet in an outer header 10.0.0.5 to 10.0.1.11 and the backend decapsulates it and replies directly; with a full proxy the client's connection ends at the balancer and a second, often pooled connection from 10.0.0.5 reaches the backend." src="../forwarding-modes.svg" /></p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>What changes in the packet</th>
+<th>Return path</th>
+<th>Requirements</th>
+<th>Backend sees client IP</th>
+<th>Examples</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NAT (two-arm)</td>
+<td>Destination address and port</td>
+<td>Through the LB</td>
+<td>LB is the backends' default gateway; per-flow state</td>
+<td>Yes</td>
+<td>IPVS <code>-m</code>, many appliances</td>
+</tr>
+<tr>
+<td>Full NAT / SNAT (one-arm)</td>
+<td>Destination and source</td>
+<td>Through the LB (it is the source)</td>
+<td>Source ports per backend address and port</td>
+<td>No: use the PROXY protocol</td>
+<td>AWS NLB with client IP preservation off, kube-proxy for some paths</td>
+</tr>
+<tr>
+<td>DSR, MAC rewrite</td>
+<td>Destination MAC only</td>
+<td>Backend to client directly</td>
+<td>Same layer 2 segment; VIP on loopback; ARP suppressed; same port</td>
+<td>Yes</td>
+<td>IPVS <code>-g</code> (its default), many hardware LBs</td>
+</tr>
+<tr>
+<td>Tunnel (IPIP, GRE, GUE, GENEVE)</td>
+<td>Outer IP (and UDP) header added</td>
+<td>Directly, or back through the LB</td>
+<td>Backends decapsulate; MTU headroom</td>
+<td>Yes (inner header)</td>
+<td>IPVS <code>-i</code>, Katran, Maglev (GRE), Unimog (GUE), GLB (GUE)</td>
+</tr>
+<tr>
+<td>Full proxy (TCP or HTTP)</td>
+<td>New connection</td>
+<td>Through the LB</td>
+<td>Memory per connection; ports per backend</td>
+<td>No: headers or PROXY protocol</td>
+<td>HAProxy, Nginx, Envoy, ALB, Google proxy LBs</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Why direct server return matters.</strong> Responses are usually much larger
+than requests. If a service receives 2 Gbit/s of requests and sends 30
+Gbit/s of responses, a proxy or NAT balancer must carry 32 Gbit/s; a DSR
+or tunnel balancer carries only the 2 Gbit/s inbound. That is why every
+large software L4 tier (Maglev, Katran, GLB, Unimog) uses DSR, and why
+DSR rules out anything that needs to see the response: TLS termination,
+HTTP retries, response compression, and per-request balancing.</p>
+<p><strong>The source-port limit.</strong> A balancer that rewrites the source address
+opens its own connections, identified by (source IP, source port,
+destination IP, destination port, protocol). For one backend address and
+port, the only free field is the source port, so one balancer address
+offers at most about 64,000 concurrent connections to one backend port
+(28,232 with Linux's default ephemeral port range, as in
+<a href="../../servers/web-servers-and-application-servers/">web servers and application servers</a>);
+AWS documents 55,000 for an NLB with client IP preservation disabled.
+The fixes are more balancer addresses, more backend ports or addresses,
+connection reuse, or preserving the client address.</p>
+<h3 id="connection-tracking-and-consistent-hashing-together">Connection tracking and consistent hashing together<a class="headerlink" href="#connection-tracking-and-consistent-hashing-together" title="Permanent link">&para;</a></h3>
+<p>A stateful L4 balancer keeps a <strong>connection table</strong>: 5-tuple to backend.
+New flows (a TCP SYN) go through the algorithm; later packets of the flow
+use the table. That table has two weaknesses:</p>
+<ul>
+<li><strong>It is finite.</strong> A SYN flood or a scan creates millions of entries.
+  Katran uses a fixed-size table with least-recently-used eviction, so an
+  evicted entry is recomputed rather than lost.</li>
+<li><strong>It lives on one node.</strong> Routers spread packets for the VIP across
+  balancer nodes with ECMP. When a node joins or leaves, the router
+  rehashes some flows to a node that has no table entry for them.</li>
+</ul>
+<p>RFC 2992 quantifies the second problem: with modulo-N next-hop selection
+"if a next-hop is added or removed the disruption is (N-1)/N", and with
+the hash-threshold method routers commonly use, between a quarter and a
+half of flows move. The answer used by Maglev, Katran, GLB, and Unimog is
+to make the backend a pure function of the packet header (consistent
+hashing), so a node with no state computes the same backend as the node
+that had it. The connection table then only protects flows whose backend
+set changed; Unimog and GLB go further with a "second hop" that forwards a
+packet to the previous owner when the local server has no matching socket.</p>
+<p>ECMP also explains a classic MTU outage. ICMP "Packet Too Big" messages
+come from a router, not from the client, so ECMP hashes them differently
+from the TCP flow they refer to; they reach a balancer or server that does
+not own the connection, and large responses stall forever.</p>
+<h3 id="packet-rates-and-why-the-kernel-gets-bypassed">Packet rates and why the kernel gets bypassed<a class="headerlink" href="#packet-rates-and-why-the-kernel-gets-bypassed" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>Ethernet frame on the wire = frame + 8 bytes preamble + 12 bytes inter-frame gap
+
+10 Gbit/s, 64-byte frames:   10e9 / ((64 + 20) x 8)   = 14.88 million packets/s
+10 Gbit/s, 1,500-byte frames: 10e9 / ((1,518 + 20) x 8) = 0.81 million packets/s
+100 Gbit/s, 64-byte frames:  148.8 million packets/s
+
+Time per packet at 14.88 Mpps on one core: 1 / 14.88e6 = 67 ns, about 200 cycles at 3 GHz
+</code></pre></div>
+<p>A traditional kernel path allocates a socket buffer, runs netfilter hooks,
+and walks the routing table for every packet, which costs more than that
+budget. Three answers exist:</p>
+<ul>
+<li><strong>XDP (eXpress Data Path):</strong> an eBPF program attached to the network
+  driver runs before the kernel allocates anything and returns an action:
+  <code>XDP_DROP</code> (DDoS filtering), <code>XDP_PASS</code> (continue into the kernel),
+  <code>XDP_TX</code> (send back out of the same interface, the "load balancer on a
+  stick" used by Katran and Unimog), or <code>XDP_REDIRECT</code>. Native (driver)
+  mode is fastest; generic mode works everywhere at lower speed.</li>
+<li><strong>Kernel bypass with DPDK or custom stacks:</strong> user-space drivers poll the
+  NIC directly; the Maglev paper describes bypassing the Linux kernel.</li>
+<li><strong>In-kernel IPVS:</strong> Linux Virtual Server runs inside netfilter. It is
+  slower than XDP but needs no special program, and it supports NAT
+  (<code>-m</code>), direct routing (<code>-g</code>, the default), and tunnels (<code>-i</code>, with
+  <code>--tun-type ipip</code>, <code>gue</code>, or <code>gre</code>), with schedulers from <code>rr</code> to <code>mh</code>
+  (Maglev hashing). keepalived adds health checks and VRRP failover.</li>
+</ul>
+<p>Kubernetes is moving the same way: kube-proxy's <code>ipvs</code> mode has been
+deprecated since Kubernetes 1.35, will be disabled by default from 1.40,
+and is planned for removal in 1.43, in favour of <code>nftables</code> (and the
+default <code>iptables</code>); Cilium replaces kube-proxy with eBPF, offering
+<code>random</code> or <code>maglev</code> backend selection (a Maglev table of 16,381 entries
+by default), <code>snat</code>, <code>dsr</code>, or <code>hybrid</code> modes, DSR dispatch by IP option,
+IPIP, or Geneve, and optional XDP acceleration.</p>
+<h3 id="encapsulation-overhead-and-mtu">Encapsulation overhead and MTU<a class="headerlink" href="#encapsulation-overhead-and-mtu" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Encapsulation</th>
+<th>Added bytes (IPv4 outer)</th>
+<th>Used by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IP-in-IP</td>
+<td>20 (outer IP)</td>
+<td>Katran, IPVS <code>-i</code></td>
+</tr>
+<tr>
+<td>GRE</td>
+<td>24 (IP 20 + GRE 4)</td>
+<td>Maglev, IPVS <code>--tun-type gre</code></td>
+</tr>
+<tr>
+<td>GUE</td>
+<td>32 or more (IP 20 + UDP 8 + GUE 4, plus extensions)</td>
+<td>GLB, Unimog (1,500 becomes 1,536), IPVS</td>
+</tr>
+<tr>
+<td>GENEVE</td>
+<td>36 or more (IP 20 + UDP 8 + GENEVE 8, plus options)</td>
+<td>AWS Gateway Load Balancer (UDP port 6081), Cilium DSR</td>
+</tr>
+<tr>
+<td>VXLAN</td>
+<td>50 (IP 20 + UDP 8 + VXLAN 8 + inner Ethernet 14)</td>
+<td>Azure Gateway Load Balancer, overlays</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>Link MTU 1,500. A client sends full-size TCP segments: MSS = 1,500 - 20 IP - 20 TCP = 1,460 bytes.
+After IP-in-IP: 1,500 + 20 = 1,520 bytes &gt; 1,500 -&gt; cannot be forwarded without fragmenting.
+
+Fix 1: jumbo frames inside the data center (MTU 9,000), so 1,520 fits.
+Fix 2: clamp the MSS the backends advertise: 1,460 - 20 = 1,440 bytes.
+Fix 3: make PMTU discovery work: ICMP "Packet Too Big" must reach the host
+       that owns the connection (Cloudflare broadcasts it to every server).
+</code></pre></div>
+<p>The trap is that small requests and small responses work, so health checks
+pass, while large downloads hang after the TCP handshake.</p>
+<h3 id="inside-a-layer-7-proxy">Inside a layer 7 proxy<a class="headerlink" href="#inside-a-layer-7-proxy" title="Permanent link">&para;</a></h3>
+<p>A full proxy does much more work per request than a forwarding plane:</p>
+<ol>
+<li>A <strong>worker</strong> (an Nginx worker process, an Envoy worker thread, a
+   HAProxy thread) accepts the connection; in Envoy a connection "is bound
+   to a single worker thread for its entire lifetime".</li>
+<li>It completes the <strong>TLS handshake</strong> (or resumes a session) and reads the
+   SNI and ALPN to pick a certificate and HTTP version.</li>
+<li>It <strong>parses</strong> HTTP/1.1 or decodes HTTP/2 or HTTP/3 frames, applies
+   routing rules (host, path, headers), and picks a backend with the
+   balancing algorithm.</li>
+<li>It takes an idle connection from that worker's <strong>pool</strong> for the
+   backend, or opens one, adds forwarding headers, and sends the request.</li>
+<li>It <strong>streams or buffers</strong> the response (Nginx buffers by default;
+   <code>proxy_buffering off</code> streams), then returns the connection to the
+   pool.</li>
+</ol>
+<p><img alt="Diagram: without reuse, each of three requests through a proxy opens a new TCP and TLS connection to api-1, so every request pays a handshake and the backend sees a storm of short connections; with per-worker pools, worker 1 keeps two HTTP/1.1 connections to api-1 with one request at a time on each, and worker 2 sends many concurrent HTTP/2 streams to api-2 over one connection; a box shows that Envoy pools per worker thread per host, so 6 proxies x 4 workers x 100 hosts make 2,400 pools and at least 24 connections per host, and that nginx keepalive 32 caches 32 idle connections per worker process for the whole upstream group." src="../connection-pooling-and-multiplexing.svg" /></p>
+<p><strong>Connection pools.</strong> Envoy documents that "each worker thread maintains
+its own connection pools for each cluster", with at least one pool per
+host and separate pools per protocol. Nginx's <code>keepalive</code> sets "the
+maximum number of idle keepalive connections to upstream servers that are
+preserved in the cache of each worker process" (32 by default since
+1.29.7). HAProxy shares idle server connections between requests with
+<code>http-reuse</code>, whose default <code>safe</code> mode sends the first request of a
+client session on its own connection.</p>
+<p><strong>Multiplexing.</strong> HTTP/1.1 carries one request at a time per connection,
+so a proxy needs as many upstream connections as concurrent requests.
+HTTP/2 carries many concurrent streams on one connection, up to the
+server's <code>SETTINGS_MAX_CONCURRENT_STREAMS</code>, after which Envoy marks the
+connection busy and opens another. The price is head-of-line blocking at
+the TCP layer: one lost packet stalls every stream on that connection.</p>
+<p><strong>The arithmetic of reuse.</strong> Without pooling, a request from a proxy in
+<code>eu-west-1</code> to a backend in <code>us-east-1</code> (about 70 ms round trip) pays one
+round trip for TCP and one for TLS 1.3 before sending anything: 140 ms of
+pure waiting. With a warm pooled connection it pays none. Inside a zone
+the round trip is well under a millisecond, but the TLS handshake still
+costs CPU on both sides, which is why re-encryption without pooling is
+expensive. Timeouts must line up across the pool: the proxy's idle timeout
+must be shorter than the backend's keep-alive timeout, or the proxy reuses
+a connection the backend is closing (see
+<a href="../../reverse-proxy/debugging-proxy-chains/">debugging proxy chains</a>).</p>
+<h3 id="tls-termination-passthrough-and-re-encryption">TLS: termination, passthrough, and re-encryption<a class="headerlink" href="#tls-termination-passthrough-and-re-encryption" title="Permanent link">&para;</a></h3>
+<p><img alt="Diagram: in termination the client's TLS session ends at the load balancer, which holds the certificate, and plain HTTP crosses the internal network, so the balancer can route, retry, and run a WAF; in passthrough one TLS session runs from the client to the backend and the balancer reads only the SNI name, so the key stays on the backend and no layer 7 features exist; in re-encryption TLS session 1 ends at the balancer and a second TLS session, verified against an internal CA, reaches the backend, so the balancer sees HTTP and every hop is encrypted at the cost of two handshakes, which pooled connections keep warm." src="../tls-termination-modes.svg" /></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Termination</th>
+<th>Passthrough</th>
+<th>Re-encryption</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Private key lives on</td>
+<td>The balancer</td>
+<td>The backends</td>
+<td>Both (public cert on the LB, internal certs on backends)</td>
+</tr>
+<tr>
+<td>Balancer sees</td>
+<td>Full HTTP</td>
+<td>SNI and ALPN in the ClientHello</td>
+<td>Full HTTP</td>
+</tr>
+<tr>
+<td>Routing, retries, WAF, header injection</td>
+<td>Yes</td>
+<td>No (SNI routing only)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Encrypted inside the network</td>
+<td>No</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Handshakes per new client connection</td>
+<td>1</td>
+<td>1 (on the backend)</td>
+<td>1, plus one per new upstream connection</td>
+</tr>
+<tr>
+<td>Client IP at backend</td>
+<td><code>X-Forwarded-For</code></td>
+<td>PROXY protocol or IP preservation</td>
+<td><code>X-Forwarded-For</code></td>
+</tr>
+<tr>
+<td>Typical use</td>
+<td>Public web and APIs</td>
+<td>Strict key custody, non-HTTP TLS, mTLS ending at the app</td>
+<td>Compliance that forbids plaintext on the wire</td>
+</tr>
+</tbody>
+</table>
+<p>Three operational details:</p>
+<ul>
+<li><strong>Session resumption across a fleet.</strong> TLS 1.3 resumption tickets are
+  encrypted with a key on the server. If each balancer node uses its own
+  random key, a client that lands on another node falls back to a full
+  handshake. Distribute one ticket key file to every node (Nginx
+  <code>ssl_session_ticket_key</code>, HAProxy <code>tls-ticket-keys</code>) and rotate it.</li>
+<li><strong>Verify the backend.</strong> Re-encryption without certificate verification
+  only stops passive eavesdropping. Turn verification on and pin the
+  internal CA.</li>
+<li><strong>Client certificates.</strong> Mutual TLS can end at the balancer (AWS ALB
+  verify mode, NLB TLS listeners, HAProxy <code>verify required</code>) or pass
+  through to the application; certificate handling is covered in
+  <a href="../../../08-devops-and-deployment/ssl-certificates/tls-termination-and-troubleshooting/">TLS termination and troubleshooting</a>.</li>
+</ul>
+<h3 id="the-proxy-protocol-byte-by-byte">The PROXY protocol, byte by byte<a class="headerlink" href="#the-proxy-protocol-byte-by-byte" title="Permanent link">&para;</a></h3>
+<p>A balancer that does not preserve the client address can prepend a
+header to the TCP stream. Version 1 is one text line, at most 107 bytes:</p>
+<div class="highlight"><pre><span></span><code>PROXY TCP4 203.0.113.9 192.0.2.10 56324 443\r\n
+</code></pre></div>
+<p>Version 2 is binary. For TCP over IPv4 with the AWS VPC endpoint TLV,
+the header built by the code in the practical examples starts:</p>
+<div class="highlight"><pre><span></span><code>0d 0a 0d 0a 00 0d 0a 51 55 49 54 0a   12-byte signature ("\r\n\r\n\0\r\nQUIT\n")
+21                                    version 2, command PROXY (0x20 = LOCAL, used by health checks)
+11                                    family/transport: TCP over IPv4 (0x21 = TCP over IPv6, 0x12 = UDP over IPv4)
+00 26                                 38 more bytes follow
+cb 00 71 09  c0 00 02 0a              source 203.0.113.9, destination 192.0.2.10
+dc 04  01 bb                          source port 56324, destination port 443
+ea 00 17  01 76 70 63 65 ...          TLV type 0xEA (AWS), length 23, subtype 0x01, "vpce-..."
+</code></pre></div>
+<p>Standard TLV types include <code>0x01</code> ALPN, <code>0x02</code> authority (the SNI name),
+<code>0x03</code> CRC32C, <code>0x04</code> no-op, <code>0x05</code> unique ID, <code>0x20</code> SSL information, and
+<code>0x30</code> network namespace. AWS NLB adds rules worth knowing: it prepends the
+header without removing any header a client already sent (so more than
+one can arrive), health check connections carry the header without client
+information, TLS listeners refuse incoming PROXY headers, and QUIC does not
+support it. Which addresses to trust, and how to read them in Express and
+Nginx, is covered in
+<a href="../../reverse-proxy/forward-and-reverse-proxies/">forward and reverse proxies</a>.</p>
+<h3 id="preserving-the-client-ip-without-a-header">Preserving the client IP without a header<a class="headerlink" href="#preserving-the-client-ip-without-a-header" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>AWS NLB client IP preservation</strong> is on by default for instance targets
+  and for UDP and QUIC, off by default for IP targets with TCP or TLS. With
+  it on, NAT loopback fails: a target that connects to its own internal
+  NLB can be routed to itself and see errors.</li>
+<li><strong>Transparent proxying</strong> (Linux <code>IP_TRANSPARENT</code> and TPROXY; HAProxy
+  <code>source 0.0.0.0 usesrc clientip</code>) lets a full proxy connect to the
+  backend using the client's address, but the backend's replies must be
+  routed back through the proxy.</li>
+<li><strong>DSR and tunnels</strong> keep the client address by design, because the
+  original IP header is never rewritten.</li>
+</ul>
+<h3 id="udp-and-quic">UDP and QUIC<a class="headerlink" href="#udp-and-quic" title="Permanent link">&para;</a></h3>
+<p>UDP has no connection, so an L4 balancer treats a 5-tuple as a "flow" with
+an idle timeout (DigitalOcean's UDP sessions, for example, time out after
+one minute without traffic), and AWS NLB hashes UDP flows on protocol,
+addresses, and ports. QUIC breaks that model: a QUIC connection survives
+the client changing networks, so its 5-tuple can change mid-connection.
+The IETF QUIC-LB draft (draft 22 in October 2026, not yet an RFC) lets
+servers encode a server ID into the connection IDs they issue, so a
+balancer can route by connection ID instead. AWS NLB already "selects a
+target using the Server ID specified in the Connection ID" for its <code>QUIC</code>
+and <code>TCP_QUIC</code> target groups, falling back to a flow hash for initial
+packets.</p>
+<h3 id="layer-3-gateway-load-balancers">Layer 3: gateway load balancers<a class="headerlink" href="#layer-3-gateway-load-balancers" title="Permanent link">&para;</a></h3>
+<p>A <strong>gateway load balancer</strong> balances whole IP packets across inline
+appliances (firewalls, intrusion detection) instead of across servers.
+AWS Gateway Load Balancer wraps each packet in GENEVE on UDP port 6081
+and sends it to an appliance, which returns it for delivery; Azure Gateway
+Load Balancer chains appliances with VXLAN. Both keep every packet of a
+flow on the same appliance, because a stateful firewall must see the
+whole flow.</p>
+<h3 id="when-layer-4-beats-layer-7">When layer 4 beats layer 7<a class="headerlink" href="#when-layer-4-beats-layer-7" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Choose layer 4 when</th>
+<th>Choose layer 7 when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The protocol is not HTTP (databases, MQTT, SMTP, game servers, DNS)</td>
+<td>You route by host, path, header, or cookie</td>
+</tr>
+<tr>
+<td>You need millions of packets per second or the lowest added latency</td>
+<td>Requests on one HTTP/2 or gRPC connection must spread across backends</td>
+</tr>
+<tr>
+<td>TLS must stay end to end (passthrough), or the key cannot leave the backend</td>
+<td>You need retries, WAF, rate limits, auth, compression, or header rewriting</td>
+</tr>
+<tr>
+<td>You want static IP addresses or to preserve the client IP without headers</td>
+<td>You want per-request metrics, tracing, and access logs</td>
+</tr>
+<tr>
+<td>Responses are large and DSR can keep them off the balancer</td>
+<td>Backends speak a different protocol than clients (HTTP/1.1 behind HTTP/3)</td>
+</tr>
+</tbody>
+</table>
+<p>The common production answer is both: an L4 tier with consistent hashing
+in front of a fleet of L7 proxies, as in the overview diagram on the
+<a href="../">load balancing page</a>.</p>
+<h2 id="when-to-use-and-when-not-to-use">When to use and when not to use<a class="headerlink" href="#when-to-use-and-when-not-to-use" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Use</th>
+<th>Avoid</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Public HTTPS API</td>
+<td>L7 termination, pooled upstream connections, re-encryption if required</td>
+<td>A TCP-mode balancer that cannot see requests</td>
+</tr>
+<tr>
+<td>Video, downloads, large responses on your own hardware</td>
+<td>L4 with DSR or tunnels</td>
+<td>A proxy in the response path for every byte</td>
+</tr>
+<tr>
+<td>Backends in another subnet or data center</td>
+<td>Tunnel (IPIP, GUE) or full proxy</td>
+<td>MAC-rewrite DSR, which needs one layer 2 segment</td>
+</tr>
+<tr>
+<td>Strict key custody or end-to-end TLS</td>
+<td>Passthrough with SNI routing</td>
+<td>Terminating TLS on a shared balancer</td>
+</tr>
+<tr>
+<td>Very many short connections to one backend port</td>
+<td>Client IP preservation, more balancer addresses, or reuse</td>
+<td>SNAT through one address (port exhaustion)</td>
+</tr>
+<tr>
+<td>Kubernetes service routing at scale</td>
+<td>nftables kube-proxy or eBPF (Cilium)</td>
+<td>New deployments on IPVS mode, which is deprecated</td>
+</tr>
+<tr>
+<td>Firewall appliances inline</td>
+<td>A gateway load balancer</td>
+<td>Hand-built policy routing</td>
+</tr>
+</tbody>
+</table>
+<h2 id="practical-examples">Practical examples<a class="headerlink" href="#practical-examples" title="Permanent link">&para;</a></h2>
+<h3 id="direct-routing-with-linux-ipvs">Direct routing with Linux IPVS<a class="headerlink" href="#direct-routing-with-linux-ipvs" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># lvs-director.sh: VIP 192.0.2.10:443 on the director, direct routing to two real servers</span>
+sudo<span class="w"> </span>ip<span class="w"> </span>addr<span class="w"> </span>add<span class="w"> </span><span class="m">192</span>.0.2.10/32<span class="w"> </span>dev<span class="w"> </span>eth0
+sudo<span class="w"> </span>ipvsadm<span class="w"> </span>-A<span class="w"> </span>-t<span class="w"> </span><span class="m">192</span>.0.2.10:443<span class="w"> </span>-s<span class="w"> </span>mh<span class="w">                     </span><span class="c1"># Maglev hashing scheduler</span>
+sudo<span class="w"> </span>ipvsadm<span class="w"> </span>-a<span class="w"> </span>-t<span class="w"> </span><span class="m">192</span>.0.2.10:443<span class="w"> </span>-r<span class="w"> </span><span class="m">10</span>.0.1.11:443<span class="w"> </span>-g<span class="w"> </span>-w<span class="w"> </span><span class="m">1</span><span class="w">   </span><span class="c1"># -g: gatewaying (direct routing)</span>
+sudo<span class="w"> </span>ipvsadm<span class="w"> </span>-a<span class="w"> </span>-t<span class="w"> </span><span class="m">192</span>.0.2.10:443<span class="w"> </span>-r<span class="w"> </span><span class="m">10</span>.0.1.12:443<span class="w"> </span>-g<span class="w"> </span>-w<span class="w"> </span><span class="m">1</span>
+sudo<span class="w"> </span>ipvsadm<span class="w"> </span>-L<span class="w"> </span>-n<span class="w"> </span>--stats<span class="w">                                  </span><span class="c1"># connections and bytes per real server</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="c1"># lvs-real-server.sh: on each real server, accept packets for the VIP without claiming it on the LAN</span>
+sudo<span class="w"> </span>sysctl<span class="w"> </span>-w<span class="w"> </span>net.ipv4.conf.all.arp_ignore<span class="o">=</span><span class="m">1</span><span class="w">     </span><span class="c1"># answer ARP only for addresses on the receiving interface</span>
+sudo<span class="w"> </span>sysctl<span class="w"> </span>-w<span class="w"> </span>net.ipv4.conf.all.arp_announce<span class="o">=</span><span class="m">2</span><span class="w">   </span><span class="c1"># never use the VIP as an ARP source address</span>
+sudo<span class="w"> </span>ip<span class="w"> </span>addr<span class="w"> </span>add<span class="w"> </span><span class="m">192</span>.0.2.10/32<span class="w"> </span>dev<span class="w"> </span>lo<span class="w">             </span><span class="c1"># the VIP lives on loopback; replies leave with it as source</span>
+</code></pre></div>
+<p>The director rewrites only the destination MAC, so the real server must
+listen on the same port (443) and reply with the VIP as its source. Without
+the two ARP settings, real servers answer ARP for the VIP and steal
+traffic from the director. Make the sysctls permanent in
+<code>/etc/sysctl.d/</code>, and use keepalived to health-check the real servers and
+fail the director over with VRRP.</p>
+<h3 id="sni-passthrough-termination-and-re-encryption-in-haproxy">SNI passthrough, termination, and re-encryption in HAProxy<a class="headerlink" href="#sni-passthrough-termination-and-re-encryption-in-haproxy" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># /etc/haproxy/haproxy.cfg (excerpt): route by SNI, then pass through or terminate and re-encrypt</span>
+<span class="na">frontend tls_in</span>
+<span class="w">    </span><span class="na">mode tcp</span>
+<span class="w">    </span><span class="na">bind</span><span class="w"> </span><span class="o">:</span><span class="s">443</span>
+<span class="w">    </span><span class="na">tcp-request inspect-delay 5s</span>
+<span class="w">    </span><span class="na">tcp-request content accept if { req.ssl_hello_type 1 }       # wait for the ClientHello</span>
+<span class="w">    </span><span class="na">use_backend partner_passthrough if { req.ssl_sni -i partner.example.com }</span>
+<span class="w">    </span><span class="na">default_backend local_terminate</span>
+
+<span class="na">backend partner_passthrough</span>
+<span class="w">    </span><span class="na">mode tcp</span>
+<span class="w">    </span><span class="na">server partner1 10.0.2.21</span><span class="o">:</span><span class="s">8443 check send-proxy-v2</span><span class="w">            </span><span class="c1"># TLS untouched; client IP in PROXY v2</span>
+
+<span class="na">backend local_terminate</span>
+<span class="w">    </span><span class="na">mode tcp</span>
+<span class="w">    </span><span class="na">server https_frontend 127.0.0.1</span><span class="o">:</span><span class="s">8443 send-proxy-v2</span><span class="w">            </span><span class="c1"># hand over to the TLS frontend below</span>
+
+<span class="na">frontend https_terminate</span>
+<span class="w">    </span><span class="na">mode http</span>
+<span class="w">    </span><span class="na">bind 127.0.0.1</span><span class="o">:</span><span class="s">8443 accept-proxy ssl crt /etc/haproxy/certs/api.example.com.pem alpn h2,http/1.1</span>
+<span class="w">    </span><span class="na">option forwardfor</span>
+<span class="w">    </span><span class="na">default_backend api_reencrypt</span>
+
+<span class="na">backend api_reencrypt</span>
+<span class="w">    </span><span class="na">mode http</span>
+<span class="w">    </span><span class="na">balance leastconn</span>
+<span class="w">    </span><span class="na">http-reuse safe                                               # the default; reuse idle server connections</span>
+<span class="w">    </span><span class="na">server api1 10.0.1.11</span><span class="o">:</span><span class="s">3443 check ssl verify required ca-file /etc/haproxy/ca/internal-ca.pem sni str(api.internal.example.com)</span>
+<span class="w">    </span><span class="na">server api2 10.0.2.11</span><span class="o">:</span><span class="s">3443 check ssl verify required ca-file /etc/haproxy/ca/internal-ca.pem sni str(api.internal.example.com)</span>
+</code></pre></div>
+<p><code>req.ssl_sni</code> reads the server name from the ClientHello without
+decrypting anything. The partner's traffic stays encrypted end to end; all
+other traffic is terminated by the second frontend, which learns the real
+client address through <code>accept-proxy</code>, and is re-encrypted to backends
+whose certificates must chain to the internal CA.</p>
+<h3 id="re-encryption-with-a-warm-pool-in-nginx">Re-encryption with a warm pool in Nginx<a class="headerlink" href="#re-encryption-with-a-warm-pool-in-nginx" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># /etc/nginx/conf.d/taskflow-reencrypt.conf: terminate TLS, then re-encrypt to verified backends</span>
+<span class="k">upstream</span><span class="w"> </span><span class="s">taskflow_api_tls</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">zone</span><span class="w"> </span><span class="s">taskflow_api_tls</span><span class="w"> </span><span class="mi">64k</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">least_conn</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">server</span><span class="w"> </span><span class="n">10.0.1.11</span><span class="p">:</span><span class="mi">3443</span><span class="w"> </span><span class="s">max_fails=3</span><span class="w"> </span><span class="s">fail_timeout=10s</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">server</span><span class="w"> </span><span class="n">10.0.2.11</span><span class="p">:</span><span class="mi">3443</span><span class="w"> </span><span class="s">max_fails=3</span><span class="w"> </span><span class="s">fail_timeout=10s</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">keepalive</span><span class="w"> </span><span class="mi">32</span><span class="p">;</span><span class="w">                                  </span><span class="c1"># idle connections cached per worker process</span>
+<span class="w">    </span><span class="kn">keepalive_timeout</span><span class="w"> </span><span class="s">60s</span><span class="p">;</span><span class="w">                         </span><span class="c1"># keep below the backends' own idle timeout</span>
+<span class="p">}</span>
+
+<span class="k">server</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">listen</span><span class="w"> </span><span class="mi">443</span><span class="w"> </span><span class="s">ssl</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">http2</span><span class="w"> </span><span class="no">on</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">server_name</span><span class="w"> </span><span class="s">api.example.com</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">ssl_certificate</span><span class="w">        </span><span class="s">/etc/nginx/tls/fullchain.pem</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">ssl_certificate_key</span><span class="w">    </span><span class="s">/etc/nginx/tls/privkey.pem</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">ssl_session_ticket_key</span><span class="w"> </span><span class="s">/etc/nginx/tls/ticket.key</span><span class="p">;</span><span class="w">  </span><span class="c1"># the same file on every node, or resumption fails across nodes</span>
+
+<span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="s">/</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kn">proxy_pass</span><span class="w"> </span><span class="s">https://taskflow_api_tls</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_http_version</span><span class="w"> </span><span class="mi">1</span><span class="s">.1</span><span class="p">;</span><span class="w">                        </span><span class="c1"># needed for upstream keepalive before nginx 1.29.7</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">Connection</span><span class="w"> </span><span class="s">""</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">Host</span><span class="w"> </span><span class="nv">$host</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">X-Forwarded-For</span><span class="w"> </span><span class="nv">$proxy_add_x_forwarded_for</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">X-Forwarded-Proto</span><span class="w"> </span><span class="s">https</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_ssl_server_name</span><span class="w"> </span><span class="no">on</span><span class="p">;</span><span class="w">                      </span><span class="c1"># send SNI to the backend</span>
+<span class="w">        </span><span class="kn">proxy_ssl_name</span><span class="w"> </span><span class="s">api.internal.example.com</span><span class="p">;</span><span class="w">       </span><span class="c1"># and expect this name in its certificate</span>
+<span class="w">        </span><span class="kn">proxy_ssl_verify</span><span class="w"> </span><span class="no">on</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_ssl_verify_depth</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_ssl_trusted_certificate</span><span class="w"> </span><span class="s">/etc/nginx/tls/internal-ca.pem</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_ssl_session_reuse</span><span class="w"> </span><span class="no">on</span><span class="p">;</span><span class="w">                    </span><span class="c1"># resume TLS to backends (the default)</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>This file passed <code>nginx -t</code> on nginx 1.31.10 (with test certificates).
+Keep the upstream <code>keepalive_timeout</code> shorter than the backend's own idle
+timeout, and distribute the same 80-byte ticket key file to every node.</p>
+<h3 id="reading-the-proxy-protocol-in-nodejs">Reading the PROXY protocol in Node.js<a class="headerlink" href="#reading-the-proxy-protocol-in-nodejs" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// src/net/proxy-v2.mjs: build and parse a PROXY protocol v2 header (TCP over IPv4 or IPv6)</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">net</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"node:net"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">SIGNATURE</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Buffer</span><span class="p">.</span><span class="kr">from</span><span class="p">([</span><span class="mh">0x0d</span><span class="p">,</span><span class="w"> </span><span class="mh">0x0a</span><span class="p">,</span><span class="w"> </span><span class="mh">0x0d</span><span class="p">,</span><span class="w"> </span><span class="mh">0x0a</span><span class="p">,</span><span class="w"> </span><span class="mh">0x00</span><span class="p">,</span><span class="w"> </span><span class="mh">0x0d</span><span class="p">,</span><span class="w"> </span><span class="mh">0x0a</span><span class="p">,</span><span class="w"> </span><span class="mh">0x51</span><span class="p">,</span><span class="w"> </span><span class="mh">0x55</span><span class="p">,</span><span class="w"> </span><span class="mh">0x49</span><span class="p">,</span><span class="w"> </span><span class="mh">0x54</span><span class="p">,</span><span class="w"> </span><span class="mh">0x0a</span><span class="p">]);</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">ipBytes</span><span class="p">(</span><span class="nx">ip</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">net</span><span class="p">.</span><span class="nx">isIPv4</span><span class="p">(</span><span class="nx">ip</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">Buffer</span><span class="p">.</span><span class="kr">from</span><span class="p">(</span><span class="nx">ip</span><span class="p">.</span><span class="nx">split</span><span class="p">(</span><span class="s2">"."</span><span class="p">).</span><span class="nx">map</span><span class="p">(</span><span class="nb">Number</span><span class="p">));</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">full</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ip</span><span class="p">.</span><span class="nx">includes</span><span class="p">(</span><span class="s2">"::"</span><span class="p">)</span>
+<span class="w">    </span><span class="o">?</span><span class="w"> </span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">l</span><span class="p">,</span><span class="w"> </span><span class="nx">r</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ip</span><span class="p">.</span><span class="nx">split</span><span class="p">(</span><span class="s2">"::"</span><span class="p">);</span>
+<span class="w">        </span><span class="kd">const</span><span class="w"> </span><span class="nx">left</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">l</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">l</span><span class="p">.</span><span class="nx">split</span><span class="p">(</span><span class="s2">":"</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="p">[];</span>
+<span class="w">        </span><span class="kd">const</span><span class="w"> </span><span class="nx">right</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">r</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">split</span><span class="p">(</span><span class="s2">":"</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="p">[];</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="p">[...</span><span class="nx">left</span><span class="p">,</span><span class="w"> </span><span class="p">...</span><span class="nb">Array</span><span class="p">(</span><span class="mf">8</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">left</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">right</span><span class="p">.</span><span class="nx">length</span><span class="p">).</span><span class="nx">fill</span><span class="p">(</span><span class="s2">"0"</span><span class="p">),</span><span class="w"> </span><span class="p">...</span><span class="nx">right</span><span class="p">];</span>
+<span class="w">      </span><span class="p">})()</span>
+<span class="w">    </span><span class="o">:</span><span class="w"> </span><span class="nx">ip</span><span class="p">.</span><span class="nx">split</span><span class="p">(</span><span class="s2">":"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">Buffer</span><span class="p">.</span><span class="kr">from</span><span class="p">(</span><span class="nx">full</span><span class="p">.</span><span class="nx">flatMap</span><span class="p">((</span><span class="nx">g</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">[</span><span class="nb">parseInt</span><span class="p">(</span><span class="nx">g</span><span class="p">,</span><span class="w"> </span><span class="mf">16</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mf">8</span><span class="p">,</span><span class="w"> </span><span class="nb">parseInt</span><span class="p">(</span><span class="nx">g</span><span class="p">,</span><span class="w"> </span><span class="mf">16</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="mh">0xff</span><span class="p">]));</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">buildV2</span><span class="p">({</span><span class="w"> </span><span class="nx">srcIp</span><span class="p">,</span><span class="w"> </span><span class="nx">srcPort</span><span class="p">,</span><span class="w"> </span><span class="nx">dstIp</span><span class="p">,</span><span class="w"> </span><span class="nx">dstPort</span><span class="p">,</span><span class="w"> </span><span class="nx">tlvs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">v6</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">net</span><span class="p">.</span><span class="nx">isIPv6</span><span class="p">(</span><span class="nx">srcIp</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">addr</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Buffer</span><span class="p">.</span><span class="nx">concat</span><span class="p">([</span><span class="nx">ipBytes</span><span class="p">(</span><span class="nx">srcIp</span><span class="p">),</span><span class="w"> </span><span class="nx">ipBytes</span><span class="p">(</span><span class="nx">dstIp</span><span class="p">),</span><span class="w"> </span><span class="nx">Buffer</span><span class="p">.</span><span class="nx">alloc</span><span class="p">(</span><span class="mf">4</span><span class="p">)]);</span>
+<span class="w">  </span><span class="nx">addr</span><span class="p">.</span><span class="nx">writeUInt16BE</span><span class="p">(</span><span class="nx">srcPort</span><span class="p">,</span><span class="w"> </span><span class="nx">addr</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">4</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">addr</span><span class="p">.</span><span class="nx">writeUInt16BE</span><span class="p">(</span><span class="nx">dstPort</span><span class="p">,</span><span class="w"> </span><span class="nx">addr</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">2</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">tlvBuf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Buffer</span><span class="p">.</span><span class="nx">concat</span><span class="p">(</span><span class="nx">tlvs</span><span class="p">.</span><span class="nx">map</span><span class="p">(({</span><span class="w"> </span><span class="nx">type</span><span class="p">,</span><span class="w"> </span><span class="nx">value</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Buffer</span><span class="p">.</span><span class="nx">alloc</span><span class="p">(</span><span class="mf">3</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">t</span><span class="p">.</span><span class="nx">writeUInt8</span><span class="p">(</span><span class="nx">type</span><span class="p">,</span><span class="w"> </span><span class="mf">0</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">t</span><span class="p">.</span><span class="nx">writeUInt16BE</span><span class="p">(</span><span class="nx">value</span><span class="p">.</span><span class="nx">length</span><span class="p">,</span><span class="w"> </span><span class="mf">1</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">Buffer</span><span class="p">.</span><span class="nx">concat</span><span class="p">([</span><span class="nx">t</span><span class="p">,</span><span class="w"> </span><span class="nx">value</span><span class="p">]);</span>
+<span class="w">  </span><span class="p">}));</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">head</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Buffer</span><span class="p">.</span><span class="nx">alloc</span><span class="p">(</span><span class="mf">4</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">head</span><span class="p">.</span><span class="nx">writeUInt8</span><span class="p">(</span><span class="mh">0x21</span><span class="p">,</span><span class="w"> </span><span class="mf">0</span><span class="p">);</span><span class="w">                    </span><span class="c1">// version 2, command PROXY</span>
+<span class="w">  </span><span class="nx">head</span><span class="p">.</span><span class="nx">writeUInt8</span><span class="p">(</span><span class="nx">v6</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mh">0x21</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mh">0x11</span><span class="p">,</span><span class="w"> </span><span class="mf">1</span><span class="p">);</span><span class="w">        </span><span class="c1">// TCP over IPv6 or TCP over IPv4</span>
+<span class="w">  </span><span class="nx">head</span><span class="p">.</span><span class="nx">writeUInt16BE</span><span class="p">(</span><span class="nx">addr</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">tlvBuf</span><span class="p">.</span><span class="nx">length</span><span class="p">,</span><span class="w"> </span><span class="mf">2</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">Buffer</span><span class="p">.</span><span class="nx">concat</span><span class="p">([</span><span class="nx">SIGNATURE</span><span class="p">,</span><span class="w"> </span><span class="nx">head</span><span class="p">,</span><span class="w"> </span><span class="nx">addr</span><span class="p">,</span><span class="w"> </span><span class="nx">tlvBuf</span><span class="p">]);</span>
+<span class="p">}</span>
+
+<span class="c1">// Returns { header, rest } or null if more bytes are needed; throws on a bad header.</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">parseV2</span><span class="p">(</span><span class="nx">buf</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">buf</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">16</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">buf</span><span class="p">.</span><span class="nx">subarray</span><span class="p">(</span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="mf">12</span><span class="p">).</span><span class="nx">equals</span><span class="p">(</span><span class="nx">SIGNATURE</span><span class="p">))</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"not a PROXY v2 header"</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">verCmd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">buf</span><span class="p">[</span><span class="mf">12</span><span class="p">];</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">verCmd</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mf">4</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="mf">2</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"unsupported version"</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">family</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">buf</span><span class="p">[</span><span class="mf">13</span><span class="p">];</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">len</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">buf</span><span class="p">.</span><span class="nx">readUInt16BE</span><span class="p">(</span><span class="mf">14</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">buf</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">16</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">len</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">body</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">buf</span><span class="p">.</span><span class="nx">subarray</span><span class="p">(</span><span class="mf">16</span><span class="p">,</span><span class="w"> </span><span class="mf">16</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">len</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">header</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">command</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">verCmd</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="mh">0x0f</span><span class="p">)</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="mf">1</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"PROXY"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">"LOCAL"</span><span class="p">,</span><span class="w"> </span><span class="nx">tlvs</span><span class="o">:</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="p">};</span>
+<span class="w">  </span><span class="kd">let</span><span class="w"> </span><span class="nx">offset</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">family</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="mh">0x11</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">                       </span><span class="c1">// TCP over IPv4: 4 + 4 + 2 + 2 = 12 bytes</span>
+<span class="w">    </span><span class="nx">header</span><span class="p">.</span><span class="nx">srcIp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[...</span><span class="nx">body</span><span class="p">.</span><span class="nx">subarray</span><span class="p">(</span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="mf">4</span><span class="p">)].</span><span class="nx">join</span><span class="p">(</span><span class="s2">"."</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">header</span><span class="p">.</span><span class="nx">dstIp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[...</span><span class="nx">body</span><span class="p">.</span><span class="nx">subarray</span><span class="p">(</span><span class="mf">4</span><span class="p">,</span><span class="w"> </span><span class="mf">8</span><span class="p">)].</span><span class="nx">join</span><span class="p">(</span><span class="s2">"."</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">header</span><span class="p">.</span><span class="nx">srcPort</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">body</span><span class="p">.</span><span class="nx">readUInt16BE</span><span class="p">(</span><span class="mf">8</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">header</span><span class="p">.</span><span class="nx">dstPort</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">body</span><span class="p">.</span><span class="nx">readUInt16BE</span><span class="p">(</span><span class="mf">10</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">offset</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">12</span><span class="p">;</span>
+<span class="w">  </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">family</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="mh">0x21</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">                </span><span class="c1">// TCP over IPv6: 16 + 16 + 2 + 2 = 36 bytes</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">hex</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">b</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nb">Array</span><span class="p">.</span><span class="kr">from</span><span class="p">({</span><span class="w"> </span><span class="nx">length</span><span class="o">:</span><span class="w"> </span><span class="mf">8</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">(</span><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">i</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">b</span><span class="p">.</span><span class="nx">readUInt16BE</span><span class="p">(</span><span class="nx">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">2</span><span class="p">).</span><span class="nx">toString</span><span class="p">(</span><span class="mf">16</span><span class="p">)).</span><span class="nx">join</span><span class="p">(</span><span class="s2">":"</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">header</span><span class="p">.</span><span class="nx">srcIp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">hex</span><span class="p">(</span><span class="nx">body</span><span class="p">.</span><span class="nx">subarray</span><span class="p">(</span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="mf">16</span><span class="p">));</span>
+<span class="w">    </span><span class="nx">header</span><span class="p">.</span><span class="nx">dstIp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">hex</span><span class="p">(</span><span class="nx">body</span><span class="p">.</span><span class="nx">subarray</span><span class="p">(</span><span class="mf">16</span><span class="p">,</span><span class="w"> </span><span class="mf">32</span><span class="p">));</span>
+<span class="w">    </span><span class="nx">header</span><span class="p">.</span><span class="nx">srcPort</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">body</span><span class="p">.</span><span class="nx">readUInt16BE</span><span class="p">(</span><span class="mf">32</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">header</span><span class="p">.</span><span class="nx">dstPort</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">body</span><span class="p">.</span><span class="nx">readUInt16BE</span><span class="p">(</span><span class="mf">34</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">offset</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">36</span><span class="p">;</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="nx">offset</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">3</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="nx">body</span><span class="p">.</span><span class="nx">length</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">          </span><span class="c1">// type-length-value extensions</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">body</span><span class="p">[</span><span class="nx">offset</span><span class="p">];</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">vlen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">body</span><span class="p">.</span><span class="nx">readUInt16BE</span><span class="p">(</span><span class="nx">offset</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">header</span><span class="p">.</span><span class="nx">tlvs</span><span class="p">.</span><span class="nx">push</span><span class="p">({</span><span class="w"> </span><span class="nx">type</span><span class="p">,</span><span class="w"> </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="nx">body</span><span class="p">.</span><span class="nx">subarray</span><span class="p">(</span><span class="nx">offset</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">3</span><span class="p">,</span><span class="w"> </span><span class="nx">offset</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">3</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">vlen</span><span class="p">)</span><span class="w"> </span><span class="p">});</span>
+<span class="w">    </span><span class="nx">offset</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mf">3</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">vlen</span><span class="p">;</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">header</span><span class="p">,</span><span class="w"> </span><span class="nx">rest</span><span class="o">:</span><span class="w"> </span><span class="nx">buf</span><span class="p">.</span><span class="nx">subarray</span><span class="p">(</span><span class="mf">16</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">len</span><span class="p">)</span><span class="w"> </span><span class="p">};</span>
+<span class="p">}</span>
+
+<span class="c1">// A TCP server that requires the header, then echoes who the real client was</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">createProxyAwareServer</span><span class="p">(</span><span class="nx">onConnection</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">net</span><span class="p">.</span><span class="nx">createServer</span><span class="p">((</span><span class="nx">socket</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="nx">pending</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Buffer</span><span class="p">.</span><span class="nx">alloc</span><span class="p">(</span><span class="mf">0</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">socket</span><span class="p">.</span><span class="nx">setTimeout</span><span class="p">(</span><span class="mf">5</span><span class="nx">_000</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">socket</span><span class="p">.</span><span class="nx">destroy</span><span class="p">());</span><span class="w">  </span><span class="c1">// a client that never sends a header</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">onData</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">chunk</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">pending</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Buffer</span><span class="p">.</span><span class="nx">concat</span><span class="p">([</span><span class="nx">pending</span><span class="p">,</span><span class="w"> </span><span class="nx">chunk</span><span class="p">]);</span>
+<span class="w">      </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">const</span><span class="w"> </span><span class="nx">parsed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">parseV2</span><span class="p">(</span><span class="nx">pending</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">parsed</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span><span class="w">                    </span><span class="c1">// wait for the rest of the header</span>
+<span class="w">        </span><span class="nx">socket</span><span class="p">.</span><span class="nx">off</span><span class="p">(</span><span class="s2">"data"</span><span class="p">,</span><span class="w"> </span><span class="nx">onData</span><span class="p">);</span>
+<span class="w">        </span><span class="nx">socket</span><span class="p">.</span><span class="nx">setTimeout</span><span class="p">(</span><span class="mf">0</span><span class="p">);</span>
+<span class="w">        </span><span class="nx">onConnection</span><span class="p">(</span><span class="nx">socket</span><span class="p">,</span><span class="w"> </span><span class="nx">parsed</span><span class="p">.</span><span class="nx">header</span><span class="p">,</span><span class="w"> </span><span class="nx">parsed</span><span class="p">.</span><span class="nx">rest</span><span class="p">);</span>
+<span class="w">      </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nx">socket</span><span class="p">.</span><span class="nx">destroy</span><span class="p">();</span><span class="w">                       </span><span class="c1">// reject connections without a valid header</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">};</span>
+<span class="w">    </span><span class="nx">socket</span><span class="p">.</span><span class="nx">on</span><span class="p">(</span><span class="s2">"data"</span><span class="p">,</span><span class="w"> </span><span class="nx">onData</span><span class="p">);</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">}</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="c1">// scripts/test-proxy-v2.mjs: a localhost round trip through a PROXY v2 aware server</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">net</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"node:net"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">buildV2</span><span class="p">,</span><span class="w"> </span><span class="nx">parseV2</span><span class="p">,</span><span class="w"> </span><span class="nx">createProxyAwareServer</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"../src/net/proxy-v2.mjs"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">header</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">buildV2</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">srcIp</span><span class="o">:</span><span class="w"> </span><span class="s2">"203.0.113.9"</span><span class="p">,</span><span class="w"> </span><span class="nx">srcPort</span><span class="o">:</span><span class="w"> </span><span class="mf">56324</span><span class="p">,</span><span class="w"> </span><span class="nx">dstIp</span><span class="o">:</span><span class="w"> </span><span class="s2">"192.0.2.10"</span><span class="p">,</span><span class="w"> </span><span class="nx">dstPort</span><span class="o">:</span><span class="w"> </span><span class="mf">443</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">tlvs</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="mh">0xea</span><span class="p">,</span><span class="w"> </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="nx">Buffer</span><span class="p">.</span><span class="nx">concat</span><span class="p">([</span><span class="nx">Buffer</span><span class="p">.</span><span class="kr">from</span><span class="p">([</span><span class="mh">0x01</span><span class="p">]),</span><span class="w"> </span><span class="nx">Buffer</span><span class="p">.</span><span class="kr">from</span><span class="p">(</span><span class="s2">"vpce-0123456789abcdef0"</span><span class="p">)])</span><span class="w"> </span><span class="p">}],</span>
+<span class="p">});</span>
+<span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="s2">"header bytes:"</span><span class="p">,</span><span class="w"> </span><span class="nx">header</span><span class="p">.</span><span class="nx">length</span><span class="p">,</span><span class="w"> </span><span class="nx">parseV2</span><span class="p">(</span><span class="nx">header</span><span class="p">).</span><span class="nx">header</span><span class="p">.</span><span class="nx">srcIp</span><span class="p">);</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">server</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createProxyAwareServer</span><span class="p">((</span><span class="nx">socket</span><span class="p">,</span><span class="w"> </span><span class="nx">h</span><span class="p">,</span><span class="w"> </span><span class="nx">rest</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">vpce</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">h</span><span class="p">.</span><span class="nx">tlvs</span><span class="p">.</span><span class="nx">find</span><span class="p">((</span><span class="nx">t</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">t</span><span class="p">.</span><span class="nx">type</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="mh">0xea</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">socket</span><span class="p">.</span><span class="nx">end</span><span class="p">(</span><span class="sb">`client </span><span class="si">${</span><span class="nx">h</span><span class="p">.</span><span class="nx">srcIp</span><span class="si">}</span><span class="sb">:</span><span class="si">${</span><span class="nx">h</span><span class="p">.</span><span class="nx">srcPort</span><span class="si">}</span><span class="sb"> via </span><span class="si">${</span><span class="nx">vpce</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">vpce</span><span class="p">.</span><span class="nx">value</span><span class="p">.</span><span class="nx">subarray</span><span class="p">(</span><span class="mf">1</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">"no endpoint"</span><span class="si">}</span><span class="sb">; first bytes: </span><span class="si">${</span><span class="nx">rest</span><span class="si">}</span><span class="sb">\n`</span><span class="p">);</span>
+<span class="p">});</span>
+<span class="nx">server</span><span class="p">.</span><span class="nx">listen</span><span class="p">(</span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="s2">"127.0.0.1"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">net</span><span class="p">.</span><span class="nx">connect</span><span class="p">(</span><span class="nx">server</span><span class="p">.</span><span class="nx">address</span><span class="p">().</span><span class="nx">port</span><span class="p">,</span><span class="w"> </span><span class="s2">"127.0.0.1"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">c</span><span class="p">.</span><span class="nx">write</span><span class="p">(</span><span class="nx">header</span><span class="p">.</span><span class="nx">subarray</span><span class="p">(</span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="mf">10</span><span class="p">));</span><span class="w">                       </span><span class="c1">// the header may arrive in pieces</span>
+<span class="w">    </span><span class="nx">setTimeout</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">c</span><span class="p">.</span><span class="nx">write</span><span class="p">(</span><span class="nx">Buffer</span><span class="p">.</span><span class="nx">concat</span><span class="p">([</span><span class="nx">header</span><span class="p">.</span><span class="nx">subarray</span><span class="p">(</span><span class="mf">10</span><span class="p">),</span><span class="w"> </span><span class="nx">Buffer</span><span class="p">.</span><span class="kr">from</span><span class="p">(</span><span class="s2">"GET / HTTP/1.1\r\n"</span><span class="p">)])),</span><span class="w"> </span><span class="mf">20</span><span class="p">);</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="w">  </span><span class="nx">c</span><span class="p">.</span><span class="nx">on</span><span class="p">(</span><span class="s2">"data"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">d</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">process</span><span class="p">.</span><span class="nx">stdout</span><span class="p">.</span><span class="nx">write</span><span class="p">(</span><span class="nx">d</span><span class="p">));</span>
+<span class="w">  </span><span class="nx">c</span><span class="p">.</span><span class="nx">on</span><span class="p">(</span><span class="s2">"close"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">server</span><span class="p">.</span><span class="nx">close</span><span class="p">());</span>
+<span class="p">});</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>node<span class="w"> </span>scripts/test-proxy-v2.mjs
+<span class="c1"># header bytes: 54 203.0.113.9</span>
+<span class="c1"># client 203.0.113.9:56324 via vpce-0123456789abcdef0; first bytes: GET / HTTP/1.1</span>
+</code></pre></div>
+<p>The parser waits until the whole header has arrived, rejects connections
+that do not start with the signature (a plain <code>GET</code> is closed at once),
+and passes the remaining bytes to the application. In production, accept
+the header only from your balancer's addresses, and expect a <code>LOCAL</code>
+command with no addresses on health check connections.</p>
+<h3 id="finding-an-mtu-problem">Finding an MTU problem<a class="headerlink" href="#finding-an-mtu-problem" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># Linux: does a full 1,500-byte packet reach the backend without fragmentation?</span>
+ping<span class="w"> </span>-M<span class="w"> </span><span class="k">do</span><span class="w"> </span>-s<span class="w"> </span><span class="m">1472</span><span class="w"> </span>-c<span class="w"> </span><span class="m">3</span><span class="w"> </span><span class="m">10</span>.0.1.11<span class="w">     </span><span class="c1"># 1472 + 8 ICMP + 20 IP = 1500 bytes</span>
+ping<span class="w"> </span>-M<span class="w"> </span><span class="k">do</span><span class="w"> </span>-s<span class="w"> </span><span class="m">1452</span><span class="w"> </span>-c<span class="w"> </span><span class="m">3</span><span class="w"> </span><span class="m">10</span>.0.1.11<span class="w">     </span><span class="c1"># 1480 bytes: what fits inside IP-in-IP on a 1,500 link</span>
+tracepath<span class="w"> </span>-n<span class="w"> </span><span class="m">10</span>.0.1.11<span class="w">                </span><span class="c1"># the path MTU hop by hop</span>
+<span class="c1"># Clamp TCP MSS on a router or tunnel endpoint so segments fit the path</span>
+sudo<span class="w"> </span>iptables<span class="w"> </span>-t<span class="w"> </span>mangle<span class="w"> </span>-A<span class="w"> </span>FORWARD<span class="w"> </span>-p<span class="w"> </span>tcp<span class="w"> </span>--tcp-flags<span class="w"> </span>SYN,RST<span class="w"> </span>SYN<span class="w"> </span>-j<span class="w"> </span>TCPMSS<span class="w"> </span>--clamp-mss-to-pmtu
+</code></pre></div>
+<p>If the 1,472-byte ping fails while the 1,452-byte one succeeds, something
+on the path (often a tunnel) has an MTU of 1,480, and any TCP segment that
+assumes 1,500 will be dropped.</p>
+<h2 id="best-practices">Best practices<a class="headerlink" href="#best-practices" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Choose the forwarding mode from the traffic: DSR or tunnels for large
+  responses on your own network, full proxies for HTTP features.</li>
+<li>Make L4 backend selection a consistent hash of the packet header, so
+  any balancer node and any restart give the same answer.</li>
+<li>Budget MTU for every encapsulation: jumbo frames inside, MSS clamping at
+  the edges, and ICMP "Packet Too Big" delivered to the right host.</li>
+<li>Watch source-port usage when the balancer rewrites source addresses;
+  add addresses or preserve the client IP before you hit the limit.</li>
+<li>Pool and reuse upstream connections, and calculate the total connection
+  count (proxies x workers x hosts) against backend limits.</li>
+<li>Terminate TLS where you need HTTP; re-encrypt with verification when the
+  network must not carry plaintext; share ticket keys across nodes.</li>
+<li>Enable the PROXY protocol on both sides at once, accept it only from the
+  balancer, and remember health checks send it too.</li>
+<li>Prefer nftables or eBPF data planes to IPVS for new Kubernetes clusters.</li>
+</ul>
+<h2 id="in-production">In production<a class="headerlink" href="#in-production" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Large downloads hang while small requests work.</strong>
+  <em>Detect:</em> transfers stall after a few kilobytes; <code>ping -M do -s 1472</code>
+  fails. <em>Cause:</em> a tunnel or overlay lowered the path MTU and ICMP
+  "Packet Too Big" is blocked or hashed to the wrong host. <em>Fix:</em> MSS
+  clamping, jumbo frames, and ICMP delivered to the owning host.</li>
+<li><strong>New connections fail at peak with port allocation errors.</strong>
+  <em>Detect:</em> balancer metrics show port allocation errors while backends
+  are idle. <em>Cause:</em> source NAT through one balancer address to one
+  backend address and port. <em>Fix:</em> client IP preservation, more backend
+  ports or addresses, or connection reuse.</li>
+<li><strong>Real servers answer ARP for the VIP after a reboot.</strong>
+  <em>Detect:</em> traffic bypasses the director; <code>arp -n</code> on the router shows a
+  real server's MAC for the VIP. <em>Cause:</em> <code>arp_ignore</code> and <code>arp_announce</code>
+  were set by hand and not persisted. <em>Fix:</em> put them in
+  <code>/etc/sysctl.d/</code> and check them in the server's health check.</li>
+<li><strong>Connections reset whenever the L4 tier scales.</strong>
+  <em>Detect:</em> resets spike when balancer nodes are added or removed.
+  <em>Cause:</em> ECMP rehashed flows to nodes with no state and a different
+  backend choice. <em>Fix:</em> consistent hashing on all nodes, connection
+  tracking, and gradual draining of nodes.</li>
+<li><strong>Backends hit their connection limit after adding proxies.</strong>
+  <em>Detect:</em> <code>too many connections</code> errors appear after a proxy
+  scale-out, not after a traffic increase. <em>Cause:</em> per-worker pools
+  multiply with every proxy. <em>Fix:</em> cap pool sizes, use HTTP/2 upstream
+  where supported, or raise the backend limit.</li>
+<li><strong>TLS handshake CPU doubles after adding balancer nodes.</strong>
+  <em>Detect:</em> the resumption rate drops as nodes are added. <em>Cause:</em> each
+  node has its own session ticket key. <em>Fix:</em> one shared, rotated ticket
+  key file.</li>
+<li><strong>Every request returns 400 right after enabling the PROXY protocol.</strong>
+  <em>Detect:</em> backend logs show a request line starting with <code>PROXY</code> or
+  binary garbage. <em>Cause:</em> only the balancer side was switched on. <em>Fix:</em>
+  enable <code>accept-proxy</code> or <code>listen ... proxy_protocol</code> in the same change.</li>
+</ul>
+<h2 id="important-terminology">Important terminology<a class="headerlink" href="#important-terminology" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>VIP (virtual IP):</strong> The address clients use, served by balancer nodes
+  rather than one host.</li>
+<li><strong>DNAT / SNAT:</strong> Rewriting the destination or the source address of a
+  packet.</li>
+<li><strong>Direct server return (DSR):</strong> Backends reply to clients without the
+  balancer in the return path.</li>
+<li><strong>Encapsulation (IPIP, GRE, GUE, GENEVE, VXLAN):</strong> Wrapping a packet in
+  an extra header to carry it across a network.</li>
+<li><strong>MTU / MSS:</strong> The largest packet a link carries, and the largest TCP
+  payload a host will send.</li>
+<li><strong>Connection tracking:</strong> A table mapping each flow to its chosen
+  backend.</li>
+<li><strong>ECMP:</strong> Router feature spreading flows over several next hops by
+  hashing headers.</li>
+<li><strong>XDP:</strong> An eBPF hook in the network driver that processes packets
+  before the kernel networking stack.</li>
+<li><strong>IPVS:</strong> The Linux kernel's layer 4 load balancer.</li>
+<li><strong>Full proxy:</strong> A balancer that terminates the client connection and
+  opens its own to the backend.</li>
+<li><strong>Connection pool:</strong> Idle upstream connections kept for reuse.</li>
+<li><strong>TLS passthrough / re-encryption:</strong> Forwarding TLS untouched, or
+  decrypting and encrypting again toward the backend.</li>
+<li><strong>PROXY protocol:</strong> A header at the start of a TCP stream carrying the
+  original addresses.</li>
+<li><strong>QUIC connection ID:</strong> An identifier that lets a QUIC connection
+  survive address changes and lets balancers route it.</li>
+</ul>
+<h2 id="common-mistakes-and-misconceptions">Common mistakes and misconceptions<a class="headerlink" href="#common-mistakes-and-misconceptions" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Thinking "layer 4" means "faster in every case"; a user-space TCP proxy
+  is still a full proxy with two connections.</li>
+<li>Expecting DSR to work across subnets with MAC rewriting.</li>
+<li>Forgetting that every tunnel lowers the usable MTU.</li>
+<li>Assuming connection tracking alone keeps flows stable when the
+  balancer tier changes.</li>
+<li>Ignoring the source-port limit of a source-NAT balancer.</li>
+<li>Turning on re-encryption without verifying backend certificates.</li>
+<li>Counting upstream connections per proxy instead of per worker.</li>
+<li>Enabling the PROXY protocol on only one side, or accepting it from
+  anyone.</li>
+<li>Assuming QUIC can be balanced by 5-tuple like TCP.</li>
+</ul>
+<h2 id="revision-questions">Revision questions<a class="headerlink" href="#revision-questions" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Trace the source and destination addresses of a request and its reply
+   through NAT, DSR, a tunnel, and a full proxy.</li>
+<li>A service receives 1.5 Gbit/s of requests and sends 25 Gbit/s of
+   responses. How much traffic does a full-proxy balancer carry, and how
+   much does a DSR balancer carry? (26.5 Gbit/s; 1.5 Gbit/s.)</li>
+<li>Why do Maglev and Katran hash every packet even though they keep a
+   connection table?</li>
+<li>A 25 Gbit/s link carries minimum-size 64-byte frames. How many packets
+   per second is that, and how many nanoseconds does one core have per
+   packet? (25e9 / 672 bits = 37.2 million per second; about 27 ns.)</li>
+<li>With GUE adding 36 bytes on a 1,500-byte network, what TCP MSS must
+   backends advertise to avoid fragmentation? (1,500 - 36 - 20 - 20 =
+   1,424 bytes.)</li>
+<li>Eight proxies each run four Envoy worker threads and send to 50
+   backend hosts. How many connection pools exist, and how many
+   connections does each backend hold at minimum? (1,600 pools; 32 per
+   backend.)</li>
+<li>Compare TLS termination, passthrough, and re-encryption on key
+   location, features, and cost.</li>
+<li>Why can a QUIC connection not be balanced reliably by 5-tuple, and how
+   do connection IDs solve it?</li>
+</ol>
+<h2 id="further-learning">Further learning<a class="headerlink" href="#further-learning" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://github.com/facebookincubator/katran">Katran on GitHub</a></li>
+<li><a href="https://blog.cloudflare.com/unimog-cloudflares-edge-load-balancer/">Cloudflare: Unimog, Cloudflare's edge load balancer</a></li>
+<li><a href="https://man.archlinux.org/man/ipvsadm.8.en">ipvsadm manual page</a></li>
+<li><a href="https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/">Cilium: Kubernetes without kube-proxy</a></li>
+<li><a href="https://www.haproxy.org/download/3.4/doc/proxy-protocol.txt">HAProxy: the PROXY protocol specification</a></li>
+<li><a href="https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/connection_pooling">Envoy: Connection pooling</a></li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc2992.html">RFC 2992: Analysis of an Equal-Cost Multi-Path Algorithm</a></li>
+<li><a href="https://datatracker.ietf.org/doc/draft-ietf-quic-load-balancers/">IETF draft: QUIC-LB, generating routable QUIC connection IDs</a></li>
+<li><a href="../../../01-networking-and-protocols/tcp-and-udp/">TCP and UDP</a> and
+  <a href="../../../01-networking-and-protocols/quic-and-http3/">QUIC and HTTP/3</a>
+  in the Networking section</li>
+<li>Next: <a href="../load-balancer-options-compared/">load balancer options compared</a>. Back to the <a href="../">load balancing overview</a>.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <nav class="md-content-nav" aria-label="Page navigation">
+    
+      <a href="../load-balancing-algorithms/" class="md-content-nav__link md-content-nav__link--previous" aria-label="Previous: Load Balancing Algorithms">
+        <span class="md-content-nav__direction">&larr; Previous</span>
+        <span class="md-content-nav__title">Load Balancing Algorithms</span>
+      </a>
+    
+    
+      <a href="../load-balancer-options-compared/" class="md-content-nav__link md-content-nav__link--next" aria-label="Next: Load Balancer Options Compared">
+        <span class="md-content-nav__direction">Next &rarr;</span>
+        <span class="md-content-nav__title">Load Balancer Options Compared</span>
+      </a>
+    
+  </nav>
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.instant", "navigation.tabs", "navigation.sections", "navigation.prune", "navigation.top", "search.suggest", "search.highlight", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../../javascripts/external-links.js"></script>
+      
+    
+  </body>
+</html>

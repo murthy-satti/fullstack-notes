@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="440" viewBox="0 0 860 440" role="img" aria-labelledby="cpm-title cpm-desc">
+  <title id="cpm-title">Backend connections without reuse, with per-worker pools, and with HTTP/2 multiplexing</title>
+  <desc id="cpm-desc">On the left, without reuse, three client requests reach a proxy and each one opens a new TCP and TLS connection to backend api-1, so every request pays a handshake and the backend sees a storm of short connections. On the right, a proxy has two worker threads, each with its own pool. Worker 1 talks HTTP/1.1 to api-1 over two pooled connections, one request at a time on each. Worker 2 talks HTTP/2 to api-2 over one connection carrying many concurrent streams. A box below gives the arithmetic: Envoy keeps pools per worker thread per upstream host, so 6 proxies times 4 workers times 100 hosts is 2,400 pools and each host holds at least 24 connections; nginx's keepalive 32 caches up to 32 idle connections per worker process for the whole upstream group. The caption says pools turn handshakes into reuse, but the connection count multiplies by proxies and workers, and backends must absorb it.</desc>
+  <defs>
+    <marker id="cpm-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0 8 4 0 8z" fill="#40566b"/>
+    </marker>
+  </defs>
+  <rect width="860" height="440" rx="14" fill="#f5f7fb"/>
+  <g font-family="Arial, sans-serif" text-anchor="middle">
+    <text x="24" y="36" font-size="14" font-weight="700" fill="#40566b" text-anchor="start">Without reuse</text>
+    <text x="440" y="36" font-size="14" font-weight="700" fill="#40566b" text-anchor="start">Per-worker connection pools</text>
+    <path d="M420 24V270" stroke="#c9d1db" stroke-width="1.5"/>
+
+    <g stroke-width="2">
+      <rect x="24" y="60" width="86" height="32" rx="6" fill="#fff0d9" stroke="#bd7a20"/>
+      <rect x="24" y="110" width="86" height="32" rx="6" fill="#fff0d9" stroke="#bd7a20"/>
+      <rect x="24" y="160" width="86" height="32" rx="6" fill="#fff0d9" stroke="#bd7a20"/>
+      <rect x="160" y="60" width="90" height="132" rx="8" fill="#e5efff" stroke="#4774aa"/>
+      <rect x="310" y="60" width="90" height="132" rx="8" fill="#e7f3e9" stroke="#53845b"/>
+    </g>
+    <g font-size="12" fill="#66400f">
+      <text x="67" y="80">request 1</text>
+      <text x="67" y="130">request 2</text>
+      <text x="67" y="180">request 3</text>
+    </g>
+    <text x="205" y="131" font-size="14" font-weight="700" fill="#263e5a">proxy</text>
+    <text x="355" y="131" font-size="14" font-weight="700" fill="#294a2e">api-1</text>
+    <g fill="none" stroke="#40566b" stroke-width="2" stroke-linecap="round">
+      <path d="M110 76H158" marker-end="url(#cpm-arrow)"/>
+      <path d="M110 126H158" marker-end="url(#cpm-arrow)"/>
+      <path d="M110 176H158" marker-end="url(#cpm-arrow)"/>
+    </g>
+    <g fill="none" stroke="#b5524b" stroke-width="2" stroke-linecap="round">
+      <path d="M250 76H308" marker-end="url(#cpm-arrow)"/>
+      <path d="M250 126H308" marker-end="url(#cpm-arrow)"/>
+      <path d="M250 176H308" marker-end="url(#cpm-arrow)"/>
+    </g>
+    <g font-size="11.5" fill="#6e2a24">
+      <text x="212" y="216">a new TCP + TLS handshake per request;</text>
+      <text x="212" y="232">the backend sees a storm of short connections</text>
+    </g>
+
+    <rect x="440" y="56" width="150" height="150" rx="8" fill="#e5efff" stroke="#4774aa" stroke-width="2"/>
+    <text x="515" y="76" font-size="14" font-weight="700" fill="#263e5a">proxy</text>
+    <g stroke="#8062a8" stroke-width="2" fill="#f0e9fb">
+      <rect x="452" y="88" width="126" height="48" rx="6"/>
+      <rect x="452" y="146" width="126" height="48" rx="6"/>
+    </g>
+    <g fill="#463365">
+      <text x="515" y="108" font-size="12.5" font-weight="700">worker 1</text>
+      <text x="515" y="125" font-size="11">own pool</text>
+      <text x="515" y="166" font-size="12.5" font-weight="700">worker 2</text>
+      <text x="515" y="183" font-size="11">own pool</text>
+    </g>
+    <g stroke-width="2">
+      <rect x="740" y="84" width="96" height="56" rx="8" fill="#e7f3e9" stroke="#53845b"/>
+      <rect x="740" y="146" width="96" height="56" rx="8" fill="#e7f3e9" stroke="#53845b"/>
+    </g>
+    <text x="788" y="117" font-size="14" font-weight="700" fill="#294a2e">api-1</text>
+    <text x="788" y="179" font-size="14" font-weight="700" fill="#294a2e">api-2</text>
+    <g fill="none" stroke="#40566b" stroke-width="2" stroke-linecap="round">
+      <path d="M578 100H738" marker-end="url(#cpm-arrow)"/>
+      <path d="M578 124H738" marker-end="url(#cpm-arrow)"/>
+    </g>
+    <path d="M578 170H738" fill="none" stroke="#40566b" stroke-width="6" stroke-linecap="round" marker-end="url(#cpm-arrow)"/>
+    <g font-size="11" fill="#36424e">
+      <text x="658" y="95">HTTP/1.1, pooled</text>
+      <text x="658" y="139">1 request at a time each</text>
+      <text x="658" y="162">HTTP/2: 1 connection</text>
+      <text x="658" y="190">many concurrent streams</text>
+    </g>
+    <text x="638" y="232" font-size="11.5" fill="#294a2e">handshakes are paid once and reused for thousands of requests</text>
+
+    <rect x="24" y="282" width="812" height="104" rx="8" fill="#f0e9fb" stroke="#8062a8" stroke-width="2"/>
+    <g font-size="12" fill="#463365" text-anchor="start">
+      <text x="40" y="306" font-weight="700">The multiplication</text>
+      <text x="40" y="328">Envoy keeps pools per worker thread, per upstream host: 6 proxies x 4 workers x 100 hosts = 2,400 pools,</text>
+      <text x="40" y="346">so even with HTTP/2 every host holds at least 6 x 4 = 24 connections from the proxies.</text>
+      <text x="40" y="370">nginx "keepalive 32" caches up to 32 idle connections per worker process for the whole upstream group.</text>
+    </g>
+    <text x="430" y="420" font-size="13" fill="#40566b">Pools turn handshakes into reuse, but connections multiply by proxies x workers, and backends must absorb them.</text>
+  </g>
+</svg>

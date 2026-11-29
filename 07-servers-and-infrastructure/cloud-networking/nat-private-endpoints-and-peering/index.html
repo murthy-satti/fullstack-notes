@@ -1,0 +1,3613 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A practical learning guide to full-stack engineering.">
+      
+      
+        <meta name="author" content="Murthy Satti">
+      
+      
+      
+        <link rel="prev" href="../firewalls-security-groups-and-network-acls/">
+      
+      
+        <link rel="next" href="../secure-access-to-private-servers/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>NAT, Private Endpoints, and Peering - Full Stack Engineering Notes</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#nat-private-endpoints-and-peering" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Full Stack Engineering Notes" class="md-header__button md-logo" aria-label="Full Stack Engineering Notes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Full Stack Engineering Notes
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              NAT, Private Endpoints, and Peering
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../01-networking-and-protocols/" class="md-tabs__link">
+          
+  
+  
+  Networking and Protocols
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../02-frontend-development/" class="md-tabs__link">
+          
+  
+  
+  Frontend Development
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../03-backend-development/" class="md-tabs__link">
+          
+  
+  
+  Backend Development
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../04-databases/" class="md-tabs__link">
+          
+  
+  
+  Databases
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../05-application-architecture/" class="md-tabs__link">
+          
+  
+  
+  Application Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../06-ai-and-machine-learning/" class="md-tabs__link">
+          
+  
+  
+  AI and Machine Learning
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  
+  Servers and Infrastructure
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../08-devops-and-deployment/" class="md-tabs__link">
+          
+  
+  
+  DevOps and Deployment
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../09-operating-systems-and-linux/" class="md-tabs__link">
+          
+  
+  
+  Operating Systems and Linux
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../10-security-and-testing/" class="md-tabs__link">
+          
+  
+  
+  Security and Testing
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../11-rust-and-systems-programming/" class="md-tabs__link">
+          
+  
+  
+  Rust and Systems Programming
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+
+
+
+
+
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Full Stack Engineering Notes" class="md-nav__button md-logo" aria-label="Full Stack Engineering Notes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Full Stack Engineering Notes
+  </label>
+  
+    <div class="md-nav__home md-nav__home--root">
+      
+        <a href="../../" class="md-nav__link" aria-label="Back to Servers and Infrastructure">
+          <span class="md-ellipsis">&larr; Back to Servers</span>
+        </a>
+      
+    </div>
+  
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../01-networking-and-protocols/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Networking and Protocols
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../02-frontend-development/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frontend Development
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../03-backend-development/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend Development
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../04-databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databases
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../05-application-architecture/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Application Architecture
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../06-ai-and-machine-learning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI and Machine Learning
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        
+          
+          
+        
+        <nav class="md-nav" data-md-level="1" aria-label="Infrastructure module lessons" aria-expanded="true">
+          
+            <div class="md-nav__home md-nav__home--mobile">
+              
+                <a href="../../" class="md-nav__link" aria-label="Back to Servers and Infrastructure">
+                  <span class="md-ellipsis">&larr; Back to Servers</span>
+                </a>
+              
+            </div>
+          
+          
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+                  
+                  
+  
+  
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+    
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                    
+  
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+        
+        
+      
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_9" checked>
+        
+          
+          
+            <label class="md-nav__link" for="__nav_8_9" id="__nav_8_9_label" tabindex="">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cloud Networking
+  
+
+    
+  </span>
+  
+  
+
+              <span class="md-nav__icon md-icon"></span>
+            </label>
+          
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_9_label" aria-expanded="true">
+          
+          
+            <label class="md-nav__title" for="__nav_8_9">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+    Cloud Networking
+  
+
+            </label>
+          
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vpcs-subnets-and-cidr-planning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    VPCs, Subnets, and CIDR Planning
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../firewalls-security-groups-and-network-acls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Firewalls, Security Groups, and Network ACLs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NAT, Private Endpoints, and Peering
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NAT, Private Endpoints, and Peering
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-it-matters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why it matters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#real-world-usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Real-world usage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#nat-many-private-sources-behind-one-public-address" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NAT: many private sources behind one public address
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#private-endpoints-cloud-services-without-the-internet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Private endpoints: cloud services without the internet
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#connecting-vpcs-peering-shared-vpcs-and-hubs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Connecting VPCs: peering, shared VPCs, and hubs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#hybrid-connectivity-vpn-and-dedicated-links" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hybrid connectivity: VPN and dedicated links
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#egress-and-nat-as-cost-drivers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Egress and NAT as cost drivers
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-to-use-and-when-not-to-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When to use and when not to use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#practical-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Practical examples
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Practical examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-regional-nat-gateway-on-aws-terraform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A regional NAT gateway on AWS (Terraform)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#endpoints-that-take-traffic-off-nat-terraform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Endpoints that take traffic off NAT (Terraform)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#peering-a-transit-gateway-and-an-office-vpn-terraform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Peering, a transit gateway, and an office VPN (Terraform)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#azure-a-zone-redundant-nat-gateway-and-a-private-endpoint-terraform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Azure: a zone-redundant NAT gateway and a private endpoint (Terraform)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#google-cloud-cloud-nat-and-a-private-service-connect-endpoint-gcloud" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Google Cloud: Cloud NAT and a Private Service Connect endpoint (gcloud)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#how-many-nat-addresses-do-you-need" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How many NAT addresses do you need?
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#best-practices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Best practices
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-production" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In production
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#important-terminology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Important terminology
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-mistakes-and-misconceptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common mistakes and misconceptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#revision-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revision questions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#further-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Further learning
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../secure-access-to-private-servers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secure Access to Private Servers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cheat-sheet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cheat Sheet
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../interview-questions-and-answers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Interview Questions and Answers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+
+                  
+                
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../08-devops-and-deployment/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DevOps and Deployment
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../09-operating-systems-and-linux/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operating Systems and Linux
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../10-security-and-testing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and Testing
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../11-rust-and-systems-programming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rust and Systems Programming
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-it-matters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why it matters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#real-world-usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Real-world usage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#nat-many-private-sources-behind-one-public-address" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NAT: many private sources behind one public address
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#private-endpoints-cloud-services-without-the-internet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Private endpoints: cloud services without the internet
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#connecting-vpcs-peering-shared-vpcs-and-hubs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Connecting VPCs: peering, shared VPCs, and hubs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#hybrid-connectivity-vpn-and-dedicated-links" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hybrid connectivity: VPN and dedicated links
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#egress-and-nat-as-cost-drivers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Egress and NAT as cost drivers
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-to-use-and-when-not-to-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When to use and when not to use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#practical-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Practical examples
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Practical examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-regional-nat-gateway-on-aws-terraform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A regional NAT gateway on AWS (Terraform)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#endpoints-that-take-traffic-off-nat-terraform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Endpoints that take traffic off NAT (Terraform)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#peering-a-transit-gateway-and-an-office-vpn-terraform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Peering, a transit gateway, and an office VPN (Terraform)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#azure-a-zone-redundant-nat-gateway-and-a-private-endpoint-terraform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Azure: a zone-redundant NAT gateway and a private endpoint (Terraform)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#google-cloud-cloud-nat-and-a-private-service-connect-endpoint-gcloud" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Google Cloud: Cloud NAT and a Private Service Connect endpoint (gcloud)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#how-many-nat-addresses-do-you-need" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How many NAT addresses do you need?
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#best-practices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Best practices
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-production" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In production
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#important-terminology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Important terminology
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-mistakes-and-misconceptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common mistakes and misconceptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#revision-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revision questions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#further-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Further learning
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="nat-private-endpoints-and-peering">NAT, Private Endpoints, and Peering<a class="headerlink" href="#nat-private-endpoints-and-peering" title="Permanent link">&para;</a></h1>
+<p>A private subnet is only useful if its workloads can still reach what they
+need: package mirrors and third-party APIs on the internet, the cloud's
+own services (object storage, secrets, container registries), databases in
+other VPCs, and the office network. This lesson covers the four ways out
+of a VPC: <strong>NAT</strong> for outbound-only internet access, <strong>private
+endpoints</strong> for cloud and partner services without the internet,
+<strong>peering and transit hubs</strong> for other networks in the cloud, and <strong>VPN
+and dedicated links</strong> for networks outside it. Each section explains the
+mechanism, the numbers that limit it, how AWS, Azure, and Google Cloud
+differ, and what it costs relative to the alternatives, because NAT
+processing and egress are among the largest network items on a cloud
+bill.</p>
+<p>The security view of the same pieces (egress filtering, data perimeters,
+bucket policies that require an endpoint) is in
+<a href="../../../08-devops-and-deployment/devsecops-and-cloud-security/network-security-in-the-cloud/">network security in the cloud</a>.</p>
+<h2 id="why-it-matters">Why it matters<a class="headerlink" href="#why-it-matters" title="Permanent link">&para;</a></h2>
+<p>Getting traffic out of a private subnet looks solved once a NAT gateway
+exists, and then three things happen. The bill shows NAT data processing
+larger than the compute it serves, because container image pulls, S3
+uploads, and log shipping all go through NAT when an endpoint would have
+been free or cheaper. A busy worker fleet starts failing connections to
+one partner API because a NAT address ran out of source ports for that
+destination. And the first peering request to a shared services VPC
+fails, or works for one VPC and not the next, because peering is not
+transitive and nobody planned routes on both sides.</p>
+<p>Hybrid connectivity has its own traps: VPN tunnels have per-tunnel
+bandwidth limits and a smaller MTU, dedicated links take weeks to order,
+and a single tunnel or circuit has no availability guarantee at all.</p>
+<h2 id="real-world-usage">Real-world usage<a class="headerlink" href="#real-world-usage" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>AWS regional NAT gateways.</strong> AWS's
+  <a href="https://aws.amazon.com/about-aws/whats-new/2025/11/aws-nat-gateway-regional-availability">announcement</a>
+  (November 2025) and the
+  <a href="https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html">regional NAT gateway guide</a>
+  describe a NAT gateway that "automatically expands and contracts across
+  all AZs based on your workload's presence", needs no public subnet, and
+  supports up to 32 IP addresses per Availability Zone, replacing the
+  pattern of one zonal NAT gateway and one route table per zone.</li>
+<li><strong>Azure ends implicit internet access.</strong> Microsoft's
+  <a href="https://learn.microsoft.com/en-us/azure/virtual-network/ip-services/default-outbound-access">default outbound access</a>
+  page states that for API versions released after March 31, 2026, new
+  virtual networks use private subnets, and that VMs there "need an
+  explicit outbound method", with Azure NAT Gateway the recommended one.</li>
+<li><strong>Google Cloud NAT has no gateway machines.</strong> The
+  <a href="https://docs.cloud.google.com/nat/docs/overview">Cloud NAT overview</a>
+  explains that Cloud NAT is a distributed, software-based service, not
+  proxy VMs or appliances: Google's Andromeda network stack performs the
+  translation on each host, configured through a Cloud Router, so there is
+  no gateway to size or place per zone.</li>
+<li><strong>Slack's move to transit gateways.</strong> In
+  <a href="https://slack.engineering/building-the-next-evolution-of-cloud-networks-at-slack/">Building the next evolution of cloud networks at Slack</a>
+  (2020), Slack's engineers describe how "we created a Transit Gateway in
+  each region and attached it to the region's local VPC", peering the
+  transit gateways between regions instead of managing VPC-to-VPC
+  peerings.</li>
+</ul>
+<p><strong>Popular tools and providers:</strong> AWS NAT gateways, VPC endpoints and
+PrivateLink, VPC peering, Transit Gateway, Cloud WAN, VPC Lattice,
+Site-to-Site VPN, and Direct Connect; Azure NAT Gateway, Private Link and
+private endpoints, service endpoints, VNet peering, Virtual WAN, VPN
+Gateway, and ExpressRoute; Google Cloud NAT, Private Google Access,
+Private Service Connect, VPC Network Peering, Shared VPC, Network
+Connectivity Center, HA VPN, and Cloud Interconnect; and, for small
+setups, self-managed NAT instances and WireGuard or IPsec gateways.</p>
+<h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
+<h3 id="nat-many-private-sources-behind-one-public-address">NAT: many private sources behind one public address<a class="headerlink" href="#nat-many-private-sources-behind-one-public-address" title="Permanent link">&para;</a></h3>
+<p>A NAT gateway performs <strong>source NAT</strong>: it rewrites the private source
+address and port of each outbound connection to one of its public
+addresses and a free port, remembers the mapping, and rewrites the
+replies back. A packet that arrives without a mapping is dropped, which is
+why NAT allows no inbound connections, and also why it is not a firewall:
+every outbound destination is allowed.</p>
+<p><img alt="Diagram: three private hosts, 10.20.16.11:40001, 10.20.16.12:40001, and 10.20.80.7:52000, connect to a payment API at 198.51.100.20:443 through a NAT gateway with public address 203.0.113.10. Its table maps them to 203.0.113.10:1024, :1025, and :1026, so the two hosts that used the same private port stay apart. The API sees three connections from 203.0.113.10; the reply to :1025 returns to 10.20.16.12:40001, while a scanner's packet to 203.0.113.10 matches no entry and is dropped. A box explains that the limit applies per unique destination (198.51.100.20, 443, TCP): about 55,000 simultaneous connections per public IP on AWS, 50,000 on Azure, and on Cloud NAT 64,512 ports per IP handed out per VM, 64 by default; add public IPs or reuse connections to raise the ceiling." src="../nat-port-translation.svg" /></p>
+<p>The key number is <strong>ports per destination</strong>. A public IP has about 64,000
+usable source ports, and a mapping must be unique for each combination of
+public IP, public port, destination IP, destination port, and protocol.
+Connections to <em>different</em> destinations can reuse the same public port;
+connections to the <em>same</em> destination cannot. Hence the limits:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>AWS NAT gateway (zonal)</th>
+<th>AWS NAT gateway (regional)</th>
+<th>Azure NAT Gateway</th>
+<th>Google Cloud NAT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Where it lives</td>
+<td>A public subnet in one zone</td>
+<td>The VPC; its own route table; no public subnet</td>
+<td>Associated with subnets; Standard is zonal, StandardV2 zone-redundant</td>
+<td>Configured on a Cloud Router per region; no appliance</td>
+</tr>
+<tr>
+<td>How traffic reaches it</td>
+<td>A <code>0.0.0.0/0</code> route to it, per zone</td>
+<td>A <code>0.0.0.0/0</code> route to one NAT ID from every zone</td>
+<td>Automatic for associated subnets (it takes precedence over other outbound methods, unless a user-defined route sends traffic elsewhere)</td>
+<td>Automatic for VMs without an external IP</td>
+</tr>
+<tr>
+<td>Public IPv4 addresses</td>
+<td>Up to 8 (2 by default)</td>
+<td>Up to 32 per zone</td>
+<td>Up to 16 (StandardV2 adds 16 IPv6)</td>
+<td>Manual or automatic, many per gateway</td>
+</tr>
+<tr>
+<td>Concurrent connections to one destination</td>
+<td>About 55,000 per IP</td>
+<td>About 55,000 per IP</td>
+<td>50,000 per IP</td>
+<td>Ports allocated per VM (64 by default; dynamic allocation can grow it)</td>
+</tr>
+<tr>
+<td>Throughput</td>
+<td>5 Gbps, scaling to 100 Gbps</td>
+<td>See the regional NAT guide</td>
+<td>50 Gbps (Standard), 100 Gbps (StandardV2)</td>
+<td>No gateway appliance in the path</td>
+</tr>
+<tr>
+<td>Idle timeout (TCP)</td>
+<td>350 seconds, then RST</td>
+<td>Not documented separately</td>
+<td>4 minutes by default, up to 120</td>
+<td>Configurable per gateway</td>
+</tr>
+<tr>
+<td>Private NAT (overlapping ranges)</td>
+<td>Yes (<code>connectivity_type = "private"</code>)</td>
+<td>No</td>
+<td>No</td>
+<td>Yes (Private NAT)</td>
+</tr>
+</tbody>
+</table>
+<p>Details that cause incidents:</p>
+<ul>
+<li><strong>Zone failure domains.</strong> A zonal NAT gateway serves its zone; if all
+  private subnets route through one gateway, losing that zone cuts
+  internet access for the others. Run one per zone, or use the regional
+  mode, which also takes up to an hour to expand into a newly used zone
+  (traffic crosses zones until then).</li>
+<li><strong>Idle timeouts.</strong> A database driver or an HTTP agent that keeps an idle
+  connection longer than the NAT's timeout gets a reset on its next
+  write. TCP keepalives below the timeout (under 350 seconds for AWS,
+  under 4 minutes for Azure by default) prevent it.</li>
+<li><strong>What is not supported.</strong> AWS NAT gateways do not pass IPsec (use NAT
+  traversal) or IP fragments of TCP and ICMP. Traffic cannot enter a NAT
+  gateway through a VPC peering connection or a virtual private gateway
+  (it can through a transit gateway).</li>
+<li><strong>Self-managed NAT instances</strong> (an EC2 instance or VM with IP
+  forwarding, and on AWS the source/destination check disabled) cost less
+  for small, steady traffic but put patching, scaling, and failover on
+  you.</li>
+</ul>
+<p><strong>IPv6 needs no NAT.</strong> Addresses are global, so outbound-only access is a
+firewall decision: AWS's <strong>egress-only internet gateway</strong> admits replies
+and blocks new inbound connections. For IPv6-only workloads that must
+reach IPv4-only services, <strong>NAT64</strong> with <strong>DNS64</strong> (AWS NAT gateways with
+Route 53 VPC Resolver's DNS64; Azure NAT Gateway StandardV2 with your own
+DNS64) translates them.</p>
+<h3 id="private-endpoints-cloud-services-without-the-internet">Private endpoints: cloud services without the internet<a class="headerlink" href="#private-endpoints-cloud-services-without-the-internet" title="Permanent link">&para;</a></h3>
+<p>Without an endpoint, a VM in a private subnet reaches <code>s3.amazonaws.com</code>
+or <code>mystorage.blob.core.windows.net</code> through NAT, on public addresses.
+Endpoints keep that traffic on the provider's network, away from NAT
+charges, and let you lock services to your network.</p>
+<p><strong>AWS</strong> has several kinds of VPC endpoints:</p>
+<ul>
+<li><strong>Gateway endpoints</strong> (S3 and DynamoDB only) add a route for the
+  service's prefix list to chosen route tables. No hourly or per-GB
+  charge. They work only from inside the VPC, not from peered networks or
+  on-premises.</li>
+<li><strong>Interface endpoints</strong> (AWS PrivateLink) place a network interface with
+  a private IP in each chosen subnet, for most AWS services, for SaaS
+  products, and for your own <strong>endpoint services</strong> published behind a
+  Network Load Balancer. Billed per hour per zone and per GB. Reachable
+  from peered VPCs, transit gateways, and on-premises.</li>
+<li><strong>Resource endpoints</strong> reach a single shared resource (an IP address, a
+  domain name, or an RDS database) in another VPC without a load balancer;
+  <strong>service-network endpoints</strong> reach a VPC Lattice service network; and
+  <strong>Gateway Load Balancer endpoints</strong> send traffic through inspection
+  appliances.</li>
+<li><strong>Endpoint policies</strong> (IAM resource policies on the endpoint) limit what
+  can be done through it, for example only TaskFlow's buckets.</li>
+</ul>
+<p><strong>Azure</strong> offers two generations:</p>
+<ul>
+<li><strong>Private endpoints</strong> (Azure Private Link): a network interface with a
+  private IP from your subnet that maps to one resource, such as one
+  storage account's <code>blob</code> service. The resource can then disable public
+  network access entirely. <strong>Private Link service</strong> publishes your own
+  service behind a Standard Load Balancer to other tenants.</li>
+<li><strong>Service endpoints</strong>: an older, route-based feature with no extra
+  charge. Traffic goes over Microsoft's backbone to the service's public
+  endpoint, identified as coming from your subnet, so the resource's
+  firewall can allow that subnet. Private endpoints are usually preferred
+  for new designs because they give the resource a private address that
+  works from peered networks and on-premises too.</li>
+</ul>
+<p><strong>Google Cloud</strong> has three:</p>
+<ul>
+<li><strong>Private Google Access</strong>, a subnet setting that lets VMs without
+  external addresses reach Google APIs.</li>
+<li><strong>Private Service Connect (PSC)</strong>: <strong>endpoints</strong> (an internal IP mapped
+  to Google APIs or to a published service), <strong>backends</strong> (for load
+  balancers), and <strong>interfaces</strong> (for producers to reach consumers). PSC
+  translates addresses, so consumer and producer ranges need no
+  coordination.</li>
+<li><strong>Private services access</strong>: the older, VPC-peering-based connection to
+  Google-managed services such as Cloud SQL, which requires a reserved
+  range that must not overlap yours.</li>
+</ul>
+<p>Private DNS is half of every endpoint: the endpoint only receives traffic
+if the service's normal hostname resolves to it.</p>
+<p><img alt="Diagram: with an interface endpoint and private DNS, the API task asks the VPC resolver for secretsmanager.us-east-1.amazonaws.com and gets 10.20.16.50 and 10.20.80.50, the endpoint's interfaces in two zones, then connects over HTTPS to the endpoint and reaches Secrets Manager over PrivateLink on the AWS network only. Without private DNS, the same name resolves to a public address, so traffic follows 0.0.0.0/0 to the NAT gateway, charged per GB, then the internet gateway to the public endpoint. On Azure, account.blob.core.windows.net is a CNAME to account.privatelink.blob.core.windows.net, which the private DNS zone linked to the VNet answers with 10.21.32.5." src="../private-endpoint-dns.svg" /></p>
+<p>On AWS, <code>private_dns_enabled = true</code> creates that private zone for you.
+On Azure, you create a <strong>private DNS zone</strong> (<code>privatelink.blob.core.windows.net</code>
+for blobs), link it to the VNets that need it, and attach a zone group to
+the endpoint so its record is maintained. Networks on-premises need their
+DNS servers to forward those zones into the cloud (Route 53 VPC Resolver
+inbound endpoints, Azure DNS Private Resolver); see
+<a href="../../domains-and-dns-configuration/private-dns-and-split-horizon/">private DNS and split-horizon</a>.</p>
+<h3 id="connecting-vpcs-peering-shared-vpcs-and-hubs">Connecting VPCs: peering, shared VPCs, and hubs<a class="headerlink" href="#connecting-vpcs-peering-shared-vpcs-and-hubs" title="Permanent link">&para;</a></h3>
+<p><strong>Peering</strong> connects two networks directly over the provider's backbone,
+as if their ranges were one routing domain. Its rules are the same on all
+three clouds:</p>
+<ul>
+<li><strong>No overlapping ranges.</strong> Peering is refused (or, on Google Cloud,
+  subnet routes conflict) when any ranges overlap.</li>
+<li><strong>Not transitive.</strong> If A peers with B and B with C, A cannot reach C
+  through B, and on AWS a VPC cannot use its peer's internet gateway, NAT
+  gateway, or VPN either.</li>
+<li><strong>Routes and rules on both sides.</strong> AWS requires a route to the peer's
+  range in each side's route tables; Azure adds them automatically;
+  Google Cloud exchanges subnet routes automatically and custom routes
+  only when both sides export and import them.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>AWS VPC peering</th>
+<th>Azure VNet peering</th>
+<th>Google VPC Network Peering</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scope</td>
+<td>Same or different Region and account</td>
+<td>Same or different region (global peering), subscription, or tenant</td>
+<td>Same or different project or organization (networks are global)</td>
+</tr>
+<tr>
+<td>Limit per network</td>
+<td>50 active by default, up to 125</td>
+<td>650</td>
+<td>Quota per network (raise on request)</td>
+</tr>
+<tr>
+<td>Security group references across it</td>
+<td>Same Region only</td>
+<td>ASGs are local to a VNet</td>
+<td>Not across peers</td>
+</tr>
+<tr>
+<td>Notable options</td>
+<td>Inter-Region peering</td>
+<td>Gateway transit: one hub's VPN or ExpressRoute gateway serves its peers</td>
+<td>Import and export of custom routes</td>
+</tr>
+</tbody>
+</table>
+<p>A full mesh of <code>n</code> VPCs needs <code>n x (n - 1) / 2</code> peerings: 10 for five
+VPCs, 190 for twenty, each with its routes and rules. Two patterns avoid
+the mesh:</p>
+<ul>
+<li><strong>Share one network.</strong> AWS VPC sharing (through Resource Access Manager)
+  and Google <strong>Shared VPC</strong> let many accounts or projects place resources
+  in subnets of one centrally managed network, which was half of Slack's
+  answer.</li>
+<li><strong>Use a hub.</strong> An <strong>AWS Transit Gateway</strong> is a regional router that VPCs,
+  VPNs, and Direct Connect attach to once (up to 5,000 attachments, up to
+  100 Gbps per VPC attachment per zone), with route tables that define
+  which attachments reach which; <strong>Cloud WAN</strong> extends the idea globally
+  with policy. On Azure, a <strong>hub-and-spoke</strong> VNet with Azure Firewall and
+  gateway transit, or a managed <strong>Virtual WAN</strong> hub, plays the role, and
+  Azure Virtual Network Manager can create the peerings for you. On Google
+  Cloud, <strong>Network Connectivity Center</strong> connects VPC spokes and hybrid
+  spokes (VPN, Interconnect, router appliances) through one hub.</li>
+</ul>
+<p><img alt="Diagram: on the left, five VPCs (prod 10.20.0.0/16, staging 10.36.0.0/16, shared 10.10.0.0/16, dev 10.40.0.0/16, analytics 10.50.0.0/16) are connected by a full mesh of 10 peerings; twenty VPCs would need 190, each needs routes and rules on both sides, and dev cannot reach prod through shared because peering is not transitive. On the right, the same five VPCs and an office VPN at 10.200.0.0/16 attach to one transit hub with route tables per domain: six attachments, dev and prod kept apart by route tables, and the office reaches all VPCs." src="../peering-mesh-vs-hub.svg" /></p>
+<p>Hubs are transitive by design, which is their point and their risk: a
+route table that associates every attachment with every other turns the
+hub into a flat network. Keep separate route tables (production,
+non-production, shared services, on-premises) and propagate only what
+each needs. A stateful firewall in a hub VPC needs <strong>appliance mode</strong> on
+its transit gateway attachment, so both directions of a flow use the same
+zone and the firewall sees the whole connection.</p>
+<p>When two networks overlap and cannot be renumbered, connect <strong>services</strong>
+instead of networks: PrivateLink endpoint services, VPC Lattice, Azure
+Private Link service, or Private Service Connect publish one service with
+address translation in between.</p>
+<h3 id="hybrid-connectivity-vpn-and-dedicated-links">Hybrid connectivity: VPN and dedicated links<a class="headerlink" href="#hybrid-connectivity-vpn-and-dedicated-links" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>AWS</th>
+<th>Azure</th>
+<th>Google Cloud</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Site-to-site VPN</td>
+<td>Site-to-Site VPN: two IPsec tunnels per connection; up to 1.25 Gbps per standard tunnel, up to 5 Gbps per large-bandwidth tunnel; ECMP over several tunnels through a transit gateway; MTU 1446</td>
+<td>VPN Gateway, zone-redundant SKUs VpnGw1AZ to VpnGw5AZ (the non-AZ SKUs are being retired); active-active option</td>
+<td>HA VPN: two interfaces, 99.99% SLA when both are used toward the peer; up to 250,000 packets per second per tunnel</td>
+</tr>
+<tr>
+<td>Dedicated link</td>
+<td>Direct Connect: dedicated ports of 1, 10, 100, or 400 Gbps, or hosted connections from 50 Mbps to 25 Gbps through partners; MACsec on supported dedicated ports</td>
+<td>ExpressRoute: circuits from 50 Mbps to 10 Gbps through providers, or ExpressRoute Direct ports; Local, Standard, and Premium SKUs set the geographic reach</td>
+<td>Cloud Interconnect: Dedicated (10, 100, or 400 Gbps circuits) or Partner (50 Mbps to 50 Gbps attachments); Cross-Cloud Interconnect to other clouds</td>
+</tr>
+<tr>
+<td>Many VPCs at once</td>
+<td>Transit Gateway or a Direct Connect gateway</td>
+<td>Gateway transit in a hub or Virtual WAN</td>
+<td>Network Connectivity Center or Cloud Router with Shared VPC</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>VPN first, dedicated later.</strong> A site-to-site VPN runs over the
+  internet, can be set up in an hour, and is encrypted by IPsec. A
+  dedicated link gives steady latency and higher bandwidth, and data
+  leaving the cloud over it is billed at lower per-GB rates than internet
+  egress, but it takes weeks to provision and is not encrypted by default
+  (run IPsec over it, or MACsec where offered).</li>
+<li><strong>Redundancy is your design.</strong> One tunnel, one circuit, or one location
+  has no availability guarantee. Use two tunnels to two customer devices,
+  and two circuits in two locations for anything critical.</li>
+<li><strong>BGP, not static routes,</strong> lets the cloud and the office learn each
+  other's prefixes and fail over automatically; summarize prefixes to
+  stay under route limits (100 routes from a customer device on an AWS
+  virtual private gateway, 1,000 on a transit gateway).</li>
+</ul>
+<h3 id="egress-and-nat-as-cost-drivers">Egress and NAT as cost drivers<a class="headerlink" href="#egress-and-nat-as-cost-drivers" title="Permanent link">&para;</a></h3>
+<p>Network charges follow a few rules everywhere, even though the numbers
+differ by provider and region:</p>
+<ul>
+<li><strong>Inbound data from the internet is free; outbound to the internet is
+  billed per GB,</strong> with tiered discounts at volume.</li>
+<li><strong>NAT gateways bill per hour and per GB processed,</strong> on top of any
+  egress the same bytes incur afterwards.</li>
+<li><strong>Traffic between zones</strong> is billed per GB on AWS (in each direction)
+  and on Google Cloud; traffic within one zone on private addresses is
+  generally free.</li>
+<li><strong>Endpoints</strong> trade NAT processing for their own pricing: gateway
+  endpoints are free, interface and private endpoints bill per hour and
+  per GB, usually well below NAT processing.</li>
+<li><strong>Peering and hubs</strong> bill data transfer (Azure charges peering traffic
+  in both directions; a transit gateway bills per attachment hour and per
+  GB processed).</li>
+<li><strong>Public IPv4 addresses</strong> are billed per hour on AWS since 2024, idle or
+  not.</li>
+</ul>
+<p>Cheaper to more expensive, for the same gigabyte leaving a private
+subnet:</p>
+<ol>
+<li>Same zone, private address (application to database in one zone).</li>
+<li>Gateway endpoint to S3 or DynamoDB (no charge for the endpoint).</li>
+<li>Across zones in one region (a small per-GB charge, both directions on AWS).</li>
+<li>Interface or private endpoint (hourly per zone plus a small per-GB fee).</li>
+<li>Through a transit hub or peering across regions (per-GB transfer plus
+   hub processing).</li>
+<li>Through a NAT gateway to the internet (NAT processing plus internet
+   egress), the usual largest line.</li>
+</ol>
+<p>Moving container image pulls, S3 traffic, and log shipping onto endpoints
+is typically the biggest single saving in a private-subnet design; the
+<a href="../../../08-devops-and-deployment/hosting-and-platforms/cost-optimization-and-cloud-bills/">cost optimization lesson</a>
+covers reading the bill.</p>
+<h2 id="when-to-use-and-when-not-to-use">When to use and when not to use<a class="headerlink" href="#when-to-use-and-when-not-to-use" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Use</th>
+<th>Avoid</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Outbound internet from private subnets</td>
+<td>A NAT gateway per zone, or AWS regional mode; Azure NAT Gateway; Cloud NAT</td>
+<td>Public IPs on app servers; one zonal NAT for all zones</td>
+</tr>
+<tr>
+<td>Heavy traffic to S3 or DynamoDB</td>
+<td>Gateway endpoints</td>
+<td>Paying NAT processing for it</td>
+</tr>
+<tr>
+<td>AWS service APIs, ECR, logs from private subnets</td>
+<td>Interface endpoints with private DNS</td>
+<td>Endpoints for services you barely call (each costs per hour per zone)</td>
+</tr>
+<tr>
+<td>A PaaS resource that should never be public</td>
+<td>Private endpoint plus disabling its public access</td>
+<td>Service endpoints alone when on-premises needs access</td>
+</tr>
+<tr>
+<td>Two or three VPCs</td>
+<td>Peering</td>
+<td>A hub you do not need yet</td>
+</tr>
+<tr>
+<td>Many VPCs, VPNs, and accounts</td>
+<td>Transit Gateway or Cloud WAN, Virtual WAN, NCC</td>
+<td>A growing peering mesh</td>
+</tr>
+<tr>
+<td>Overlapping ranges that must talk</td>
+<td>PrivateLink, PSC, Private Link service, private NAT</td>
+<td>Renumbering under pressure</td>
+</tr>
+<tr>
+<td>An office or data center</td>
+<td>Redundant site-to-site VPN with BGP; a dedicated link when bandwidth or latency demands</td>
+<td>A single tunnel without monitoring</td>
+</tr>
+</tbody>
+</table>
+<h2 id="practical-examples">Practical examples<a class="headerlink" href="#practical-examples" title="Permanent link">&para;</a></h2>
+<h3 id="a-regional-nat-gateway-on-aws-terraform">A regional NAT gateway on AWS (Terraform)<a class="headerlink" href="#a-regional-nat-gateway-on-aws-terraform" title="Permanent link">&para;</a></h3>
+<p>These files extend the <code>vpc.tf</code> module from
+<a href="../vpcs-subnets-and-cidr-planning/#practical-examples">VPCs, subnets, and CIDR planning</a>.</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># network/nat.tf: one regional NAT gateway that follows workloads into every zone</span>
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_nat_gateway"</span><span class="w"> </span><span class="nv">"regional"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">vpc_id</span><span class="w">            </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_vpc.main.id</span>
+<span class="w">  </span><span class="na">availability_mode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"regional"</span><span class="c1"> # no public subnet needed; AWS adds zones and IPs (automatic mode)</span>
+<span class="w">  </span><span class="na">connectivity_type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"public"</span>
+<span class="w">  </span><span class="nb">tags</span><span class="w">              </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">Name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"taskflow-nat"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="na">depends_on</span><span class="w">        </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="nv">aws_internet_gateway.igw</span><span class="p">]</span>
+<span class="p">}</span>
+
+<span class="c1"># Every app route table sends IPv4 internet traffic to the same NAT gateway ID</span>
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_route"</span><span class="w"> </span><span class="nv">"app_default_v4"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">count</span><span class="w">                  </span><span class="o">=</span><span class="w"> </span><span class="nf">length</span><span class="p">(</span><span class="nv">local.azs</span><span class="p">)</span>
+<span class="w">  </span><span class="na">route_table_id</span><span class="w">         </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_route_table.app[count.index].id</span>
+<span class="w">  </span><span class="na">destination_cidr_block</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"0.0.0.0/0"</span>
+<span class="w">  </span><span class="na">nat_gateway_id</span><span class="w">         </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_nat_gateway.regional.id</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>The classic design, still needed for private NAT, is one zonal NAT
+gateway per zone with zone-local routes:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># network/nat-zonal.tf: the classic alternative, one zonal NAT gateway per zone (instead of nat.tf)</span>
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_eip"</span><span class="w"> </span><span class="nv">"nat"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">count</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="nf">length</span><span class="p">(</span><span class="nv">local.azs</span><span class="p">)</span>
+<span class="w">  </span><span class="na">domain</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"vpc"</span>
+<span class="w">  </span><span class="nb">tags</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">Name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"taskflow-nat-${local.azs[count.index]}"</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_nat_gateway"</span><span class="w"> </span><span class="nv">"zonal"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">count</span><span class="w">         </span><span class="o">=</span><span class="w"> </span><span class="nf">length</span><span class="p">(</span><span class="nv">local.azs</span><span class="p">)</span>
+<span class="w">  </span><span class="na">subnet_id</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_subnet.public[count.index].id</span><span class="c1"> # lives in a public subnet</span>
+<span class="w">  </span><span class="na">allocation_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_eip.nat[count.index].id</span>
+<span class="w">  </span><span class="nb">tags</span><span class="w">          </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">Name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"taskflow-nat-${local.azs[count.index]}"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="na">depends_on</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="nv">aws_internet_gateway.igw</span><span class="p">]</span>
+<span class="p">}</span>
+
+<span class="c1"># Zone affinity: each zone's app subnet uses the NAT gateway in the same zone</span>
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_route"</span><span class="w"> </span><span class="nv">"app_default_v4"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">count</span><span class="w">                  </span><span class="o">=</span><span class="w"> </span><span class="nf">length</span><span class="p">(</span><span class="nv">local.azs</span><span class="p">)</span>
+<span class="w">  </span><span class="na">route_table_id</span><span class="w">         </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_route_table.app[count.index].id</span>
+<span class="w">  </span><span class="na">destination_cidr_block</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"0.0.0.0/0"</span>
+<span class="w">  </span><span class="na">nat_gateway_id</span><span class="w">         </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_nat_gateway.zonal[count.index].id</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="endpoints-that-take-traffic-off-nat-terraform">Endpoints that take traffic off NAT (Terraform)<a class="headerlink" href="#endpoints-that-take-traffic-off-nat-terraform" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># network/endpoints.tf: AWS service traffic without NAT gateway processing or an internet path</span>
+<span class="kr">data</span><span class="w"> </span><span class="nc">"aws_region"</span><span class="w"> </span><span class="nv">"current"</span><span class="w"> </span><span class="p">{}</span>
+
+<span class="c1"># S3 (and the image layers ECR stores in S3): a route, no hourly or per-GB endpoint charge</span>
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_vpc_endpoint"</span><span class="w"> </span><span class="nv">"s3"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">vpc_id</span><span class="w">            </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_vpc.main.id</span>
+<span class="w">  </span><span class="na">service_name</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="s2">"com.amazonaws.${data.aws_region.current.region}.s3"</span>
+<span class="w">  </span><span class="na">vpc_endpoint_type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Gateway"</span>
+<span class="w">  </span><span class="na">route_table_ids</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_route_table.app</span><span class="p">[</span><span class="err">*</span><span class="p">].</span><span class="err">id</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_security_group"</span><span class="w"> </span><span class="nv">"endpoints"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">name</span><span class="w">        </span><span class="o">=</span><span class="w"> </span><span class="s2">"taskflow-endpoints"</span>
+<span class="w">  </span><span class="na">description</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Interface endpoints: HTTPS from inside the VPC"</span>
+<span class="w">  </span><span class="na">vpc_id</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_vpc.main.id</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_vpc_security_group_ingress_rule"</span><span class="w"> </span><span class="nv">"endpoints_https"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">security_group_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_security_group.endpoints.id</span>
+<span class="w">  </span><span class="na">cidr_ipv4</span><span class="w">         </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_vpc.main.cidr_block</span>
+<span class="w">  </span><span class="na">ip_protocol</span><span class="w">       </span><span class="o">=</span><span class="w"> </span><span class="s2">"tcp"</span>
+<span class="w">  </span><span class="na">from_port</span><span class="w">         </span><span class="o">=</span><span class="w"> </span><span class="m">443</span>
+<span class="w">  </span><span class="na">to_port</span><span class="w">           </span><span class="o">=</span><span class="w"> </span><span class="m">443</span>
+<span class="p">}</span>
+
+<span class="c1"># Interface endpoints (PrivateLink): one ENI per zone; private DNS makes the normal</span>
+<span class="c1"># service hostnames resolve to them, so SDKs and the ECS agent need no changes</span>
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_vpc_endpoint"</span><span class="w"> </span><span class="nv">"interface"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">for_each</span><span class="w">            </span><span class="o">=</span><span class="w"> </span><span class="nf">toset</span><span class="p">([</span><span class="s2">"ecr.api", "ecr.dkr", "logs", "secretsmanager", "sts", "ssm", "ssmmessages"</span><span class="p">])</span>
+<span class="w">  </span><span class="na">vpc_id</span><span class="w">              </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_vpc.main.id</span>
+<span class="w">  </span><span class="na">service_name</span><span class="w">        </span><span class="o">=</span><span class="w"> </span><span class="s2">"com.amazonaws.${data.aws_region.current.region}.${each.key}"</span>
+<span class="w">  </span><span class="na">vpc_endpoint_type</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="s2">"Interface"</span>
+<span class="w">  </span><span class="na">subnet_ids</span><span class="w">          </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_subnet.app</span><span class="p">[</span><span class="err">*</span><span class="p">].</span><span class="err">id</span>
+<span class="w">  </span><span class="na">security_group_ids</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="nv">aws_security_group.endpoints.id</span><span class="p">]</span>
+<span class="w">  </span><span class="na">private_dns_enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">true</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>ECR needs three endpoints to pull an image privately: <code>ecr.api</code> for the
+registry API, <code>ecr.dkr</code> for the Docker protocol, and S3 for the layers.
+<code>ssm</code> and <code>ssmmessages</code> let Session Manager work without NAT (see
+<a href="../secure-access-to-private-servers/">secure access to private servers</a>).
+Seven interface endpoints in three zones are 21 billed endpoint-hours per
+hour, so add them for services you call heavily or need privately, not
+by default for every service.</p>
+<h3 id="peering-a-transit-gateway-and-an-office-vpn-terraform">Peering, a transit gateway, and an office VPN (Terraform)<a class="headerlink" href="#peering-a-transit-gateway-and-an-office-vpn-terraform" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># network/connect.tf: a peering to shared services, and a transit gateway hub with a VPN to the office</span>
+<span class="kr">variable</span><span class="w"> </span><span class="nv">"shared_vpc_id"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kt">string</span>
+<span class="p">}</span>
+
+<span class="kr">variable</span><span class="w"> </span><span class="nv">"shared_vpc_cidr"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">type</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="kt">string</span>
+<span class="w">  </span><span class="na">default</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"10.10.0.0/16"</span>
+<span class="p">}</span>
+
+<span class="c1"># Peering: two VPCs, non-transitive, routes needed on BOTH sides (the shared side is not shown)</span>
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_vpc_peering_connection"</span><span class="w"> </span><span class="nv">"prod_shared"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">vpc_id</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_vpc.main.id</span>
+<span class="w">  </span><span class="na">peer_vpc_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">var.shared_vpc_id</span>
+<span class="w">  </span><span class="na">auto_accept</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">true</span><span class="c1"> # only for the same account and Region</span>
+<span class="w">  </span><span class="nb">tags</span><span class="w">        </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">Name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"taskflow-prod-to-shared"</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_route"</span><span class="w"> </span><span class="nv">"to_shared"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">count</span><span class="w">                     </span><span class="o">=</span><span class="w"> </span><span class="nf">length</span><span class="p">(</span><span class="nv">local.azs</span><span class="p">)</span>
+<span class="w">  </span><span class="na">route_table_id</span><span class="w">            </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_route_table.app[count.index].id</span>
+<span class="w">  </span><span class="na">destination_cidr_block</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="nv">var.shared_vpc_cidr</span>
+<span class="w">  </span><span class="na">vpc_peering_connection_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_vpc_peering_connection.prod_shared.id</span>
+<span class="p">}</span>
+
+<span class="c1"># Hub: one transit gateway per Region; every VPC and VPN attaches once</span>
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_ec2_transit_gateway"</span><span class="w"> </span><span class="nv">"hub"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">description</span><span class="w">                        </span><span class="o">=</span><span class="w"> </span><span class="s2">"TaskFlow regional hub"</span>
+<span class="w">  </span><span class="na">amazon_side_asn</span><span class="w">                    </span><span class="o">=</span><span class="w"> </span><span class="m">64512</span>
+<span class="w">  </span><span class="na">security_group_referencing_support</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"enable"</span>
+<span class="w">  </span><span class="nb">tags</span><span class="w">                               </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">Name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"taskflow-hub"</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_ec2_transit_gateway_vpc_attachment"</span><span class="w"> </span><span class="nv">"prod"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">transit_gateway_id</span><span class="w">                 </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_ec2_transit_gateway.hub.id</span>
+<span class="w">  </span><span class="na">vpc_id</span><span class="w">                             </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_vpc.main.id</span>
+<span class="w">  </span><span class="na">subnet_ids</span><span class="w">                         </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_subnet.app</span><span class="p">[</span><span class="err">*</span><span class="p">].</span><span class="err">id</span><span class="c1"> # one attachment ENI per zone</span>
+<span class="w">  </span><span class="na">security_group_referencing_support</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"enable"</span>
+<span class="w">  </span><span class="nb">tags</span><span class="w">                               </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">Name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"taskflow-prod"</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_customer_gateway"</span><span class="w"> </span><span class="nv">"office"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">bgp_asn</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="m">65010</span>
+<span class="w">  </span><span class="na">ip_address</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"203.0.113.10"</span><span class="c1"> # the office router's public address</span>
+<span class="w">  </span><span class="na">type</span><span class="w">       </span><span class="o">=</span><span class="w"> </span><span class="s2">"ipsec.1"</span>
+<span class="w">  </span><span class="nb">tags</span><span class="w">       </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">Name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"office"</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="c1"># Two IPsec tunnels with BGP; the office learns 10.20.0.0/16 and advertises 10.200.0.0/16</span>
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_vpn_connection"</span><span class="w"> </span><span class="nv">"office"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">customer_gateway_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_customer_gateway.office.id</span>
+<span class="w">  </span><span class="na">transit_gateway_id</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_ec2_transit_gateway.hub.id</span>
+<span class="w">  </span><span class="na">type</span><span class="w">                </span><span class="o">=</span><span class="w"> </span><span class="s2">"ipsec.1"</span>
+<span class="w">  </span><span class="na">static_routes_only</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="no">false</span>
+<span class="w">  </span><span class="nb">tags</span><span class="w">                </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">Name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"office-vpn"</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_route"</span><span class="w"> </span><span class="nv">"to_office"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">count</span><span class="w">                  </span><span class="o">=</span><span class="w"> </span><span class="nf">length</span><span class="p">(</span><span class="nv">local.azs</span><span class="p">)</span>
+<span class="w">  </span><span class="na">route_table_id</span><span class="w">         </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_route_table.app[count.index].id</span>
+<span class="w">  </span><span class="na">destination_cidr_block</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"10.200.0.0/16"</span>
+<span class="w">  </span><span class="na">transit_gateway_id</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_ec2_transit_gateway.hub.id</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>All three files validate together with <code>vpc.tf</code> (Terraform 1.17.2, AWS
+provider 6.74.0). In production, give transit gateway attachments their
+own small subnets (a <code>/28</code> per zone) so their route tables can differ from
+the workloads'.</p>
+<h3 id="azure-a-zone-redundant-nat-gateway-and-a-private-endpoint-terraform">Azure: a zone-redundant NAT gateway and a private endpoint (Terraform)<a class="headerlink" href="#azure-a-zone-redundant-nat-gateway-and-a-private-endpoint-terraform" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># network/azure-egress.tf: a zone-redundant NAT gateway and a private endpoint with private DNS</span>
+<span class="nb">terraform</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">required_version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"&gt;= 1.11"</span>
+<span class="w">  </span><span class="nb">required_providers</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nb">azurerm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="na">source</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="s2">"hashicorp/azurerm"</span>
+<span class="w">      </span><span class="na">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"~&gt; 4.0"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kr">provider</span><span class="w"> </span><span class="nv">"azurerm"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">features</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">  </span><span class="na">subscription_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">var.subscription_id</span>
+<span class="p">}</span>
+
+<span class="kr">variable</span><span class="w"> </span><span class="nv">"subscription_id"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kt">string</span>
+<span class="p">}</span>
+
+<span class="nb">locals</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">rg</span><span class="w">       </span><span class="o">=</span><span class="w"> </span><span class="s2">"rg-taskflow-network"</span>
+<span class="w">  </span><span class="na">location</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"eastus2"</span>
+<span class="p">}</span>
+
+<span class="kr">data</span><span class="w"> </span><span class="nc">"azurerm_virtual_network"</span><span class="w"> </span><span class="nv">"main"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">name</span><span class="w">                </span><span class="o">=</span><span class="w"> </span><span class="s2">"vnet-taskflow-prod"</span>
+<span class="w">  </span><span class="na">resource_group_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">local.rg</span>
+<span class="p">}</span>
+
+<span class="kr">data</span><span class="w"> </span><span class="nc">"azurerm_subnet"</span><span class="w"> </span><span class="nv">"app"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">name</span><span class="w">                 </span><span class="o">=</span><span class="w"> </span><span class="s2">"snet-app"</span>
+<span class="w">  </span><span class="na">virtual_network_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">data.azurerm_virtual_network.main.name</span>
+<span class="w">  </span><span class="na">resource_group_name</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="nv">local.rg</span>
+<span class="p">}</span>
+
+<span class="kr">data</span><span class="w"> </span><span class="nc">"azurerm_subnet"</span><span class="w"> </span><span class="nv">"data"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">name</span><span class="w">                 </span><span class="o">=</span><span class="w"> </span><span class="s2">"snet-data"</span>
+<span class="w">  </span><span class="na">virtual_network_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">data.azurerm_virtual_network.main.name</span>
+<span class="w">  </span><span class="na">resource_group_name</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="nv">local.rg</span>
+<span class="p">}</span>
+
+<span class="c1"># Outbound: StandardV2 is zone redundant and needs StandardV2 public IPs</span>
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"azurerm_public_ip"</span><span class="w"> </span><span class="nv">"nat"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">name</span><span class="w">                </span><span class="o">=</span><span class="w"> </span><span class="s2">"pip-taskflow-nat"</span>
+<span class="w">  </span><span class="na">location</span><span class="w">            </span><span class="o">=</span><span class="w"> </span><span class="nv">local.location</span>
+<span class="w">  </span><span class="na">resource_group_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">local.rg</span>
+<span class="w">  </span><span class="na">allocation_method</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="s2">"Static"</span>
+<span class="w">  </span><span class="na">sku</span><span class="w">                 </span><span class="o">=</span><span class="w"> </span><span class="s2">"StandardV2"</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"azurerm_nat_gateway"</span><span class="w"> </span><span class="nv">"main"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">name</span><span class="w">                    </span><span class="o">=</span><span class="w"> </span><span class="s2">"ng-taskflow"</span>
+<span class="w">  </span><span class="na">location</span><span class="w">                </span><span class="o">=</span><span class="w"> </span><span class="nv">local.location</span>
+<span class="w">  </span><span class="na">resource_group_name</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="nv">local.rg</span>
+<span class="w">  </span><span class="na">sku_name</span><span class="w">                </span><span class="o">=</span><span class="w"> </span><span class="s2">"StandardV2"</span>
+<span class="w">  </span><span class="na">idle_timeout_in_minutes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">4</span><span class="c1"> # the default; raise it, or use keepalives, for long idle flows</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"azurerm_nat_gateway_public_ip_association"</span><span class="w"> </span><span class="nv">"main"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">nat_gateway_id</span><span class="w">       </span><span class="o">=</span><span class="w"> </span><span class="nv">azurerm_nat_gateway.main.id</span>
+<span class="w">  </span><span class="na">public_ip_address_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">azurerm_public_ip.nat.id</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"azurerm_subnet_nat_gateway_association"</span><span class="w"> </span><span class="nv">"app"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">subnet_id</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="nv">data.azurerm_subnet.app.id</span>
+<span class="w">  </span><span class="na">nat_gateway_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">azurerm_nat_gateway.main.id</span>
+<span class="p">}</span>
+
+<span class="c1"># Private endpoint: the uploads storage account gets a private IP in the data subnet</span>
+<span class="kr">variable</span><span class="w"> </span><span class="nv">"storage_account_id"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kt">string</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"azurerm_private_dns_zone"</span><span class="w"> </span><span class="nv">"blob"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">name</span><span class="w">                </span><span class="o">=</span><span class="w"> </span><span class="s2">"privatelink.blob.core.windows.net"</span>
+<span class="w">  </span><span class="na">resource_group_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">local.rg</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"azurerm_private_dns_zone_virtual_network_link"</span><span class="w"> </span><span class="nv">"blob"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">name</span><span class="w">                  </span><span class="o">=</span><span class="w"> </span><span class="s2">"blob-to-vnet-taskflow-prod"</span>
+<span class="w">  </span><span class="na">resource_group_name</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="nv">local.rg</span>
+<span class="w">  </span><span class="na">private_dns_zone_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">azurerm_private_dns_zone.blob.name</span>
+<span class="w">  </span><span class="na">virtual_network_id</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="nv">data.azurerm_virtual_network.main.id</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"azurerm_private_endpoint"</span><span class="w"> </span><span class="nv">"uploads_blob"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">name</span><span class="w">                </span><span class="o">=</span><span class="w"> </span><span class="s2">"pe-taskflow-uploads-blob"</span>
+<span class="w">  </span><span class="na">location</span><span class="w">            </span><span class="o">=</span><span class="w"> </span><span class="nv">local.location</span>
+<span class="w">  </span><span class="na">resource_group_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">local.rg</span>
+<span class="w">  </span><span class="na">subnet_id</span><span class="w">           </span><span class="o">=</span><span class="w"> </span><span class="nv">data.azurerm_subnet.data.id</span>
+
+<span class="w">  </span><span class="nb">private_service_connection</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="na">name</span><span class="w">                           </span><span class="o">=</span><span class="w"> </span><span class="s2">"uploads-blob"</span>
+<span class="w">    </span><span class="na">private_connection_resource_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">var.storage_account_id</span>
+<span class="w">    </span><span class="na">subresource_names</span><span class="w">              </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"blob"</span><span class="p">]</span>
+<span class="w">    </span><span class="na">is_manual_connection</span><span class="w">           </span><span class="o">=</span><span class="w"> </span><span class="no">false</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="c1">  # Writes the A record (account name -&gt; private IP) into the private DNS zone</span>
+<span class="w">  </span><span class="nb">private_dns_zone_group</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="na">name</span><span class="w">                 </span><span class="o">=</span><span class="w"> </span><span class="s2">"blob"</span>
+<span class="w">    </span><span class="na">private_dns_zone_ids</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="nv">azurerm_private_dns_zone.blob.id</span><span class="p">]</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>No route is needed: associating the NAT gateway with <code>snet-app</code> replaces
+that subnet's default internet path, and it takes precedence over public
+IPs on VMs and load balancer outbound rules. Validated with AzureRM
+4.81.0, which accepts <code>StandardV2</code> for both the NAT gateway and its public
+IP.</p>
+<h3 id="google-cloud-cloud-nat-and-a-private-service-connect-endpoint-gcloud">Google Cloud: Cloud NAT and a Private Service Connect endpoint (gcloud)<a class="headerlink" href="#google-cloud-cloud-nat-and-a-private-service-connect-endpoint-gcloud" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># gcp-egress.sh: Cloud NAT for VMs without external IPs, and a private endpoint for Google APIs</span>
+gcloud<span class="w"> </span>compute<span class="w"> </span>routers<span class="w"> </span>create<span class="w"> </span>taskflow-router<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--network<span class="o">=</span>taskflow-vpc<span class="w"> </span>--region<span class="o">=</span>us-central1
+
+gcloud<span class="w"> </span>compute<span class="w"> </span>routers<span class="w"> </span>nats<span class="w"> </span>create<span class="w"> </span>taskflow-nat<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--router<span class="o">=</span>taskflow-router<span class="w"> </span>--region<span class="o">=</span>us-central1<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--nat-all-subnet-ip-ranges<span class="w"> </span>--auto-allocate-nat-external-ips<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--enable-dynamic-port-allocation<span class="w"> </span>--no-enable-endpoint-independent-mapping<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--min-ports-per-vm<span class="o">=</span><span class="m">64</span><span class="w"> </span>--max-ports-per-vm<span class="o">=</span><span class="m">4096</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--enable-logging<span class="w"> </span>--log-filter<span class="o">=</span>ERRORS_ONLY
+
+<span class="c1"># PSC endpoint for all Google APIs: an internal IP outside every subnet range</span>
+gcloud<span class="w"> </span>compute<span class="w"> </span>addresses<span class="w"> </span>create<span class="w"> </span>psc-googleapis<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--global<span class="w"> </span>--purpose<span class="o">=</span>PRIVATE_SERVICE_CONNECT<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--addresses<span class="o">=</span><span class="m">10</span>.255.255.254<span class="w"> </span>--network<span class="o">=</span>taskflow-vpc
+gcloud<span class="w"> </span>compute<span class="w"> </span>forwarding-rules<span class="w"> </span>create<span class="w"> </span>pscgoogleapis<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--global<span class="w"> </span>--network<span class="o">=</span>taskflow-vpc<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--address<span class="o">=</span>psc-googleapis<span class="w"> </span>--target-google-apis-bundle<span class="o">=</span>all-apis
+</code></pre></div>
+<p>Dynamic port allocation starts each VM at 64 ports and doubles its
+allocation up to 4,096 when it needs more, so a busy VM does not exhaust
+its ports while quiet VMs hold few. Logging only errors records
+allocation failures, the signal that ports are short. The forwarding rule
+name for a Google APIs endpoint must be short and alphanumeric, which is
+why it has no hyphens.</p>
+<h3 id="how-many-nat-addresses-do-you-need">How many NAT addresses do you need?<a class="headerlink" href="#how-many-nat-addresses-do-you-need" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// nat-budget.mjs: how many NAT IP addresses does a workload need? (Node.js 22+, no dependencies)</span>
+
+<span class="c1">// Concurrent connections each public IP supports to ONE destination (IP, port, protocol)</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">PER_DESTINATION</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">awsZonal</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">perIp</span><span class="o">:</span><span class="w"> </span><span class="mf">55</span><span class="nx">_000</span><span class="p">,</span><span class="w"> </span><span class="nx">maxIps</span><span class="o">:</span><span class="w"> </span><span class="mf">8</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="c1">// per zonal NAT gateway</span>
+<span class="w">  </span><span class="nx">awsRegional</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">perIp</span><span class="o">:</span><span class="w"> </span><span class="mf">55</span><span class="nx">_000</span><span class="p">,</span><span class="w"> </span><span class="nx">maxIps</span><span class="o">:</span><span class="w"> </span><span class="mf">32</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="c1">// per zone of a regional NAT gateway</span>
+<span class="w">  </span><span class="nx">azure</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">perIp</span><span class="o">:</span><span class="w"> </span><span class="mf">50</span><span class="nx">_000</span><span class="p">,</span><span class="w"> </span><span class="nx">maxIps</span><span class="o">:</span><span class="w"> </span><span class="mf">16</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="c1">// per NAT gateway</span>
+<span class="p">};</span>
+<span class="c1">// Cloud NAT hands each VM a block of source ports per NAT IP</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">CLOUD_NAT_PORTS_PER_IP</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">64</span><span class="nx">_512</span><span class="p">;</span>
+
+<span class="c1">// Little's law: connections open at once = new connections per second x seconds each stays open</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">concurrent</span><span class="p">(</span><span class="nx">newPerSecond</span><span class="p">,</span><span class="w"> </span><span class="nx">secondsOpen</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">ceil</span><span class="p">(</span><span class="nx">newPerSecond</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">secondsOpen</span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">ipsForDestination</span><span class="p">(</span><span class="nx">connections</span><span class="p">,</span><span class="w"> </span><span class="nx">provider</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">perIp</span><span class="p">,</span><span class="w"> </span><span class="nx">maxIps</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">PER_DESTINATION</span><span class="p">[</span><span class="nx">provider</span><span class="p">];</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">ips</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">max</span><span class="p">(</span><span class="mf">1</span><span class="p">,</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">ceil</span><span class="p">(</span><span class="nx">connections</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nx">perIp</span><span class="p">));</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">provider</span><span class="p">,</span><span class="w"> </span><span class="nx">ips</span><span class="p">,</span><span class="w"> </span><span class="nx">fits</span><span class="o">:</span><span class="w"> </span><span class="nx">ips</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="nx">maxIps</span><span class="p">,</span><span class="w"> </span><span class="nx">headroom</span><span class="o">:</span><span class="w"> </span><span class="nx">ips</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">perIp</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">connections</span><span class="w"> </span><span class="p">};</span>
+<span class="p">}</span>
+
+<span class="c1">// Cloud NAT (static allocation): each VM gets portsPerVm ports per NAT IP,</span>
+<span class="c1">// which caps that VM's concurrent connections to one destination</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">cloudNat</span><span class="p">(</span><span class="nx">vms</span><span class="p">,</span><span class="w"> </span><span class="nx">portsPerVm</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">vmsPerIp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">floor</span><span class="p">(</span><span class="nx">CLOUD_NAT_PORTS_PER_IP</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nx">portsPerVm</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">vmsPerIp</span><span class="p">,</span><span class="w"> </span><span class="nx">ips</span><span class="o">:</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">ceil</span><span class="p">(</span><span class="nx">vms</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nx">vmsPerIp</span><span class="p">),</span><span class="w"> </span><span class="nx">perVmToOneDestination</span><span class="o">:</span><span class="w"> </span><span class="nx">portsPerVm</span><span class="w"> </span><span class="p">};</span>
+<span class="p">}</span>
+
+<span class="c1">// Scenario: workers call one payment API endpoint (198.51.100.20:443, TCP)</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">noReuse</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">concurrent</span><span class="p">(</span><span class="mf">900</span><span class="p">,</span><span class="w"> </span><span class="mf">70</span><span class="p">);</span><span class="w"> </span><span class="c1">// a new connection per request, each holding a port ~70 s</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">pooled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">200</span><span class="p">;</span><span class="w"> </span><span class="c1">// a keep-alive pool of 200 connections shared by all workers</span>
+
+<span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">label</span><span class="p">,</span><span class="w"> </span><span class="nx">conns</span><span class="p">]</span><span class="w"> </span><span class="k">of</span><span class="w"> </span><span class="p">[[</span><span class="s2">"no connection reuse"</span><span class="p">,</span><span class="w"> </span><span class="nx">noReuse</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="s2">"keep-alive pool"</span><span class="p">,</span><span class="w"> </span><span class="nx">pooled</span><span class="p">]])</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="sb">`</span><span class="si">${</span><span class="nx">label</span><span class="si">}</span><span class="sb">: </span><span class="si">${</span><span class="nx">conns</span><span class="si">}</span><span class="sb"> concurrent connections to one destination`</span><span class="p">);</span>
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">const</span><span class="w"> </span><span class="nx">provider</span><span class="w"> </span><span class="k">of</span><span class="w"> </span><span class="nb">Object</span><span class="p">.</span><span class="nx">keys</span><span class="p">(</span><span class="nx">PER_DESTINATION</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="s2">"  "</span><span class="p">,</span><span class="w"> </span><span class="nx">ipsForDestination</span><span class="p">(</span><span class="nx">conns</span><span class="p">,</span><span class="w"> </span><span class="nx">provider</span><span class="p">));</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+<span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="s2">"Cloud NAT, 40 VMs at the default 64 ports:"</span><span class="p">,</span><span class="w"> </span><span class="nx">cloudNat</span><span class="p">(</span><span class="mf">40</span><span class="p">,</span><span class="w"> </span><span class="mf">64</span><span class="p">));</span>
+<span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="s2">"Cloud NAT, 40 VMs at 2048 ports each:"</span><span class="p">,</span><span class="w"> </span><span class="nx">cloudNat</span><span class="p">(</span><span class="mf">40</span><span class="p">,</span><span class="w"> </span><span class="mf">2048</span><span class="p">));</span>
+</code></pre></div>
+<p>Output from Node.js 22:</p>
+<div class="highlight"><pre><span></span><code>no connection reuse: 63000 concurrent connections to one destination
+   { provider: 'awsZonal', ips: 2, fits: true, headroom: 47000 }
+   { provider: 'awsRegional', ips: 2, fits: true, headroom: 47000 }
+   { provider: 'azure', ips: 2, fits: true, headroom: 37000 }
+keep-alive pool: 200 concurrent connections to one destination
+   { provider: 'awsZonal', ips: 1, fits: true, headroom: 54800 }
+   { provider: 'awsRegional', ips: 1, fits: true, headroom: 54800 }
+   { provider: 'azure', ips: 1, fits: true, headroom: 49800 }
+Cloud NAT, 40 VMs at the default 64 ports: { vmsPerIp: 1008, ips: 1, perVmToOneDestination: 64 }
+Cloud NAT, 40 VMs at 2048 ports each: { vmsPerIp: 31, ips: 2, perVmToOneDestination: 2048 }
+</code></pre></div>
+<p>The lesson is in the second block: reusing connections cuts the need from
+63,000 ports to 200, which matters more than adding addresses. On Cloud
+NAT, the default 64 ports per VM fit 1,008 VMs on one address but limit
+each VM to 64 simultaneous connections to the same destination; a busy
+worker needs dynamic allocation or a higher minimum.</p>
+<h2 id="best-practices">Best practices<a class="headerlink" href="#best-practices" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Give every zone its own NAT path (zonal gateways per zone, or AWS
+  regional mode, Azure StandardV2, Cloud NAT), and alarm on port
+  allocation errors and dropped packets.</li>
+<li>Reuse outbound connections (HTTP keep-alive agents, database pools) and
+  send keepalives shorter than the NAT idle timeout.</li>
+<li>Put S3 and DynamoDB behind gateway endpoints on day one; add interface
+  endpoints for the services that carry real traffic (ECR, logs, secrets,
+  Session Manager).</li>
+<li>Always pair a private endpoint with private DNS, and disable public
+  access on resources that only private clients use.</li>
+<li>Use peering for a handful of VPCs, and a hub (Transit Gateway, Virtual
+  WAN, NCC) with separate route tables beyond that.</li>
+<li>Connect overlapping networks at the service level (PrivateLink, PSC,
+  Private Link service) instead of renumbering under pressure.</li>
+<li>Run VPNs as two tunnels with BGP, monitor tunnel state, and plan a
+  dedicated link with redundant circuits for steady heavy traffic.</li>
+<li>Tag and review NAT, endpoint, and transfer charges monthly; they hide
+  in "EC2-Other" or "Bandwidth".</li>
+</ul>
+<h2 id="in-production">In production<a class="headerlink" href="#in-production" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Outbound calls to one partner start failing under load.</strong>
+  <em>Detect:</em> AWS <code>ErrorPortAllocation</code> above zero, Azure SNAT connection
+  failures, or Cloud NAT allocation errors in its logs; clients see
+  connect timeouts to one destination only. <em>Cause:</em> too many concurrent
+  connections to the same destination IP, port, and protocol for the NAT
+  addresses. <em>Fix:</em> reuse connections, add NAT IPs (or raise Cloud NAT
+  ports per VM), and spread traffic over destinations where the partner
+  allows.</li>
+<li><strong>Idle connections die with "connection reset by peer".</strong>
+  <em>Detect:</em> <code>IdleTimeoutCount</code> rising on the AWS NAT gateway; resets on
+  the first write after a quiet period. <em>Cause:</em> the connection sat idle
+  longer than the NAT idle timeout. <em>Fix:</em> TCP keepalives or pool idle
+  timeouts below 350 seconds (AWS) or 4 minutes (Azure default).</li>
+<li><strong>The NAT gateway costs more than the servers behind it.</strong>
+  <em>Detect:</em> NAT <code>BytesOutToDestination</code> and processed-bytes charges, with
+  flow logs showing S3, ECR, and log endpoints as top destinations.
+  <em>Cause:</em> AWS service traffic going through NAT. <em>Fix:</em> gateway endpoint
+  for S3, interface endpoints for ECR and logs; check again a month later.</li>
+<li><strong>Instances in one zone lose internet access during a zone event.</strong>
+  <em>Detect:</em> only subnets routed through the failed zone's NAT are
+  affected. <em>Cause:</em> one zonal NAT gateway for all zones. <em>Fix:</em> a NAT
+  gateway per zone with zone-local routes, or regional mode.</li>
+<li><strong>A private endpoint exists but traffic still goes through NAT.</strong>
+  <em>Detect:</em> <code>nslookup</code> of the service name returns a public address from
+  inside the VPC. <em>Cause:</em> private DNS not enabled (AWS), or the
+  <code>privatelink</code> zone not linked to this VNet (Azure). <em>Fix:</em> enable
+  private DNS or link the zone; for on-premises clients, forward the zone
+  to a resolver inbound endpoint.</li>
+<li><strong>VPC A reaches B and B reaches C, but A cannot reach C.</strong>
+  <em>Detect:</em> a route to C's range is missing in A, or points at B.
+  <em>Cause:</em> peering is not transitive. <em>Fix:</em> peer A and C directly, or
+  move to a hub with route tables that allow it.</li>
+<li><strong>Large transfers over the VPN stall while small requests work.</strong>
+  <em>Detect:</em> hangs on big responses; packets larger than the tunnel MTU are
+  dropped. <em>Cause:</em> MTU (1446 on AWS VPN) without MSS clamping on the
+  customer device. <em>Fix:</em> clamp TCP MSS to 1406 or less on the customer
+  gateway.</li>
+</ul>
+<h2 id="important-terminology">Important terminology<a class="headerlink" href="#important-terminology" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Source NAT (SNAT):</strong> rewriting the source address and port of
+  outbound connections to a shared public address.</li>
+<li><strong>Port exhaustion:</strong> no free source port left for a destination on any
+  NAT address.</li>
+<li><strong>Zonal and regional NAT gateway:</strong> AWS NAT gateways bound to one zone,
+  or one gateway that follows workloads across zones.</li>
+<li><strong>Egress-only internet gateway:</strong> outbound-only IPv6 access on AWS.</li>
+<li><strong>NAT64 / DNS64:</strong> translation that lets IPv6-only clients reach IPv4
+  services.</li>
+<li><strong>Gateway endpoint / interface endpoint:</strong> AWS route-based endpoints
+  for S3 and DynamoDB, and PrivateLink network interfaces for most
+  services.</li>
+<li><strong>Private endpoint / service endpoint:</strong> Azure's private IP for one
+  resource, and its older route-based backbone access.</li>
+<li><strong>Private Service Connect:</strong> Google Cloud's private endpoints with
+  address translation.</li>
+<li><strong>Peering:</strong> a direct, non-transitive link between two networks.</li>
+<li><strong>Transit gateway / hub:</strong> a router that many networks attach to once.</li>
+<li><strong>Site-to-site VPN / dedicated link:</strong> IPsec tunnels over the internet,
+  and private circuits (Direct Connect, ExpressRoute, Interconnect).</li>
+<li><strong>BGP:</strong> the routing protocol that exchanges prefixes over VPNs and
+  dedicated links.</li>
+</ul>
+<h2 id="common-mistakes-and-misconceptions">Common mistakes and misconceptions<a class="headerlink" href="#common-mistakes-and-misconceptions" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Treating NAT as a firewall: it allows every outbound destination.</li>
+<li>One NAT gateway for three zones, then a zone outage takes all egress.</li>
+<li>Sending S3, ECR, and logs through NAT for years.</li>
+<li>Creating an interface endpoint but leaving private DNS off.</li>
+<li>Expecting peering to be transitive or to share a peer's NAT or VPN.</li>
+<li>Overlapping ranges that make peering impossible later.</li>
+<li>A single VPN tunnel or circuit treated as highly available.</li>
+<li>Opening a new connection for every outbound request.</li>
+</ul>
+<h2 id="revision-questions">Revision questions<a class="headerlink" href="#revision-questions" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Explain how a NAT gateway maps two private hosts that both use source
+   port 40001 to the same destination, and why an unsolicited inbound
+   packet is dropped.</li>
+<li>Calculation: workers open 1,200 new connections per second to one API
+   endpoint, and each holds a NAT port for 60 seconds. How many
+   concurrent connections is that, and how many public IPs does an AWS NAT
+   gateway need? (72,000; two IPs, since one supports about 55,000.)</li>
+<li>What changes when you replace three zonal NAT gateways with one
+   regional NAT gateway, and what does the regional mode not support?</li>
+<li>Why does S3 traffic through a gateway endpoint cost less than through
+   NAT, and why can't an office network use that gateway endpoint?</li>
+<li>A private endpoint exists for a storage account, but VMs still reach
+   it on a public address. What is missing?</li>
+<li>Five VPCs must all reach shared services and each other, and an office
+   must reach all of them. Compare a peering mesh with a transit gateway
+   in number of connections and in routing control.</li>
+<li>Compare site-to-site VPN and a dedicated link on setup time,
+   bandwidth, encryption, and egress pricing.</li>
+<li>Rank these paths for one gigabyte, cheapest first: same-zone private,
+   NAT to the internet, gateway endpoint, cross-zone, interface endpoint.</li>
+</ol>
+<h2 id="further-learning">Further learning<a class="headerlink" href="#further-learning" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-basics.html">Amazon VPC: NAT gateway basics</a>
+  and <a href="https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html">regional NAT gateways</a></li>
+<li><a href="https://docs.aws.amazon.com/vpc/latest/privatelink/concepts.html">AWS PrivateLink concepts</a></li>
+<li><a href="https://docs.aws.amazon.com/vpc/latest/tgw/what-is-transit-gateway.html">AWS Transit Gateway</a>
+  and <a href="https://docs.aws.amazon.com/vpn/latest/s2svpn/vpn-limits.html">Site-to-Site VPN quotas</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/nat-gateway/nat-overview">Azure NAT Gateway</a>,
+  <a href="https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-overview">private endpoints</a>,
+  and <a href="https://learn.microsoft.com/en-us/azure/virtual-network/virtual-network-peering-overview">VNet peering</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/vpn-gateway/about-gateway-skus">Azure VPN Gateway SKUs</a></li>
+<li><a href="https://docs.cloud.google.com/nat/docs/overview">Google Cloud NAT</a>
+  and <a href="https://docs.cloud.google.com/nat/docs/ports-and-addresses">ports and addresses</a></li>
+<li><a href="https://docs.cloud.google.com/vpc/docs/private-service-connect">Google Cloud: Private Service Connect</a>
+  and <a href="https://docs.cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/overview">Network Connectivity Center</a></li>
+<li><a href="https://docs.cloud.google.com/network-connectivity/docs/interconnect/concepts/overview">Google Cloud Interconnect overview</a></li>
+<li>Next: <a href="../secure-access-to-private-servers/">secure access to private servers</a>. Back to the <a href="../">cloud networking overview</a>.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <nav class="md-content-nav" aria-label="Page navigation">
+    
+      <a href="../firewalls-security-groups-and-network-acls/" class="md-content-nav__link md-content-nav__link--previous" aria-label="Previous: Firewalls, Security Groups, and Network ACLs">
+        <span class="md-content-nav__direction">&larr; Previous</span>
+        <span class="md-content-nav__title">Firewalls, Security Groups, and Network ACLs</span>
+      </a>
+    
+    
+      <a href="../secure-access-to-private-servers/" class="md-content-nav__link md-content-nav__link--next" aria-label="Next: Secure Access to Private Servers">
+        <span class="md-content-nav__direction">Next &rarr;</span>
+        <span class="md-content-nav__title">Secure Access to Private Servers</span>
+      </a>
+    
+  </nav>
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.instant", "navigation.tabs", "navigation.sections", "navigation.prune", "navigation.top", "search.suggest", "search.highlight", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../../javascripts/external-links.js"></script>
+      
+    
+  </body>
+</html>

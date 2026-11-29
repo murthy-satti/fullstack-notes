@@ -1,0 +1,3735 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A practical learning guide to full-stack engineering.">
+      
+      
+        <meta name="author" content="Murthy Satti">
+      
+      
+      
+        <link rel="prev" href="../">
+      
+      
+        <link rel="next" href="../firewalls-security-groups-and-network-acls/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>VPCs, Subnets, and CIDR Planning - Full Stack Engineering Notes</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#vpcs-subnets-and-cidr-planning" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Full Stack Engineering Notes" class="md-header__button md-logo" aria-label="Full Stack Engineering Notes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Full Stack Engineering Notes
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              VPCs, Subnets, and CIDR Planning
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../01-networking-and-protocols/" class="md-tabs__link">
+          
+  
+  
+  Networking and Protocols
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../02-frontend-development/" class="md-tabs__link">
+          
+  
+  
+  Frontend Development
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../03-backend-development/" class="md-tabs__link">
+          
+  
+  
+  Backend Development
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../04-databases/" class="md-tabs__link">
+          
+  
+  
+  Databases
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../05-application-architecture/" class="md-tabs__link">
+          
+  
+  
+  Application Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../06-ai-and-machine-learning/" class="md-tabs__link">
+          
+  
+  
+  AI and Machine Learning
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  
+  Servers and Infrastructure
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../08-devops-and-deployment/" class="md-tabs__link">
+          
+  
+  
+  DevOps and Deployment
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../09-operating-systems-and-linux/" class="md-tabs__link">
+          
+  
+  
+  Operating Systems and Linux
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../10-security-and-testing/" class="md-tabs__link">
+          
+  
+  
+  Security and Testing
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../11-rust-and-systems-programming/" class="md-tabs__link">
+          
+  
+  
+  Rust and Systems Programming
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+
+
+
+
+
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Full Stack Engineering Notes" class="md-nav__button md-logo" aria-label="Full Stack Engineering Notes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Full Stack Engineering Notes
+  </label>
+  
+    <div class="md-nav__home md-nav__home--root">
+      
+        <a href="../../" class="md-nav__link" aria-label="Back to Servers and Infrastructure">
+          <span class="md-ellipsis">&larr; Back to Servers</span>
+        </a>
+      
+    </div>
+  
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../01-networking-and-protocols/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Networking and Protocols
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../02-frontend-development/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frontend Development
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../03-backend-development/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend Development
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../04-databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databases
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../05-application-architecture/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Application Architecture
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../06-ai-and-machine-learning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI and Machine Learning
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        
+          
+          
+        
+        <nav class="md-nav" data-md-level="1" aria-label="Infrastructure module lessons" aria-expanded="true">
+          
+            <div class="md-nav__home md-nav__home--mobile">
+              
+                <a href="../../" class="md-nav__link" aria-label="Back to Servers and Infrastructure">
+                  <span class="md-ellipsis">&larr; Back to Servers</span>
+                </a>
+              
+            </div>
+          
+          
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+                  
+                  
+  
+  
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+    
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                    
+  
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+        
+        
+      
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_9" checked>
+        
+          
+          
+            <label class="md-nav__link" for="__nav_8_9" id="__nav_8_9_label" tabindex="">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cloud Networking
+  
+
+    
+  </span>
+  
+  
+
+              <span class="md-nav__icon md-icon"></span>
+            </label>
+          
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_9_label" aria-expanded="true">
+          
+          
+            <label class="md-nav__title" for="__nav_8_9">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+    Cloud Networking
+  
+
+            </label>
+          
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    VPCs, Subnets, and CIDR Planning
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    VPCs, Subnets, and CIDR Planning
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-it-matters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why it matters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#real-world-usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Real-world usage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-a-virtual-network-is-underneath" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a virtual network is underneath
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-three-providers-compared" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The three providers compared
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cidr-math-worked" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CIDR math, worked
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#public-private-and-isolated-subnets-route-tables-decide" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public, private, and isolated subnets: route tables decide
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#internet-gateways-public-ips-and-ipv6-egress" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Internet gateways, public IPs, and IPv6 egress
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#planning-address-space-for-growth-peering-and-kubernetes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Planning address space for growth, peering, and Kubernetes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#changing-address-space-later" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changing address space later
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-to-use-and-when-not-to-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When to use and when not to use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#practical-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Practical examples
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Practical examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-cidr-calculator-in-javascript" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A CIDR calculator in JavaScript
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#an-aws-vpc-with-every-route-explicit-terraform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An AWS VPC with every route explicit (Terraform)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-azure-equivalent-a-vnet-with-private-subnets-terraform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Azure equivalent: a VNet with private subnets (Terraform)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-google-cloud-custom-mode-vpc-with-secondary-ranges-gcloud" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A Google Cloud custom-mode VPC with secondary ranges (gcloud)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#best-practices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Best practices
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-production" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In production
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#important-terminology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Important terminology
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-mistakes-and-misconceptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common mistakes and misconceptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#revision-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revision questions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#further-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Further learning
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../firewalls-security-groups-and-network-acls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Firewalls, Security Groups, and Network ACLs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../nat-private-endpoints-and-peering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NAT, Private Endpoints, and Peering
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../secure-access-to-private-servers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secure Access to Private Servers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cheat-sheet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cheat Sheet
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../interview-questions-and-answers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Interview Questions and Answers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+
+                  
+                
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../08-devops-and-deployment/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DevOps and Deployment
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../09-operating-systems-and-linux/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operating Systems and Linux
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../10-security-and-testing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and Testing
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../11-rust-and-systems-programming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rust and Systems Programming
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-it-matters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why it matters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#real-world-usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Real-world usage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-a-virtual-network-is-underneath" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a virtual network is underneath
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-three-providers-compared" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The three providers compared
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cidr-math-worked" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CIDR math, worked
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#public-private-and-isolated-subnets-route-tables-decide" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public, private, and isolated subnets: route tables decide
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#internet-gateways-public-ips-and-ipv6-egress" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Internet gateways, public IPs, and IPv6 egress
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#planning-address-space-for-growth-peering-and-kubernetes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Planning address space for growth, peering, and Kubernetes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#changing-address-space-later" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changing address space later
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-to-use-and-when-not-to-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When to use and when not to use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#practical-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Practical examples
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Practical examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-cidr-calculator-in-javascript" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A CIDR calculator in JavaScript
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#an-aws-vpc-with-every-route-explicit-terraform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An AWS VPC with every route explicit (Terraform)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-azure-equivalent-a-vnet-with-private-subnets-terraform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Azure equivalent: a VNet with private subnets (Terraform)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-google-cloud-custom-mode-vpc-with-secondary-ranges-gcloud" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A Google Cloud custom-mode VPC with secondary ranges (gcloud)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#best-practices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Best practices
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-production" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In production
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#important-terminology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Important terminology
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-mistakes-and-misconceptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common mistakes and misconceptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#revision-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revision questions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#further-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Further learning
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="vpcs-subnets-and-cidr-planning">VPCs, Subnets, and CIDR Planning<a class="headerlink" href="#vpcs-subnets-and-cidr-planning" title="Permanent link">&para;</a></h1>
+<p>A virtual private cloud (VPC on AWS and Google Cloud, virtual network or
+VNet on Azure) is an isolated network you define inside a provider's data
+centers: you choose its IP address ranges, divide them into subnets,
+decide with route tables where every packet goes next, and attach
+gateways to the internet and to other networks. Every server, container
+task, load balancer, and managed database you run sits in one. This lesson
+explains how the three big providers model it underneath, the CIDR math
+you need to plan it (with worked numbers and a runnable calculator), how
+route tables pick a next hop, how IPv6 fits in, and how to plan address
+space that still works when you add zones, regions, Kubernetes, peering,
+and an office VPN years later.</p>
+<p>The basic building blocks (a two-zone VPC with public and private subnets
+built with the community Terraform module) are introduced in
+<a href="../../../08-devops-and-deployment/infrastructure-as-code/cloud-building-blocks/">cloud building blocks</a>;
+this page goes underneath them and across providers.</p>
+<h2 id="why-it-matters">Why it matters<a class="headerlink" href="#why-it-matters" title="Permanent link">&para;</a></h2>
+<p>Address space is the one network decision that is nearly impossible to
+change later. On AWS you cannot resize a VPC's CIDR block, only add up to
+five blocks by default; on Azure you cannot change the range of a subnet
+that still holds resources; on every cloud, two networks with overlapping
+ranges cannot be peered or routed to each other. A team that gives every
+environment <code>10.0.0.0/16</code> "because it is the default" discovers the
+problem on the day it needs a VPN to a partner, a peering to a shared
+services VPC, or a merger, and the fix is to rebuild networks.</p>
+<p>Subnet sizing fails in the opposite direction. A <code>/24</code> per tier looked
+generous until each Kubernetes pod took a VPC address and a rolling deploy
+doubled the task count for a few minutes: deploys then fail with "no free
+addresses" at the worst moment. And route tables are where most
+connectivity tickets end: a subnet that silently uses the main route
+table, a default route pointing at the wrong gateway, or a private range
+nobody routed that falls into <code>0.0.0.0/0</code> and disappears.</p>
+<h2 id="real-world-usage">Real-world usage<a class="headerlink" href="#real-world-usage" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Slack (overlapping ranges block connectivity).</strong> In
+  <a href="https://slack.engineering/building-the-next-evolution-of-cloud-networks-at-slack/">Building the next evolution of cloud networks at Slack</a>
+  (2020), Slack's engineers explain that with hundreds of AWS accounts
+  "the mis-management of CIDR ranges meant that we couldn't peer VPCs with
+  overlapping CIDR ranges", which "led to a lot of administrative
+  overhead". They moved to VPCs shared from central networking accounts
+  and a Transit Gateway per region, peered between regions.</li>
+<li><strong>Google Cloud (the VPC is software on every host).</strong> The NSDI 2018
+  paper
+  <a href="https://www.usenix.org/conference/nsdi18/presentation/dalton">Andromeda: Performance, Isolation, and Velocity at Scale in Cloud Network Virtualization</a>
+  describes the network virtualization stack behind Google Cloud VPCs:
+  "Andromeda is designed around a flexible hierarchy of flow processing
+  paths", with a fast path on each host and gateways for the long tail.
+  That design is why a Google VPC can be global and why there is no
+  physical router to size.</li>
+<li><strong>AWS (public IPv4 is now a cost line).</strong> In
+  <a href="https://aws.amazon.com/blogs/aws/new-aws-public-ipv4-address-charge-public-ip-insights/">New - AWS Public IPv4 Address Charge + Public IP Insights</a>,
+  AWS announced that from February 1, 2024 every public IPv4 address is
+  billed per hour, attached or idle, citing the growing scarcity of IPv4.
+  Designs that keep servers on private addresses behind load balancers
+  and NAT, and that add IPv6, became cheaper as well as safer.</li>
+<li><strong>Amazon EKS (pods consume VPC addresses).</strong> The
+  <a href="https://docs.aws.amazon.com/eks/latest/userguide/cni-custom-network.html">EKS custom networking guide</a>
+  exists because the VPC CNI gives every pod a VPC address: when "there's
+  a limited number of IPv4 addresses that are available in the subnet",
+  pods can be placed in other subnets, typically carved from a secondary
+  CIDR block, or the cluster can use IPv6 instead.</li>
+</ul>
+<p><strong>Popular tools and providers:</strong> Amazon VPC with VPC IPAM, Azure Virtual
+Network with Azure Virtual Network Manager (and its IPAM pools), Google
+Cloud VPC with Shared VPC, Terraform (<code>cidrsubnet()</code>), the community
+<code>terraform-aws-modules/vpc</code> module, and the equivalent private networks
+of smaller clouds: Oracle Cloud's virtual cloud networks (VCNs),
+DigitalOcean VPC networks, Hetzner Cloud Networks, and Akamai Cloud VPCs.</p>
+<h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
+<h3 id="what-a-virtual-network-is-underneath">What a virtual network is underneath<a class="headerlink" href="#what-a-virtual-network-is-underneath" title="Permanent link">&para;</a></h3>
+<p>There is no switch with your name on it. Each physical host runs a
+virtual switch (on AWS in the Nitro cards, on Google Cloud in Andromeda,
+on Azure in the host's software-defined networking stack). When your VM
+sends a packet to <code>10.20.33.15</code>, the host looks up which physical machine
+runs that address in your VPC, wraps the packet in an outer packet
+addressed to that machine (encapsulation), and the receiving host unwraps
+it and delivers it. A mapping service tells hosts where every virtual
+address lives. Three consequences follow:</p>
+<ul>
+<li><strong>Layer 3 only.</strong> There is no broadcast, no multicast by default, and
+  no ARP spoofing: Azure's FAQ says plainly that "virtual networks are
+  Layer 3 overlays" without Layer 2 semantics. Tools that rely on
+  broadcast (some clustering software, gratuitous ARP failover) need
+  provider-specific alternatives.</li>
+<li><strong>The router is virtual and everywhere.</strong> The <code>.1</code> address of a subnet
+  is an implicit router implemented on every host; it never becomes a
+  bottleneck, and you never patch it.</li>
+<li><strong>Isolation is enforced by the mapping.</strong> Two customers can both use
+  <code>10.0.0.0/16</code> because each packet is tagged with its VPC before it
+  crosses the physical network.</li>
+</ul>
+<h3 id="the-three-providers-compared">The three providers compared<a class="headerlink" href="#the-three-providers-compared" title="Permanent link">&para;</a></h3>
+<p><img alt="Diagram: three panels. AWS: a VPC 10.20.0.0/16 in us-east-1 is divided across zones a, b, and c, each with its own public /22 and app /20 subnet, because an AWS subnet lives in one zone. Azure: a VNet 10.21.0.0/16 has subnets drawn as bars across zones 1, 2, and 3, because Azure subnets are regional. Google Cloud: one global VPC contains a us-central1 subnet and a europe-west1 subnet, because the network spans regions and subnets are regional. Notes repeat the reserved addresses (5, 5, and 4) and the smallest subnets (/28, /29, /29)." src="../vpc-scope-aws-azure-google.svg" /></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>AWS VPC</th>
+<th>Azure VNet</th>
+<th>Google Cloud VPC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scope of the network</td>
+<td>One region</td>
+<td>One region (spans its availability zones)</td>
+<td>Global</td>
+</tr>
+<tr>
+<td>Scope of a subnet</td>
+<td>One availability zone</td>
+<td>The whole region; each VM picks a zone</td>
+<td>One region, all its zones</td>
+</tr>
+<tr>
+<td>Allowed subnet sizes (IPv4)</td>
+<td><code>/16</code> to <code>/28</code></td>
+<td><code>/29</code> to <code>/2</code></td>
+<td><code>/29</code> up to <code>/4</code> (Google recommends at most <code>/8</code>)</td>
+</tr>
+<tr>
+<td>Network size</td>
+<td>Blocks of <code>/16</code> to <code>/28</code>; 5 blocks by default, up to 50</td>
+<td>One or more address prefixes (address space)</td>
+<td>Defined by its subnets</td>
+</tr>
+<tr>
+<td>Reserved per subnet</td>
+<td>5 (network, router, DNS, future, broadcast)</td>
+<td>5 (network, gateway, two for DNS, broadcast)</td>
+<td>4 in primary ranges (network, gateway, second-to-last, broadcast); none in secondary ranges</td>
+</tr>
+<tr>
+<td>Grow a subnet</td>
+<td>Not possible; add subnets or VPC CIDR blocks</td>
+<td>Only while the subnet is empty</td>
+<td>Expand the primary range in place, never shrink</td>
+</tr>
+<tr>
+<td>Default network</td>
+<td>Default VPC <code>172.31.0.0/16</code> with a public <code>/20</code> per zone</td>
+<td>None</td>
+<td><code>default</code> auto mode network with a <code>/20</code> per region inside <code>10.128.0.0/9</code></td>
+</tr>
+<tr>
+<td>"Public" means</td>
+<td>Subnet route table sends <code>0.0.0.0/0</code> to an internet gateway</td>
+<td>A public IP or explicit outbound method on the resource</td>
+<td>An external IP on the VM (plus the default route)</td>
+</tr>
+<tr>
+<td>IPv6</td>
+<td>Amazon-provided <code>/56</code> per VPC (or <code>/44</code> to <code>/60</code> from IPAM or your own range); subnets <code>/44</code> to <code>/64</code></td>
+<td>Dual stack; subnets exactly <code>/64</code></td>
+<td>Dual stack or IPv6-only; <code>/64</code> per subnet, internal ranges from a <code>/48</code> ULA</td>
+</tr>
+</tbody>
+</table>
+<p>The reserved addresses explain why a <code>/24</code> never holds 256 servers. On
+AWS, in <code>10.20.1.0/24</code>, <code>.0</code> is the network address, <code>.1</code> the VPC router,
+<code>.2</code> the Amazon DNS resolver (the VPC base plus two; the base of every
+subnet plus two is reserved too), <code>.3</code> is held for future use, and <code>.255</code>
+is the broadcast address that a VPC does not support anyway. Azure
+reserves <code>.0</code>, <code>.1</code> (default gateway), <code>.2</code> and <code>.3</code> (to map Azure DNS),
+and the last address. Google Cloud reserves the network address, the
+gateway (<code>.1</code>), the second-to-last address for future use, and the last.</p>
+<h3 id="cidr-math-worked">CIDR math, worked<a class="headerlink" href="#cidr-math-worked" title="Permanent link">&para;</a></h3>
+<p>A CIDR block such as <code>10.20.16.0/20</code> means "the first 20 bits are the
+network, the remaining 12 bits number the hosts". Everything follows from
+powers of two:</p>
+<ul>
+<li>Block size: <code>2^(32 - prefix)</code>. A <code>/20</code> has <code>2^12 = 4,096</code> addresses.</li>
+<li>Subnets of <code>/m</code> inside a <code>/n</code>: <code>2^(m - n)</code>. A <code>/16</code> holds sixteen <code>/20</code>
+  blocks or four <code>/18</code> blocks.</li>
+<li>Alignment: a block must start on a multiple of its own size. <code>/20</code>
+  blocks step by 16 in the third octet (<code>10.20.0.0</code>, <code>10.20.16.0</code>,
+  <code>10.20.32.0</code>); <code>10.20.8.0/20</code> is not a valid network. Given as a VPC
+  CIDR through the AWS CLI or API, it is silently changed to its
+  canonical form, <code>10.20.0.0/20</code>, which is not the range you planned.</li>
+<li>Mask: a <code>/20</code> mask is twenty ones, <code>255.255.240.0</code>. An address is inside
+  the block when <code>address AND mask</code> equals the network address.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Prefix</th>
+<th>Addresses</th>
+<th>Usable on AWS and Azure</th>
+<th>Usable on Google Cloud</th>
+<th>Typical use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/16</code></td>
+<td>65,536</td>
+<td>65,531</td>
+<td>65,532</td>
+<td>A whole VPC (the largest AWS block)</td>
+</tr>
+<tr>
+<td><code>/18</code></td>
+<td>16,384</td>
+<td>16,379</td>
+<td>16,380</td>
+<td>One zone's share of a <code>/16</code></td>
+</tr>
+<tr>
+<td><code>/19</code></td>
+<td>8,192</td>
+<td>8,187</td>
+<td>8,188</td>
+<td>A large app or pod subnet</td>
+</tr>
+<tr>
+<td><code>/20</code></td>
+<td>4,096</td>
+<td>4,091</td>
+<td>4,092</td>
+<td>App subnet; AWS default subnets; Google auto mode subnets</td>
+</tr>
+<tr>
+<td><code>/22</code></td>
+<td>1,024</td>
+<td>1,019</td>
+<td>1,020</td>
+<td>Public or data subnet</td>
+</tr>
+<tr>
+<td><code>/24</code></td>
+<td>256</td>
+<td>251</td>
+<td>252</td>
+<td>A small tier</td>
+</tr>
+<tr>
+<td><code>/26</code></td>
+<td>64</td>
+<td>59</td>
+<td>60</td>
+<td>Minimum <code>AzureBastionSubnet</code></td>
+</tr>
+<tr>
+<td><code>/27</code></td>
+<td>32</td>
+<td>27</td>
+<td>28</td>
+<td>Azure <code>GatewaySubnet</code> (the recommended minimum)</td>
+</tr>
+<tr>
+<td><code>/28</code></td>
+<td>16</td>
+<td>11</td>
+<td>12</td>
+<td>Smallest AWS subnet</td>
+</tr>
+<tr>
+<td><code>/29</code></td>
+<td>8</td>
+<td>not allowed on AWS; 3 on Azure</td>
+<td>4</td>
+<td>Smallest Azure and Google subnet</td>
+</tr>
+</tbody>
+</table>
+<p><img alt="Diagram: the VPC 10.20.0.0/16 with 65,536 addresses is split into four /18 blocks of 16,384 addresses: AZ a 10.20.0.0/18, AZ b 10.20.64.0/18, AZ c 10.20.128.0/18, and a spare 10.20.192.0/18 for a fourth zone. A zoom of AZ a shows a public /22 at 10.20.0.0, free space, the app /20 at 10.20.16.0 with 4,091 usable addresses on AWS, a data /22 at 10.20.32.0, and free space from 10.20.36.0 to 10.20.63.255 for growth. Below, a worked check: 10.20.37.200 in binary is 00001010.00010100.0010 0101.11001000, the /20 mask 255.255.240.0 is twenty ones and twelve zeros, and their AND is 10.20.32.0, the network address, so the first 20 bits match and the address is inside 10.20.32.0 to 10.20.47.255." src="../cidr-plan-taskflow-vpc.svg" /></p>
+<p>Worked example: is <code>10.20.48.1</code> in <code>10.20.32.0/20</code>? Only the third octet
+matters here, because the mask's third octet is <code>240</code> and the fourth is
+<code>0</code>. <code>48</code> is <code>0011 0000</code>; <code>48 AND 240 = 48</code>, not <code>32</code>, so the address
+belongs to the next block, <code>10.20.48.0/20</code>. The range of <code>10.20.32.0/20</code>
+ends at <code>10.20.47.255</code>.</p>
+<h3 id="public-private-and-isolated-subnets-route-tables-decide">Public, private, and isolated subnets: route tables decide<a class="headerlink" href="#public-private-and-isolated-subnets-route-tables-decide" title="Permanent link">&para;</a></h3>
+<p>A subnet is not public because of a checkbox; it is public because of
+where its packets can go. Each provider expresses that differently:</p>
+<ul>
+<li><strong>AWS.</strong> Every subnet is associated with exactly one route table; if
+  you never associate one, it silently uses the VPC's <strong>main route
+  table</strong>. Every table has a <code>local</code> route for each VPC CIDR block. A
+  subnet is public when its table sends <code>0.0.0.0/0</code> to an <strong>internet
+  gateway</strong> (IGW); a private subnet sends it to a NAT gateway; an isolated
+  subnet has no default route at all. The IGW performs one-to-one
+  translation between an instance's private address and its public IPv4
+  address: the instance itself only ever sees <code>10.20.x.y</code>.</li>
+<li><strong>Azure.</strong> Each subnet gets <strong>system routes</strong> automatically: the VNet's
+  address space to "Virtual network", <code>0.0.0.0/0</code> to "Internet", and the
+  unused private ranges (<code>10.0.0.0/8</code>, <code>172.16.0.0/12</code>, <code>192.168.0.0/16</code>,
+  <code>100.64.0.0/10</code>) to "None", which drops them. <strong>User-defined routes</strong>
+  (UDRs) in a route table override them, typically <code>0.0.0.0/0</code> to a
+  firewall's private IP ("Virtual appliance"). Since API versions released
+  after March 31, 2026, new VNets create <strong>private subnets</strong> by default
+  (<code>defaultOutboundAccess = false</code>): VMs get no implicit internet access
+  until you attach a NAT gateway, a public IP, a load balancer outbound
+  rule, or a firewall route.</li>
+<li><strong>Google Cloud.</strong> Routes belong to the VPC network, not to subnets.
+  Subnet routes are created automatically and always win for their
+  ranges; a default route sends <code>0.0.0.0/0</code> to the <strong>default internet
+  gateway</strong>, but only VMs with an external IP (or traffic through Cloud
+  NAT) can use it. Custom static routes can target instances, internal
+  load balancers, or VPN tunnels, and can be scoped to VMs with network
+  tags.</li>
+</ul>
+<p>All three pick a route the same way: the <strong>longest prefix match</strong> wins,
+and only among equal prefixes do priorities apply (on AWS static routes
+beat prefix-list routes, which beat propagated VPN and Direct Connect
+routes; on Azure a UDR beats a BGP route, which beats a system route; on
+Google Cloud a lower priority number wins).</p>
+<p><img alt="Diagram: the app subnet's route table lists 10.20.0.0/16 local, 10.36.0.0/16 to a staging peering, 10.200.0.0/16 to a transit gateway, the S3 prefix list to the S3 endpoint, 0.0.0.0/0 to the NAT gateway, and ::/0 to the egress-only gateway. Five packets: 10.20.33.15 stays local because /16 beats /0; 10.36.4.7 uses the peering; an S3 address uses the endpoint because its prefix is longer than /0; 198.51.100.20 matches only /0 and goes to NAT; 10.40.0.9, a range nobody routed, falls to /0 and never arrives." src="../route-table-longest-prefix.svg" /></p>
+<h3 id="internet-gateways-public-ips-and-ipv6-egress">Internet gateways, public IPs, and IPv6 egress<a class="headerlink" href="#internet-gateways-public-ips-and-ipv6-egress" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Public IPv4 addresses</strong> are translated, not configured on the VM. On
+  AWS an Elastic IP or auto-assigned public address maps one-to-one to a
+  private address at the internet gateway; Azure public IP resources and
+  Google external IPs work the same way. Every public IPv4 address is now
+  a billed resource on AWS, which is one more reason to keep them on load
+  balancers and NAT gateways only.</li>
+<li><strong>IPv6 addresses are global and not translated.</strong> A VM in an IPv6
+  subnet has an address that is reachable if the route table and
+  firewall allow it. For "outbound only" IPv6, AWS has the
+  <strong>egress-only internet gateway</strong>: it lets connections out and their
+  replies back in, and blocks connections that start on the internet.
+  Azure and Google Cloud express the same intent with firewall rules (and
+  Google with internal, ULA-based IPv6 ranges that are not reachable from
+  the internet at all).</li>
+<li><strong>IPv6-only subnets</strong> exist on AWS and Google Cloud. They need a way to
+  reach IPv4-only services: <strong>DNS64</strong> synthesizes IPv6 addresses for
+  IPv4-only names, and <strong>NAT64</strong> on a NAT gateway translates the traffic
+  (AWS NAT gateways and Azure NAT Gateway StandardV2 support NAT64 with
+  the well-known prefix <code>64:ff9b::/96</code>).</li>
+</ul>
+<h3 id="planning-address-space-for-growth-peering-and-kubernetes">Planning address space for growth, peering, and Kubernetes<a class="headerlink" href="#planning-address-space-for-growth-peering-and-kubernetes" title="Permanent link">&para;</a></h3>
+<p>Treat the address plan as an organization-wide document, not a VPC
+setting. A plan that survives years of growth:</p>
+<ol>
+<li><strong>Reserve a supernet per purpose.</strong> For example <code>10.16.0.0/12</code> for
+   cloud production, <code>10.32.0.0/12</code> for non-production, <code>10.200.0.0/16</code>
+   for offices, and <code>10.250.0.0/16</code> for VPN clients. Nothing outside the
+   plan is ever used.</li>
+<li><strong>Give each VPC a <code>/16</code> from its supernet</strong> (or a <code>/18</code> or <code>/19</code> for
+   small ones), unique across every cloud, region, account, and on-premises
+   network, even ones that "will never be connected".</li>
+<li><strong>Inside a VPC, give each zone the same-size block</strong> (a <code>/18</code> each in
+   a <code>/16</code>, leaving the fourth for a future zone) and the same layout of
+   tiers inside it, so routes and firewall rules follow a pattern.</li>
+<li><strong>Leave free space next to each tier</strong> so a subnet can be replaced by
+   a larger one, and keep a spare block for whatever comes next.</li>
+<li><strong>Avoid ranges that collide with tools:</strong> <code>172.17.0.0/16</code> is Docker's
+   default bridge (AWS's own documentation warns that some AWS services
+   use it), <code>192.168.0.0/16</code> is what home routers hand out to people on
+   the VPN, and <code>10.0.0.0/16</code> is everyone's default.</li>
+<li><strong>Record allocations in a tool, not a spreadsheet.</strong> Amazon VPC IPAM
+   and Azure Virtual Network Manager IPAM pools hand out non-overlapping
+   blocks from pools and can enforce them with policy; Terraform's
+   <code>cidrsubnet()</code> keeps the math in code.</li>
+</ol>
+<p>Kubernetes changes the numbers, because pods may take network addresses:</p>
+<table>
+<thead>
+<tr>
+<th>Platform networking</th>
+<th>Where pod addresses come from</th>
+<th>Planning rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Amazon EKS with the VPC CNI</td>
+<td>VPC subnets (each pod gets a VPC IPv4 address; nodes also keep warm spares)</td>
+<td>Size pod subnets for nodes x max pods plus warm addresses, or use a secondary CIDR (often from <code>100.64.0.0/10</code>) with custom networking, or an IPv6 cluster</td>
+</tr>
+<tr>
+<td>GKE (VPC-native)</td>
+<td>A subnet <strong>secondary range</strong> for pods and one for services; on Standard clusters with the default 110 pods per node, each node gets a <code>/24</code> of the pod range</td>
+<td>A <code>/14</code> pod range serves <code>2^(24-14) = 1,024</code> nodes; secondary ranges have no reserved addresses</td>
+</tr>
+<tr>
+<td>AKS with Azure CNI Overlay</td>
+<td>A private overlay CIDR that is not part of the VNet; nodes use VNet addresses</td>
+<td>Only nodes consume VNet space; the overlay range must still not overlap anything the pods talk to</td>
+</tr>
+</tbody>
+</table>
+<p>Worked example: an EKS cluster with 30 nodes running up to 30 pods each
+needs about 900 pod addresses plus warm spares per node, say 1,200. A
+<code>/22</code> (1,019 usable) per zone is too small if one zone must take all
+nodes during a zone failure; a <code>/20</code> per zone (4,091 usable) leaves room
+for surges and growth. The same cluster on GKE Standard would need a pod
+secondary range of <code>/19</code> or larger: 30 nodes x one <code>/24</code> each needs 30
+<code>/24</code> blocks, a <code>/20</code> holds only 16, and a <code>/19</code> holds 32.</p>
+<h3 id="changing-address-space-later">Changing address space later<a class="headerlink" href="#changing-address-space-later" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>AWS</th>
+<th>Azure</th>
+<th>Google Cloud</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>More addresses in the network</td>
+<td>Associate a secondary CIDR block (5 per VPC by default, up to 50), within the RFC 1918 mixing rules</td>
+<td>Add an address prefix to the VNet (peered VNets then need their peering synced)</td>
+<td>Add subnets or secondary ranges anywhere; the network has no single range</td>
+</tr>
+<tr>
+<td>A bigger subnet</td>
+<td>Create a new, larger subnet and move workloads</td>
+<td>Change the prefix only while the subnet is empty</td>
+<td><code>gcloud compute networks subnets expand-ip-range</code> (expand only)</td>
+</tr>
+<tr>
+<td>Fix an overlap with a partner</td>
+<td>Renumber, or hide one side behind private NAT or PrivateLink</td>
+<td>Renumber, or private endpoints</td>
+<td>Renumber, or Private NAT and Private Service Connect</td>
+</tr>
+</tbody>
+</table>
+<p>AWS adds two restrictions to secondary blocks: a VPC created from
+<code>10.0.0.0/8</code> cannot add blocks from <code>172.16.0.0/12</code> or <code>192.168.0.0/16</code>,
+and nothing from <code>198.19.0.0/16</code>, while publicly routable ranges and
+<code>100.64.0.0/10</code> are allowed. Plan secondary blocks with those rules in
+mind.</p>
+<h2 id="when-to-use-and-when-not-to-use">When to use and when not to use<a class="headerlink" href="#when-to-use-and-when-not-to-use" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Choose</th>
+<th>Avoid</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Learning, a throwaway experiment</td>
+<td>The AWS default VPC or Google's <code>default</code> network</td>
+<td>Using them for anything that will be connected to other networks later</td>
+</tr>
+<tr>
+<td>Any production environment</td>
+<td>A custom VPC (Google: custom mode) with a planned, unique range</td>
+<td>Auto mode, the default VPC, or <code>10.0.0.0/16</code> everywhere</td>
+</tr>
+<tr>
+<td>Several environments or teams</td>
+<td>One VPC per environment (or account) from a central plan, connected by a hub</td>
+<td>One huge flat VPC shared by everything without segmentation</td>
+</tr>
+<tr>
+<td>Many accounts or projects that need the same network</td>
+<td>AWS VPC sharing (RAM) or Google Shared VPC</td>
+<td>Dozens of peerings between identical VPCs</td>
+</tr>
+<tr>
+<td>Kubernetes with large pod counts</td>
+<td>Larger pod subnets, secondary ranges, or IPv6</td>
+<td><code>/24</code> subnets shared by nodes and pods</td>
+</tr>
+<tr>
+<td>Regions in more than one continent on Google Cloud</td>
+<td>One global VPC with regional subnets</td>
+<td>A VPC per region joined by VPN when no isolation is needed</td>
+</tr>
+<tr>
+<td>IPv4 scarcity or public-IP cost</td>
+<td>Dual stack now, IPv6-only subnets where software allows</td>
+<td>Public IPv4 on every instance</td>
+</tr>
+</tbody>
+</table>
+<h2 id="practical-examples">Practical examples<a class="headerlink" href="#practical-examples" title="Permanent link">&para;</a></h2>
+<h3 id="a-cidr-calculator-in-javascript">A CIDR calculator in JavaScript<a class="headerlink" href="#a-cidr-calculator-in-javascript" title="Permanent link">&para;</a></h3>
+<p>The calculator below answers the questions you ask while planning: what
+range does a block cover, how many usable addresses does each provider
+give, does an address belong to it, do two blocks overlap, and where do
+my subnets go. It uses plain numbers instead of 32-bit bitwise operators,
+because JavaScript's <code>&amp;</code> and <code>&lt;&lt;</code> work on signed 32-bit integers and turn
+addresses above <code>128.0.0.0</code> negative.</p>
+<div class="highlight"><pre><span></span><code><span class="c1">// cidr.mjs: IPv4 CIDR calculator and subnet planner (Node.js 22+, no dependencies)</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">pathToFileURL</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"node:url"</span><span class="p">;</span>
+
+<span class="c1">// Addresses each provider reserves in every subnet (AWS and Azure: 5, Google Cloud: 4)</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">RESERVED</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">aws</span><span class="o">:</span><span class="w"> </span><span class="mf">5</span><span class="p">,</span><span class="w"> </span><span class="nx">azure</span><span class="o">:</span><span class="w"> </span><span class="mf">5</span><span class="p">,</span><span class="w"> </span><span class="nx">gcp</span><span class="o">:</span><span class="w"> </span><span class="mf">4</span><span class="w"> </span><span class="p">};</span>
+<span class="c1">// Smallest subnet each provider allows</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">MIN_PREFIX</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">aws</span><span class="o">:</span><span class="w"> </span><span class="mf">28</span><span class="p">,</span><span class="w"> </span><span class="nx">azure</span><span class="o">:</span><span class="w"> </span><span class="mf">29</span><span class="p">,</span><span class="w"> </span><span class="nx">gcp</span><span class="o">:</span><span class="w"> </span><span class="mf">29</span><span class="w"> </span><span class="p">};</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">ipToInt</span><span class="p">(</span><span class="nx">ip</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">parts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ip</span><span class="p">.</span><span class="nx">split</span><span class="p">(</span><span class="s2">"."</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">parts</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="mf">4</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="sb">`not an IPv4 address: </span><span class="si">${</span><span class="nx">ip</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">parts</span><span class="p">.</span><span class="nx">reduce</span><span class="p">((</span><span class="nx">acc</span><span class="p">,</span><span class="w"> </span><span class="nx">part</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="sr">/^\d{1,3}$/</span><span class="p">.</span><span class="nx">test</span><span class="p">(</span><span class="nx">part</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">Number</span><span class="p">(</span><span class="nx">part</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">255</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="sb">`bad octet "</span><span class="si">${</span><span class="nx">part</span><span class="si">}</span><span class="sb">" in </span><span class="si">${</span><span class="nx">ip</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">acc</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">256</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nb">Number</span><span class="p">(</span><span class="nx">part</span><span class="p">);</span>
+<span class="w">  </span><span class="p">},</span><span class="w"> </span><span class="mf">0</span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">intToIp</span><span class="p">(</span><span class="nx">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">[</span><span class="mf">24</span><span class="p">,</span><span class="w"> </span><span class="mf">16</span><span class="p">,</span><span class="w"> </span><span class="mf">8</span><span class="p">,</span><span class="w"> </span><span class="mf">0</span><span class="p">].</span><span class="nx">map</span><span class="p">((</span><span class="nx">shift</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">floor</span><span class="p">(</span><span class="nx">n</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">2</span><span class="w"> </span><span class="o">**</span><span class="w"> </span><span class="nx">shift</span><span class="p">)</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mf">256</span><span class="p">).</span><span class="nx">join</span><span class="p">(</span><span class="s2">"."</span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">parseCidr</span><span class="p">(</span><span class="nx">cidr</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">ip</span><span class="p">,</span><span class="w"> </span><span class="nx">len</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">cidr</span><span class="p">.</span><span class="nx">split</span><span class="p">(</span><span class="s2">"/"</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">prefix</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">Number</span><span class="p">(</span><span class="nx">len</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nb">Number</span><span class="p">.</span><span class="nx">isInteger</span><span class="p">(</span><span class="nx">prefix</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">prefix</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">prefix</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">32</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="sb">`bad prefix length in </span><span class="si">${</span><span class="nx">cidr</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">size</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">2</span><span class="w"> </span><span class="o">**</span><span class="w"> </span><span class="p">(</span><span class="mf">32</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">prefix</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">base</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ipToInt</span><span class="p">(</span><span class="nx">ip</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">network</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">base</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="p">(</span><span class="nx">base</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="nx">size</span><span class="p">);</span><span class="w"> </span><span class="c1">// clear the host bits</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">cidr</span><span class="o">:</span><span class="w"> </span><span class="sb">`</span><span class="si">${</span><span class="nx">intToIp</span><span class="p">(</span><span class="nx">network</span><span class="p">)</span><span class="si">}</span><span class="sb">/</span><span class="si">${</span><span class="nx">prefix</span><span class="si">}</span><span class="sb">`</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">canonical</span><span class="o">:</span><span class="w"> </span><span class="nx">network</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">base</span><span class="p">,</span><span class="w"> </span><span class="c1">// false for input such as 10.20.5.0/16</span>
+<span class="w">    </span><span class="nx">prefix</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">network</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">broadcast</span><span class="o">:</span><span class="w"> </span><span class="nx">network</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">size</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">1</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">size</span><span class="p">,</span>
+<span class="w">  </span><span class="p">};</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">usable</span><span class="p">(</span><span class="nx">cidr</span><span class="p">,</span><span class="w"> </span><span class="nx">provider</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">max</span><span class="p">(</span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="nx">parseCidr</span><span class="p">(</span><span class="nx">cidr</span><span class="p">).</span><span class="nx">size</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">RESERVED</span><span class="p">[</span><span class="nx">provider</span><span class="p">]);</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">contains</span><span class="p">(</span><span class="nx">cidr</span><span class="p">,</span><span class="w"> </span><span class="nx">ip</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">block</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">parseCidr</span><span class="p">(</span><span class="nx">cidr</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ipToInt</span><span class="p">(</span><span class="nx">ip</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">n</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="nx">block</span><span class="p">.</span><span class="nx">network</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">n</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="nx">block</span><span class="p">.</span><span class="nx">broadcast</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">overlaps</span><span class="p">(</span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">parseCidr</span><span class="p">(</span><span class="nx">a</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">parseCidr</span><span class="p">(</span><span class="nx">b</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">x</span><span class="p">.</span><span class="nx">network</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="nx">y</span><span class="p">.</span><span class="nx">broadcast</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">y</span><span class="p">.</span><span class="nx">network</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="nx">x</span><span class="p">.</span><span class="nx">broadcast</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">split</span><span class="p">(</span><span class="nx">cidr</span><span class="p">,</span><span class="w"> </span><span class="nx">newPrefix</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">block</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">parseCidr</span><span class="p">(</span><span class="nx">cidr</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">newPrefix</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="nx">block</span><span class="p">.</span><span class="nx">prefix</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="sb">`/</span><span class="si">${</span><span class="nx">newPrefix</span><span class="si">}</span><span class="sb"> is larger than </span><span class="si">${</span><span class="nx">block</span><span class="p">.</span><span class="nx">cidr</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">2</span><span class="w"> </span><span class="o">**</span><span class="w"> </span><span class="p">(</span><span class="mf">32</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">newPrefix</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">out</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[];</span>
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">let</span><span class="w"> </span><span class="nx">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">block</span><span class="p">.</span><span class="nx">network</span><span class="p">;</span><span class="w"> </span><span class="nx">n</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="nx">block</span><span class="p">.</span><span class="nx">broadcast</span><span class="p">;</span><span class="w"> </span><span class="nx">n</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="nx">step</span><span class="p">)</span><span class="w"> </span><span class="nx">out</span><span class="p">.</span><span class="nx">push</span><span class="p">(</span><span class="sb">`</span><span class="si">${</span><span class="nx">intToIp</span><span class="p">(</span><span class="nx">n</span><span class="p">)</span><span class="si">}</span><span class="sb">/</span><span class="si">${</span><span class="nx">newPrefix</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">out</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="c1">// Smallest prefix whose usable addresses (after the provider's reservations) cover `hosts`</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">prefixForHosts</span><span class="p">(</span><span class="nx">hosts</span><span class="p">,</span><span class="w"> </span><span class="nx">provider</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">let</span><span class="w"> </span><span class="nx">prefix</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">MIN_PREFIX</span><span class="p">[</span><span class="nx">provider</span><span class="p">];</span><span class="w"> </span><span class="nx">prefix</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span><span class="w"> </span><span class="nx">prefix</span><span class="o">--</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="mf">2</span><span class="w"> </span><span class="o">**</span><span class="w"> </span><span class="p">(</span><span class="mf">32</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">prefix</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">RESERVED</span><span class="p">[</span><span class="nx">provider</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="nx">hosts</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">prefix</span><span class="p">;</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="sb">`</span><span class="si">${</span><span class="nx">hosts</span><span class="si">}</span><span class="sb"> hosts do not fit in IPv4`</span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="c1">// Place subnets inside a parent block, largest first, so every block stays aligned</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">plan</span><span class="p">(</span><span class="nx">parentCidr</span><span class="p">,</span><span class="w"> </span><span class="nx">requests</span><span class="p">,</span><span class="w"> </span><span class="nx">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"aws"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">parent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">parseCidr</span><span class="p">(</span><span class="nx">parentCidr</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">wanted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">requests</span>
+<span class="w">    </span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">r</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="p">...</span><span class="nx">r</span><span class="p">,</span><span class="w"> </span><span class="nx">prefix</span><span class="o">:</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">prefix</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="nx">prefixForHosts</span><span class="p">(</span><span class="nx">r</span><span class="p">.</span><span class="nx">hosts</span><span class="p">,</span><span class="w"> </span><span class="nx">provider</span><span class="p">)</span><span class="w"> </span><span class="p">}))</span>
+<span class="w">    </span><span class="p">.</span><span class="nx">sort</span><span class="p">((</span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">a</span><span class="p">.</span><span class="nx">prefix</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">b</span><span class="p">.</span><span class="nx">prefix</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">let</span><span class="w"> </span><span class="nx">cursor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">parent</span><span class="p">.</span><span class="nx">network</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">wanted</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">r</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">size</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">2</span><span class="w"> </span><span class="o">**</span><span class="w"> </span><span class="p">(</span><span class="mf">32</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">prefix</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">cursor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">ceil</span><span class="p">(</span><span class="nx">cursor</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nx">size</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">size</span><span class="p">;</span><span class="w"> </span><span class="c1">// align to the block size</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">cursor</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">size</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">1</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="nx">parent</span><span class="p">.</span><span class="nx">broadcast</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="sb">`no room for </span><span class="si">${</span><span class="nx">r</span><span class="p">.</span><span class="nx">name</span><span class="si">}</span><span class="sb"> (/</span><span class="si">${</span><span class="nx">r</span><span class="p">.</span><span class="nx">prefix</span><span class="si">}</span><span class="sb">) in </span><span class="si">${</span><span class="nx">parent</span><span class="p">.</span><span class="nx">cidr</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">cidr</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`</span><span class="si">${</span><span class="nx">intToIp</span><span class="p">(</span><span class="nx">cursor</span><span class="p">)</span><span class="si">}</span><span class="sb">/</span><span class="si">${</span><span class="nx">r</span><span class="p">.</span><span class="nx">prefix</span><span class="si">}</span><span class="sb">`</span><span class="p">;</span>
+<span class="w">    </span><span class="nx">cursor</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="nx">size</span><span class="p">;</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">name</span><span class="p">,</span><span class="w"> </span><span class="nx">cidr</span><span class="p">,</span><span class="w"> </span><span class="nx">usable</span><span class="o">:</span><span class="w"> </span><span class="nx">size</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">RESERVED</span><span class="p">[</span><span class="nx">provider</span><span class="p">]</span><span class="w"> </span><span class="p">};</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">used</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">cursor</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">parent</span><span class="p">.</span><span class="nx">network</span><span class="p">;</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">subnets</span><span class="o">:</span><span class="w"> </span><span class="nx">result</span><span class="p">,</span><span class="w"> </span><span class="nx">free</span><span class="o">:</span><span class="w"> </span><span class="nx">parent</span><span class="p">.</span><span class="nx">size</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">used</span><span class="p">,</span><span class="w"> </span><span class="nx">nextFree</span><span class="o">:</span><span class="w"> </span><span class="nx">intToIp</span><span class="p">(</span><span class="nx">cursor</span><span class="p">)</span><span class="w"> </span><span class="p">};</span>
+<span class="p">}</span>
+
+<span class="c1">// Command line: node cidr.mjs info|contains|overlaps|split|plan ...</span>
+<span class="c1">// (skipped when another module imports this file)</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">runDirectly</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">process</span><span class="p">.</span><span class="nx">argv</span><span class="p">[</span><span class="mf">1</span><span class="p">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">import</span><span class="p">.</span><span class="nx">meta</span><span class="p">.</span><span class="nx">url</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">pathToFileURL</span><span class="p">(</span><span class="nx">process</span><span class="p">.</span><span class="nx">argv</span><span class="p">[</span><span class="mf">1</span><span class="p">]).</span><span class="nx">href</span><span class="p">;</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">runDirectly</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">cli</span><span class="p">(</span><span class="nx">process</span><span class="p">.</span><span class="nx">argv</span><span class="p">.</span><span class="nx">slice</span><span class="p">(</span><span class="mf">2</span><span class="p">));</span>
+<span class="w">  </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="nx">err</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">console</span><span class="p">.</span><span class="nx">error</span><span class="p">(</span><span class="sb">`error: </span><span class="si">${</span><span class="nx">err</span><span class="p">.</span><span class="nx">message</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">process</span><span class="p">.</span><span class="nx">exit</span><span class="p">(</span><span class="mf">1</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">cli</span><span class="p">([</span><span class="nx">cmd</span><span class="p">,</span><span class="w"> </span><span class="p">...</span><span class="nx">args</span><span class="p">])</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">cmd</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"info"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">parseCidr</span><span class="p">(</span><span class="nx">args</span><span class="p">[</span><span class="mf">0</span><span class="p">]);</span>
+<span class="w">    </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">({</span>
+<span class="w">      </span><span class="nx">cidr</span><span class="o">:</span><span class="w"> </span><span class="nx">b</span><span class="p">.</span><span class="nx">cidr</span><span class="p">,</span>
+<span class="w">      </span><span class="nx">canonical</span><span class="o">:</span><span class="w"> </span><span class="nx">b</span><span class="p">.</span><span class="nx">canonical</span><span class="p">,</span>
+<span class="w">      </span><span class="nx">first</span><span class="o">:</span><span class="w"> </span><span class="nx">intToIp</span><span class="p">(</span><span class="nx">b</span><span class="p">.</span><span class="nx">network</span><span class="p">),</span>
+<span class="w">      </span><span class="nx">last</span><span class="o">:</span><span class="w"> </span><span class="nx">intToIp</span><span class="p">(</span><span class="nx">b</span><span class="p">.</span><span class="nx">broadcast</span><span class="p">),</span>
+<span class="w">      </span><span class="nx">total</span><span class="o">:</span><span class="w"> </span><span class="nx">b</span><span class="p">.</span><span class="nx">size</span><span class="p">,</span>
+<span class="w">      </span><span class="nx">usableAws</span><span class="o">:</span><span class="w"> </span><span class="nx">usable</span><span class="p">(</span><span class="nx">b</span><span class="p">.</span><span class="nx">cidr</span><span class="p">,</span><span class="w"> </span><span class="s2">"aws"</span><span class="p">),</span>
+<span class="w">      </span><span class="nx">usableAzure</span><span class="o">:</span><span class="w"> </span><span class="nx">usable</span><span class="p">(</span><span class="nx">b</span><span class="p">.</span><span class="nx">cidr</span><span class="p">,</span><span class="w"> </span><span class="s2">"azure"</span><span class="p">),</span>
+<span class="w">      </span><span class="nx">usableGcp</span><span class="o">:</span><span class="w"> </span><span class="nx">usable</span><span class="p">(</span><span class="nx">b</span><span class="p">.</span><span class="nx">cidr</span><span class="p">,</span><span class="w"> </span><span class="s2">"gcp"</span><span class="p">),</span>
+<span class="w">    </span><span class="p">});</span>
+<span class="w">  </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">cmd</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"contains"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">contains</span><span class="p">(</span><span class="nx">args</span><span class="p">[</span><span class="mf">0</span><span class="p">],</span><span class="w"> </span><span class="nx">args</span><span class="p">[</span><span class="mf">1</span><span class="p">]));</span>
+<span class="w">  </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">cmd</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"overlaps"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">overlaps</span><span class="p">(</span><span class="nx">args</span><span class="p">[</span><span class="mf">0</span><span class="p">],</span><span class="w"> </span><span class="nx">args</span><span class="p">[</span><span class="mf">1</span><span class="p">]));</span>
+<span class="w">  </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">cmd</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"split"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">split</span><span class="p">(</span><span class="nx">args</span><span class="p">[</span><span class="mf">0</span><span class="p">],</span><span class="w"> </span><span class="nb">Number</span><span class="p">(</span><span class="nx">args</span><span class="p">[</span><span class="mf">1</span><span class="p">])).</span><span class="nx">join</span><span class="p">(</span><span class="s2">"\n"</span><span class="p">));</span>
+<span class="w">  </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">cmd</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"plan"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// node cidr.mjs plan 10.20.0.0/18 public=250 app=3000 data=200</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">requests</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">args</span><span class="p">.</span><span class="nx">slice</span><span class="p">(</span><span class="mf">1</span><span class="p">).</span><span class="nx">map</span><span class="p">((</span><span class="nx">a</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">name</span><span class="p">,</span><span class="w"> </span><span class="nx">hosts</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">a</span><span class="p">.</span><span class="nx">split</span><span class="p">(</span><span class="s2">"="</span><span class="p">);</span>
+<span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="p">,</span><span class="w"> </span><span class="nx">hosts</span><span class="o">:</span><span class="w"> </span><span class="nb">Number</span><span class="p">(</span><span class="nx">hosts</span><span class="p">)</span><span class="w"> </span><span class="p">};</span>
+<span class="w">    </span><span class="p">});</span>
+<span class="w">    </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">plan</span><span class="p">(</span><span class="nx">args</span><span class="p">[</span><span class="mf">0</span><span class="p">],</span><span class="w"> </span><span class="nx">requests</span><span class="p">,</span><span class="w"> </span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">PROVIDER</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s2">"aws"</span><span class="p">));</span>
+<span class="w">  </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">console</span><span class="p">.</span><span class="nx">error</span><span class="p">(</span><span class="s2">"usage: node cidr.mjs info|contains|overlaps|split|plan ..."</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">process</span><span class="p">.</span><span class="nx">exit</span><span class="p">(</span><span class="mf">1</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Running it (output from Node.js 22):</p>
+<div class="highlight"><pre><span></span><code>$<span class="w"> </span>node<span class="w"> </span>cidr.mjs<span class="w"> </span>info<span class="w"> </span><span class="m">10</span>.20.8.0/20<span class="w">      </span><span class="c1"># a typo: not aligned to a /20 boundary</span>
+<span class="o">{</span>
+<span class="w">  </span>cidr:<span class="w"> </span><span class="s1">'10.20.0.0/20'</span>,
+<span class="w">  </span>canonical:<span class="w"> </span>false,
+<span class="w">  </span>first:<span class="w"> </span><span class="s1">'10.20.0.0'</span>,
+<span class="w">  </span>last:<span class="w"> </span><span class="s1">'10.20.15.255'</span>,
+<span class="w">  </span>total:<span class="w"> </span><span class="m">4096</span>,
+<span class="w">  </span>usableAws:<span class="w"> </span><span class="m">4091</span>,
+<span class="w">  </span>usableAzure:<span class="w"> </span><span class="m">4091</span>,
+<span class="w">  </span>usableGcp:<span class="w"> </span><span class="m">4092</span>
+<span class="o">}</span>
+$<span class="w"> </span>node<span class="w"> </span>cidr.mjs<span class="w"> </span>contains<span class="w"> </span><span class="m">10</span>.20.32.0/20<span class="w"> </span><span class="m">10</span>.20.48.1
+<span class="nb">false</span>
+$<span class="w"> </span>node<span class="w"> </span>cidr.mjs<span class="w"> </span>overlaps<span class="w"> </span><span class="m">10</span>.20.0.0/16<span class="w"> </span><span class="m">10</span>.20.128.0/17<span class="w">    </span><span class="c1"># a "new" VPC inside an old one</span>
+<span class="nb">true</span>
+$<span class="w"> </span>node<span class="w"> </span>cidr.mjs<span class="w"> </span>plan<span class="w"> </span><span class="m">10</span>.20.0.0/18<span class="w"> </span><span class="nv">public</span><span class="o">=</span><span class="m">900</span><span class="w"> </span><span class="nv">app</span><span class="o">=</span><span class="m">3000</span><span class="w"> </span><span class="nv">data</span><span class="o">=</span><span class="m">500</span>
+<span class="o">{</span>
+<span class="w">  </span>subnets:<span class="w"> </span><span class="o">[</span>
+<span class="w">    </span><span class="o">{</span><span class="w"> </span>name:<span class="w"> </span><span class="s1">'app'</span>,<span class="w"> </span>cidr:<span class="w"> </span><span class="s1">'10.20.0.0/20'</span>,<span class="w"> </span>usable:<span class="w"> </span><span class="m">4091</span><span class="w"> </span><span class="o">}</span>,
+<span class="w">    </span><span class="o">{</span><span class="w"> </span>name:<span class="w"> </span><span class="s1">'public'</span>,<span class="w"> </span>cidr:<span class="w"> </span><span class="s1">'10.20.16.0/22'</span>,<span class="w"> </span>usable:<span class="w"> </span><span class="m">1019</span><span class="w"> </span><span class="o">}</span>,
+<span class="w">    </span><span class="o">{</span><span class="w"> </span>name:<span class="w"> </span><span class="s1">'data'</span>,<span class="w"> </span>cidr:<span class="w"> </span><span class="s1">'10.20.20.0/23'</span>,<span class="w"> </span>usable:<span class="w"> </span><span class="m">507</span><span class="w"> </span><span class="o">}</span>
+<span class="w">  </span><span class="o">]</span>,
+<span class="w">  </span>free:<span class="w"> </span><span class="m">10752</span>,
+<span class="w">  </span>nextFree:<span class="w"> </span><span class="s1">'10.20.22.0'</span>
+<span class="o">}</span>
+$<span class="w"> </span>node<span class="w"> </span>cidr.mjs<span class="w"> </span>plan<span class="w"> </span><span class="m">10</span>.20.0.0/24<span class="w"> </span><span class="nv">a</span><span class="o">=</span><span class="m">200</span><span class="w"> </span><span class="nv">b</span><span class="o">=</span><span class="m">100</span>
+error:<span class="w"> </span>no<span class="w"> </span>room<span class="w"> </span><span class="k">for</span><span class="w"> </span>b<span class="w"> </span><span class="o">(</span>/25<span class="o">)</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">10</span>.20.0.0/24
+</code></pre></div>
+<p>The planner allocates the largest blocks first: because every block size
+is a power of two and each later block is no larger than the one before,
+the cursor stays aligned and nothing is wasted between subnets. The
+<code>plan</code> output for 3,000 app hosts is a <code>/20</code>, because a <code>/21</code> holds only
+2,043 usable addresses on AWS.</p>
+<h3 id="an-aws-vpc-with-every-route-explicit-terraform">An AWS VPC with every route explicit (Terraform)<a class="headerlink" href="#an-aws-vpc-with-every-route-explicit-terraform" title="Permanent link">&para;</a></h3>
+<p>This version avoids the community module so that every piece is visible:
+one <code>/18</code> per zone, three tiers per zone computed with <code>cidrsubnet()</code>,
+dual-stack public and app subnets, an empty main route table, and an
+explicit route table for every subnet.</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># network/vpc.tf: TaskFlow VPC, three tiers in three zones, dual-stack, every route explicit</span>
+<span class="nb">terraform</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">required_version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"&gt;= 1.11"</span>
+<span class="w">  </span><span class="nb">required_providers</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nb">aws</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="na">source</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="s2">"hashicorp/aws"</span>
+<span class="w">      </span><span class="na">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"~&gt; 6.0"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kr">provider</span><span class="w"> </span><span class="nv">"aws"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">region</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"us-east-1"</span>
+<span class="p">}</span>
+
+<span class="kr">variable</span><span class="w"> </span><span class="nv">"vpc_cidr"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">type</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="kt">string</span>
+<span class="w">  </span><span class="na">default</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"10.20.0.0/16"</span>
+<span class="p">}</span>
+
+<span class="nb">locals</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">azs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"us-east-1a", "us-east-1b", "us-east-1c"</span><span class="p">]</span>
+
+<span class="c1">  # One /18 per zone (indexes 0-2); index 3 (10.20.192.0/18) stays free for a fourth zone</span>
+<span class="w">  </span><span class="na">zone_blocks</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="err">for</span><span class="w"> </span><span class="err">i</span><span class="p">,</span><span class="w"> </span><span class="err">az</span><span class="w"> </span><span class="err">in</span><span class="w"> </span><span class="nv">local.azs</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="nf">cidrsubnet</span><span class="p">(</span><span class="nv">var.vpc_cidr</span><span class="p">,</span><span class="w"> </span><span class="m">2</span><span class="p">,</span><span class="w"> </span><span class="err">i</span><span class="p">)]</span>
+
+<span class="c1">  # Inside each /18: public = first /22, app = second /20, data = ninth /22</span>
+<span class="w">  </span><span class="na">public_cidrs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="err">for</span><span class="w"> </span><span class="err">b</span><span class="w"> </span><span class="err">in</span><span class="w"> </span><span class="nv">local.zone_blocks</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="nf">cidrsubnet</span><span class="p">(</span><span class="err">b</span><span class="p">,</span><span class="w"> </span><span class="m">4</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">)]</span><span class="c1"> # 10.20.0.0/22, 10.20.64.0/22, ...</span>
+<span class="w">  </span><span class="na">app_cidrs</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="err">for</span><span class="w"> </span><span class="err">b</span><span class="w"> </span><span class="err">in</span><span class="w"> </span><span class="nv">local.zone_blocks</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="nf">cidrsubnet</span><span class="p">(</span><span class="err">b</span><span class="p">,</span><span class="w"> </span><span class="m">2</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">)]</span><span class="c1"> # 10.20.16.0/20, 10.20.80.0/20, ...</span>
+<span class="w">  </span><span class="na">data_cidrs</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="err">for</span><span class="w"> </span><span class="err">b</span><span class="w"> </span><span class="err">in</span><span class="w"> </span><span class="nv">local.zone_blocks</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="nf">cidrsubnet</span><span class="p">(</span><span class="err">b</span><span class="p">,</span><span class="w"> </span><span class="m">4</span><span class="p">,</span><span class="w"> </span><span class="m">8</span><span class="p">)]</span><span class="c1"> # 10.20.32.0/22, 10.20.96.0/22, ...</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_vpc"</span><span class="w"> </span><span class="nv">"main"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">cidr_block</span><span class="w">                       </span><span class="o">=</span><span class="w"> </span><span class="nv">var.vpc_cidr</span>
+<span class="w">  </span><span class="na">assign_generated_ipv6_cidr_block</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">true</span><span class="c1"> # Amazon-provided /56</span>
+<span class="w">  </span><span class="na">enable_dns_support</span><span class="w">               </span><span class="o">=</span><span class="w"> </span><span class="no">true</span>
+<span class="w">  </span><span class="na">enable_dns_hostnames</span><span class="w">             </span><span class="o">=</span><span class="w"> </span><span class="no">true</span>
+<span class="w">  </span><span class="nb">tags</span><span class="w">                             </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">Name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"taskflow-prod"</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="c1"># Keep the main route table empty (local routes only): a subnet that is never</span>
+<span class="c1"># associated with a table falls back to it and must not reach the internet by accident</span>
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_default_route_table"</span><span class="w"> </span><span class="nv">"main"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">default_route_table_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_vpc.main.default_route_table_id</span>
+<span class="w">  </span><span class="nb">tags</span><span class="w">                   </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">Name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"taskflow-prod-main-unused"</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_internet_gateway"</span><span class="w"> </span><span class="nv">"igw"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">vpc_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_vpc.main.id</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_egress_only_internet_gateway"</span><span class="w"> </span><span class="nv">"eigw"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">vpc_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_vpc.main.id</span><span class="c1"> # outbound-only IPv6, like NAT but without translation</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_subnet"</span><span class="w"> </span><span class="nv">"public"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">count</span><span class="w">                   </span><span class="o">=</span><span class="w"> </span><span class="nf">length</span><span class="p">(</span><span class="nv">local.azs</span><span class="p">)</span>
+<span class="w">  </span><span class="na">vpc_id</span><span class="w">                  </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_vpc.main.id</span>
+<span class="w">  </span><span class="na">availability_zone</span><span class="w">       </span><span class="o">=</span><span class="w"> </span><span class="nv">local.azs[count.index</span><span class="p">]</span>
+<span class="w">  </span><span class="na">cidr_block</span><span class="w">              </span><span class="o">=</span><span class="w"> </span><span class="nv">local.public_cidrs[count.index</span><span class="p">]</span>
+<span class="w">  </span><span class="na">ipv6_cidr_block</span><span class="w">         </span><span class="o">=</span><span class="w"> </span><span class="nf">cidrsubnet</span><span class="p">(</span><span class="nv">aws_vpc.main.ipv6_cidr_block</span><span class="p">,</span><span class="w"> </span><span class="m">8</span><span class="p">,</span><span class="w"> </span><span class="nv">count.index</span><span class="p">)</span>
+<span class="w">  </span><span class="na">map_public_ip_on_launch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">false</span><span class="c1"> # load balancers and NAT gateways get their own addresses</span>
+<span class="w">  </span><span class="nb">tags</span><span class="w">                    </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">Name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"taskflow-public-${local.azs[count.index]}", tier = "public"</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_subnet"</span><span class="w"> </span><span class="nv">"app"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">count</span><span class="w">                           </span><span class="o">=</span><span class="w"> </span><span class="nf">length</span><span class="p">(</span><span class="nv">local.azs</span><span class="p">)</span>
+<span class="w">  </span><span class="na">vpc_id</span><span class="w">                          </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_vpc.main.id</span>
+<span class="w">  </span><span class="na">availability_zone</span><span class="w">               </span><span class="o">=</span><span class="w"> </span><span class="nv">local.azs[count.index</span><span class="p">]</span>
+<span class="w">  </span><span class="na">cidr_block</span><span class="w">                      </span><span class="o">=</span><span class="w"> </span><span class="nv">local.app_cidrs[count.index</span><span class="p">]</span>
+<span class="w">  </span><span class="na">ipv6_cidr_block</span><span class="w">                 </span><span class="o">=</span><span class="w"> </span><span class="nf">cidrsubnet</span><span class="p">(</span><span class="nv">aws_vpc.main.ipv6_cidr_block</span><span class="p">,</span><span class="w"> </span><span class="m">8</span><span class="p">,</span><span class="w"> </span><span class="m">16</span><span class="w"> </span><span class="err">+</span><span class="w"> </span><span class="nv">count.index</span><span class="p">)</span>
+<span class="w">  </span><span class="na">assign_ipv6_address_on_creation</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">true</span>
+<span class="w">  </span><span class="nb">tags</span><span class="w">                            </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">Name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"taskflow-app-${local.azs[count.index]}", tier = "app"</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_subnet"</span><span class="w"> </span><span class="nv">"data"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">count</span><span class="w">             </span><span class="o">=</span><span class="w"> </span><span class="nf">length</span><span class="p">(</span><span class="nv">local.azs</span><span class="p">)</span>
+<span class="w">  </span><span class="na">vpc_id</span><span class="w">            </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_vpc.main.id</span>
+<span class="w">  </span><span class="na">availability_zone</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">local.azs[count.index</span><span class="p">]</span>
+<span class="w">  </span><span class="na">cidr_block</span><span class="w">        </span><span class="o">=</span><span class="w"> </span><span class="nv">local.data_cidrs[count.index</span><span class="p">]</span>
+<span class="w">  </span><span class="nb">tags</span><span class="w">              </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">Name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"taskflow-data-${local.azs[count.index]}", tier = "data"</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="c1"># Public tier: both default routes to the internet gateway</span>
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_route_table"</span><span class="w"> </span><span class="nv">"public"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">vpc_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_vpc.main.id</span>
+<span class="w">  </span><span class="nb">route</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="na">cidr_block</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"0.0.0.0/0"</span>
+<span class="w">    </span><span class="na">gateway_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_internet_gateway.igw.id</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="nb">route</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="na">ipv6_cidr_block</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"::/0"</span>
+<span class="w">    </span><span class="na">gateway_id</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_internet_gateway.igw.id</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="nb">tags</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">Name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"taskflow-public"</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="c1"># App tier: IPv6 out through the egress-only gateway; the IPv4 default route to a</span>
+<span class="c1"># NAT gateway is added in nat.tf (see the NAT page)</span>
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_route_table"</span><span class="w"> </span><span class="nv">"app"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">count</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="nf">length</span><span class="p">(</span><span class="nv">local.azs</span><span class="p">)</span>
+<span class="w">  </span><span class="na">vpc_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_vpc.main.id</span>
+<span class="w">  </span><span class="nb">route</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="na">ipv6_cidr_block</span><span class="w">        </span><span class="o">=</span><span class="w"> </span><span class="s2">"::/0"</span>
+<span class="w">    </span><span class="na">egress_only_gateway_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_egress_only_internet_gateway.eigw.id</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="nb">tags</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">Name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"taskflow-app-${local.azs[count.index]}"</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="c1"># Data tier: an explicit table with only the local routes</span>
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_route_table"</span><span class="w"> </span><span class="nv">"data"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">vpc_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_vpc.main.id</span>
+<span class="w">  </span><span class="nb">tags</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">Name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"taskflow-data"</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_route_table_association"</span><span class="w"> </span><span class="nv">"public"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">count</span><span class="w">          </span><span class="o">=</span><span class="w"> </span><span class="nf">length</span><span class="p">(</span><span class="nv">local.azs</span><span class="p">)</span>
+<span class="w">  </span><span class="na">subnet_id</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_subnet.public[count.index].id</span>
+<span class="w">  </span><span class="na">route_table_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_route_table.public.id</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_route_table_association"</span><span class="w"> </span><span class="nv">"app"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">count</span><span class="w">          </span><span class="o">=</span><span class="w"> </span><span class="nf">length</span><span class="p">(</span><span class="nv">local.azs</span><span class="p">)</span>
+<span class="w">  </span><span class="na">subnet_id</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_subnet.app[count.index].id</span>
+<span class="w">  </span><span class="na">route_table_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_route_table.app[count.index].id</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_route_table_association"</span><span class="w"> </span><span class="nv">"data"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">count</span><span class="w">          </span><span class="o">=</span><span class="w"> </span><span class="nf">length</span><span class="p">(</span><span class="nv">local.azs</span><span class="p">)</span>
+<span class="w">  </span><span class="na">subnet_id</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_subnet.data[count.index].id</span>
+<span class="w">  </span><span class="na">route_table_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_route_table.data.id</span>
+<span class="p">}</span>
+
+<span class="kr">output</span><span class="w"> </span><span class="nv">"subnets"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="na">public</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">local.public_cidrs</span>
+<span class="w">    </span><span class="na">app</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="nv">local.app_cidrs</span>
+<span class="w">    </span><span class="na">data</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="nv">local.data_cidrs</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li><code>cidrsubnet(prefix, newbits, netnum)</code> adds <code>newbits</code> to the prefix and
+  picks block number <code>netnum</code>: <code>cidrsubnet("10.20.0.0/18", 2, 1)</code> is the
+  second <code>/20</code>, <code>10.20.16.0/20</code>; <code>cidrsubnet("10.20.0.0/18", 4, 8)</code> is
+  the ninth <code>/22</code>, <code>10.20.32.0/22</code>. <code>terraform console</code> evaluates them
+  before you apply anything.</li>
+<li>The IPv6 subnets take <code>/64</code> blocks out of the VPC's <code>/56</code>
+  (<code>cidrsubnet(ipv6_cidr_block, 8, n)</code>), numbered so that public subnets
+  use 0 to 2 and app subnets 16 to 18.</li>
+<li><code>aws_default_route_table</code> adopts the main route table and removes any
+  routes it had, so a forgotten association can never inherit an internet
+  route.</li>
+<li>The configuration validates with Terraform 1.17.2 and AWS provider
+  6.74.0. The NAT gateway route for the app tier is in the
+  <a href="../nat-private-endpoints-and-peering/#practical-examples">NAT page</a>.</li>
+</ul>
+<h3 id="the-azure-equivalent-a-vnet-with-private-subnets-terraform">The Azure equivalent: a VNet with private subnets (Terraform)<a class="headerlink" href="#the-azure-equivalent-a-vnet-with-private-subnets-terraform" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># network/vnet.tf: the Azure equivalent, one VNet whose subnets span every zone in the region</span>
+<span class="nb">terraform</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">required_version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"&gt;= 1.11"</span>
+<span class="w">  </span><span class="nb">required_providers</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nb">azurerm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="na">source</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="s2">"hashicorp/azurerm"</span>
+<span class="w">      </span><span class="na">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"~&gt; 4.0"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kr">provider</span><span class="w"> </span><span class="nv">"azurerm"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">features</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">  </span><span class="na">subscription_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">var.subscription_id</span>
+<span class="p">}</span>
+
+<span class="kr">variable</span><span class="w"> </span><span class="nv">"subscription_id"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kt">string</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"azurerm_resource_group"</span><span class="w"> </span><span class="nv">"net"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">name</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="s2">"rg-taskflow-network"</span>
+<span class="w">  </span><span class="na">location</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"eastus2"</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"azurerm_virtual_network"</span><span class="w"> </span><span class="nv">"main"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">name</span><span class="w">                </span><span class="o">=</span><span class="w"> </span><span class="s2">"vnet-taskflow-prod"</span>
+<span class="w">  </span><span class="na">location</span><span class="w">            </span><span class="o">=</span><span class="w"> </span><span class="nv">azurerm_resource_group.net.location</span>
+<span class="w">  </span><span class="na">resource_group_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">azurerm_resource_group.net.name</span>
+<span class="w">  </span><span class="na">address_space</span><span class="w">       </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"10.21.0.0/16"</span><span class="p">]</span><span class="c1"> # must not overlap the AWS VPC 10.20.0.0/16</span>
+<span class="p">}</span>
+
+<span class="c1"># Azure requires these exact names for Bastion and VPN gateways</span>
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"azurerm_subnet"</span><span class="w"> </span><span class="nv">"bastion"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">name</span><span class="w">                 </span><span class="o">=</span><span class="w"> </span><span class="s2">"AzureBastionSubnet"</span>
+<span class="w">  </span><span class="na">resource_group_name</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="nv">azurerm_resource_group.net.name</span>
+<span class="w">  </span><span class="na">virtual_network_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">azurerm_virtual_network.main.name</span>
+<span class="w">  </span><span class="na">address_prefixes</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"10.21.0.0/26"</span><span class="p">]</span><span class="c1"> # /26 is the minimum for Azure Bastion</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"azurerm_subnet"</span><span class="w"> </span><span class="nv">"gateway"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">name</span><span class="w">                 </span><span class="o">=</span><span class="w"> </span><span class="s2">"GatewaySubnet"</span>
+<span class="w">  </span><span class="na">resource_group_name</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="nv">azurerm_resource_group.net.name</span>
+<span class="w">  </span><span class="na">virtual_network_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">azurerm_virtual_network.main.name</span>
+<span class="w">  </span><span class="na">address_prefixes</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"10.21.1.0/27"</span><span class="p">]</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"azurerm_subnet"</span><span class="w"> </span><span class="nv">"app"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">name</span><span class="w">                            </span><span class="o">=</span><span class="w"> </span><span class="s2">"snet-app"</span>
+<span class="w">  </span><span class="na">resource_group_name</span><span class="w">             </span><span class="o">=</span><span class="w"> </span><span class="nv">azurerm_resource_group.net.name</span>
+<span class="w">  </span><span class="na">virtual_network_name</span><span class="w">            </span><span class="o">=</span><span class="w"> </span><span class="nv">azurerm_virtual_network.main.name</span>
+<span class="w">  </span><span class="na">address_prefixes</span><span class="w">                </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"10.21.16.0/20"</span><span class="p">]</span>
+<span class="w">  </span><span class="na">default_outbound_access_enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">false</span><span class="c1"> # private subnet: outbound needs a NAT gateway</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"azurerm_subnet"</span><span class="w"> </span><span class="nv">"data"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">name</span><span class="w">                              </span><span class="o">=</span><span class="w"> </span><span class="s2">"snet-data"</span>
+<span class="w">  </span><span class="na">resource_group_name</span><span class="w">               </span><span class="o">=</span><span class="w"> </span><span class="nv">azurerm_resource_group.net.name</span>
+<span class="w">  </span><span class="na">virtual_network_name</span><span class="w">              </span><span class="o">=</span><span class="w"> </span><span class="nv">azurerm_virtual_network.main.name</span>
+<span class="w">  </span><span class="na">address_prefixes</span><span class="w">                  </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"10.21.32.0/22"</span><span class="p">]</span>
+<span class="w">  </span><span class="na">default_outbound_access_enabled</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="no">false</span>
+<span class="w">  </span><span class="na">private_endpoint_network_policies</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Enabled"</span><span class="c1"> # let NSGs and route tables apply to private endpoints</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Set <code>default_outbound_access_enabled = false</code> explicitly even though new
+API versions default to private subnets: tools that pin older API
+versions (Terraform providers can) leave the property unset, which means
+"allowed". Changing it later only affects a VM after it is stopped and
+deallocated. Validated with AzureRM provider 4.81.0.</p>
+<h3 id="a-google-cloud-custom-mode-vpc-with-secondary-ranges-gcloud">A Google Cloud custom-mode VPC with secondary ranges (gcloud)<a class="headerlink" href="#a-google-cloud-custom-mode-vpc-with-secondary-ranges-gcloud" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># gcp-network.sh: custom-mode VPC, a dual-stack subnet with GKE ranges, then grow it</span>
+gcloud<span class="w"> </span>compute<span class="w"> </span>networks<span class="w"> </span>create<span class="w"> </span>taskflow-vpc<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--subnet-mode<span class="o">=</span>custom<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--bgp-routing-mode<span class="o">=</span>regional<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--enable-ula-internal-ipv6
+
+<span class="c1"># Primary range for nodes and VMs; secondary ranges for pods and services</span>
+<span class="c1"># (100.64.0.0/10 addresses keep pod ranges out of the RFC 1918 plan)</span>
+gcloud<span class="w"> </span>compute<span class="w"> </span>networks<span class="w"> </span>subnets<span class="w"> </span>create<span class="w"> </span>app-us-central1<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--network<span class="o">=</span>taskflow-vpc<span class="w"> </span>--region<span class="o">=</span>us-central1<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--range<span class="o">=</span><span class="m">10</span>.22.32.0/20<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--secondary-range<span class="o">=</span><span class="nv">pods</span><span class="o">=</span><span class="m">100</span>.64.0.0/14,services<span class="o">=</span><span class="m">100</span>.68.0.0/20<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--stack-type<span class="o">=</span>IPV4_IPV6<span class="w"> </span>--ipv6-access-type<span class="o">=</span>INTERNAL<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--enable-private-ip-google-access
+
+<span class="c1"># Later: grow the primary range from /20 to /19 (10.22.32.0/19 must not overlap anything)</span>
+gcloud<span class="w"> </span>compute<span class="w"> </span>networks<span class="w"> </span>subnets<span class="w"> </span>expand-ip-range<span class="w"> </span>app-us-central1<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--region<span class="o">=</span>us-central1<span class="w"> </span>--prefix-length<span class="o">=</span><span class="m">19</span>
+</code></pre></div>
+<p><code>--enable-private-ip-google-access</code> lets VMs without external addresses
+reach Google APIs. Expansion is one-way: a subnet can grow into free
+space next to it, never shrink.</p>
+<h2 id="best-practices">Best practices<a class="headerlink" href="#best-practices" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Write the address plan first, organization-wide, with a supernet per
+  purpose and a unique <code>/16</code> (or smaller) per VPC; never reuse a range,
+  even between "unrelated" environments.</li>
+<li>Give every zone the same-size block and the same tier layout, and keep
+  a spare block for another zone or tier.</li>
+<li>Size subnets for peak plus surge: rolling deploys, blue-green
+  environments, and pods all take addresses temporarily.</li>
+<li>Keep only load balancers and NAT gateways in public subnets; give
+  nothing else a public IPv4 address.</li>
+<li>Associate every subnet with an explicit route table and leave the
+  main route table without an internet route.</li>
+<li>Use custom-mode networks; delete or ignore default networks in
+  production accounts and projects (an organization policy can skip
+  creating them).</li>
+<li>Add IPv6 now where your software supports it; it removes the address
+  pressure that drives most renumbering.</li>
+<li>Keep VPCs, subnets, and routes in Terraform, and compute ranges with
+  <code>cidrsubnet()</code> or an IPAM pool rather than typing them.</li>
+</ul>
+<h2 id="in-production">In production<a class="headerlink" href="#in-production" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Deploys fail with "insufficient free addresses" in one zone.</strong>
+  <em>Detect:</em> ECS or EKS events about subnet capacity;
+  <code>AvailableIpAddressCount</code> near zero for that subnet. <em>Cause:</em> subnets
+  sized for steady state, not for rolling surges or pod density.
+  <em>Fix:</em> add a larger subnet (or a secondary CIDR block) and move
+  workloads; next time size for peak x 2.</li>
+<li><strong>A peering or VPN cannot be created, or routes are ignored.</strong>
+  <em>Detect:</em> the request fails with an overlap error, or the more specific
+  local route wins. <em>Cause:</em> both networks use the same range (often the
+  default <code>10.0.0.0/16</code> or <code>172.31.0.0/16</code>). <em>Fix:</em> renumber one side, or
+  connect through PrivateLink, Private Service Connect, or private NAT;
+  then adopt a central plan with an IPAM tool.</li>
+<li><strong>Containers on a VM cannot reach some private addresses.</strong>
+  <em>Detect:</em> timeouts only from inside Docker, only for <code>172.17.x.x</code>
+  destinations. <em>Cause:</em> the VPC or a peered network uses
+  <code>172.17.0.0/16</code>, which Docker's bridge also claims, so the host routes
+  those packets to the bridge. <em>Fix:</em> move Docker's default address pool
+  (<code>default-address-pools</code> in <code>daemon.json</code>) or stop using that range.</li>
+<li><strong>A "private" subnet reaches the internet directly.</strong>
+  <em>Detect:</em> flow logs show traffic from private addresses leaving
+  through the internet gateway; instances got public IPs. <em>Cause:</em> the
+  subnet was never associated with its route table and fell back to a
+  main route table that had a <code>0.0.0.0/0</code> route to the IGW. <em>Fix:</em>
+  explicit associations for every subnet, an empty main table, and
+  <code>map_public_ip_on_launch = false</code>.</li>
+<li><strong>New Azure VMs cannot download packages after a template update.</strong>
+  <em>Detect:</em> timeouts to package mirrors and Windows activation failures
+  in a newly created VNet only. <em>Cause:</em> the new API version made the
+  subnets private (<code>defaultOutboundAccess = false</code>) and nothing provides
+  outbound access. <em>Fix:</em> attach a NAT gateway (or a firewall route) to
+  the subnet; do not rely on implicit outbound access.</li>
+<li><strong>GKE cannot add nodes although the subnet has free addresses.</strong>
+  <em>Detect:</em> node pool scale-up errors about IP space. <em>Cause:</em> the pod
+  secondary range is exhausted (each node takes a <code>/24</code> by default).
+  <em>Fix:</em> add an additional pod range to the cluster or lower the maximum
+  pods per node; plan pod ranges from node counts.</li>
+<li><strong>Adding a secondary CIDR block is rejected.</strong>
+  <em>Detect:</em> an error that the block is restricted. <em>Cause:</em> RFC 1918
+  mixing rules (a <code>10.0.0.0/8</code> VPC cannot add <code>192.168.0.0/16</code>) or a route
+  table already has a route for that range. <em>Fix:</em> pick a block from the
+  same RFC 1918 range, or from <code>100.64.0.0/10</code>.</li>
+</ul>
+<h2 id="important-terminology">Important terminology<a class="headerlink" href="#important-terminology" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>VPC / VNet:</strong> a provider's isolated virtual network with
+  customer-chosen address ranges.</li>
+<li><strong>CIDR block:</strong> an address range written as a prefix and a length, such
+  as <code>10.20.16.0/20</code>.</li>
+<li><strong>Prefix length / mask:</strong> how many leading bits identify the network
+  (<code>/20</code> = <code>255.255.240.0</code>).</li>
+<li><strong>Subnet:</strong> a slice of the network's range; zonal on AWS, regional on
+  Azure and Google Cloud.</li>
+<li><strong>Reserved addresses:</strong> addresses the provider keeps in each subnet (5
+  on AWS and Azure, 4 on Google Cloud).</li>
+<li><strong>Route table / route:</strong> destination prefixes and next hops; the most
+  specific match wins.</li>
+<li><strong>Main route table:</strong> the AWS table used by any subnet without an
+  explicit association.</li>
+<li><strong>Internet gateway:</strong> the AWS VPC component that translates between
+  private and public IPv4 addresses and routes to the internet.</li>
+<li><strong>Egress-only internet gateway:</strong> outbound-only IPv6 access on AWS.</li>
+<li><strong>Secondary CIDR block / secondary range:</strong> extra ranges added to a VPC
+  (AWS) or a subnet (Google Cloud, for pods and services).</li>
+<li><strong>Default outbound access:</strong> Azure's implicit internet access for VMs,
+  disabled by default in new VNets' private subnets.</li>
+<li><strong>IPAM:</strong> IP address management; pools that allocate non-overlapping
+  blocks (Amazon VPC IPAM, Azure Virtual Network Manager IPAM).</li>
+<li><strong>Encapsulation / overlay:</strong> wrapping virtual-network packets inside
+  packets addressed to physical hosts.</li>
+</ul>
+<h2 id="common-mistakes-and-misconceptions">Common mistakes and misconceptions<a class="headerlink" href="#common-mistakes-and-misconceptions" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Using the default VPC or <code>10.0.0.0/16</code> for production and every
+  environment.</li>
+<li>Counting 256 usable addresses in a <code>/24</code>, or forgetting that pods and
+  rolling deploys take addresses.</li>
+<li>Typing a block that is not aligned (<code>10.20.8.0/20</code>) and getting a
+  silently "corrected" range you did not plan.</li>
+<li>Thinking an AWS subnet can span zones, or that an Azure subnet is
+  zonal.</li>
+<li>Believing a subnet is private because of its name, while its route
+  table (or the main table) points to an internet gateway.</li>
+<li>Planning IPv4 only, then running out of private space in large
+  container platforms.</li>
+<li>Assuming you can shrink or freely resize subnets later on every cloud.</li>
+<li>Forgetting VPN client pools and office ranges in the address plan.</li>
+</ul>
+<h2 id="revision-questions">Revision questions<a class="headerlink" href="#revision-questions" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Compare the scope of a network and a subnet on AWS, Azure, and Google
+   Cloud, and explain how that changes the way you spread a service
+   across three zones.</li>
+<li>List the five reserved addresses in an AWS <code>/24</code> and what each is for.
+   How many usable addresses does a <code>/22</code> have on AWS and on Google Cloud?
+   (1,019 and 1,020.)</li>
+<li>Is <code>10.20.47.255</code> inside <code>10.20.32.0/20</code>? Is <code>10.20.48.0</code>? Show the
+   AND with the mask.</li>
+<li>A packet to <code>10.36.4.7</code> leaves a subnet whose route table has
+   <code>10.20.0.0/16 local</code>, <code>10.36.0.0/16 pcx-...</code>, and <code>0.0.0.0/0 nat-...</code>.
+   Which route is used and why?</li>
+<li>Calculation: a team needs three zones, each with a public tier for 50
+   addresses, an app tier for 2,500 tasks at peak, and a data tier for 300
+   endpoints, on AWS. Which prefix does each tier need, and does it fit in
+   a <code>/18</code> per zone? (Public <code>/26</code> (59 usable), app <code>/20</code> (<code>/21</code> gives only
+   2,043), data <code>/23</code> (507); together 64 + 4,096 + 512 = 4,672 addresses,
+   which fits easily in a <code>/18</code> of 16,384.)</li>
+<li>Why does a GKE pod range of <code>/14</code> support about 1,024 nodes by
+   default?</li>
+<li>What happens to a new Azure VM in a VNet created with a 2026 API
+   version if nobody attaches a NAT gateway, and why did Microsoft make
+   that change?</li>
+<li>Your VPC is <code>10.0.0.0/16</code> and a partner's is too. List three ways to
+   connect specific services between them.</li>
+</ol>
+<h2 id="further-learning">Further learning<a class="headerlink" href="#further-learning" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://docs.aws.amazon.com/vpc/latest/userguide/vpc-cidr-blocks.html">Amazon VPC: VPC CIDR blocks</a>
+  and <a href="https://docs.aws.amazon.com/vpc/latest/userguide/subnet-sizing.html">subnet CIDR blocks</a></li>
+<li><a href="https://docs.aws.amazon.com/vpc/latest/userguide/route-tables-priority.html">Amazon VPC: How route priority works</a></li>
+<li><a href="https://docs.aws.amazon.com/vpc/latest/userguide/amazon-vpc-limits.html">Amazon VPC quotas</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/virtual-network/virtual-networks-faq">Azure Virtual Network FAQ</a>
+  and <a href="https://learn.microsoft.com/en-us/azure/virtual-network/virtual-networks-udr-overview">virtual network traffic routing</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/virtual-network/ip-services/default-outbound-access">Azure: Default outbound access</a></li>
+<li><a href="https://docs.cloud.google.com/vpc/docs/subnets">Google Cloud: Subnets</a>
+  and <a href="https://docs.cloud.google.com/vpc/docs/routes">routes</a></li>
+<li><a href="https://docs.cloud.google.com/kubernetes-engine/docs/concepts/alias-ips">Google Cloud: VPC-native clusters and alias IP ranges</a></li>
+<li><a href="https://developer.hashicorp.com/terraform/language/functions/cidrsubnet">Terraform: cidrsubnet function</a></li>
+<li>Next: <a href="../firewalls-security-groups-and-network-acls/">firewalls, security groups, and network ACLs</a>. Back to the <a href="../">cloud networking overview</a>.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <nav class="md-content-nav" aria-label="Page navigation">
+    
+      <a href="../" class="md-content-nav__link md-content-nav__link--previous" aria-label="Previous: Introduction">
+        <span class="md-content-nav__direction">&larr; Previous</span>
+        <span class="md-content-nav__title">Introduction</span>
+      </a>
+    
+    
+      <a href="../firewalls-security-groups-and-network-acls/" class="md-content-nav__link md-content-nav__link--next" aria-label="Next: Firewalls, Security Groups, and Network ACLs">
+        <span class="md-content-nav__direction">Next &rarr;</span>
+        <span class="md-content-nav__title">Firewalls, Security Groups, and Network ACLs</span>
+      </a>
+    
+  </nav>
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.instant", "navigation.tabs", "navigation.sections", "navigation.prune", "navigation.top", "search.suggest", "search.highlight", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../../javascripts/external-links.js"></script>
+      
+    
+  </body>
+</html>

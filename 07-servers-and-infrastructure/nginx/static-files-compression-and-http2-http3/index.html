@@ -1,0 +1,3236 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A practical learning guide to full-stack engineering.">
+      
+      
+        <meta name="author" content="Murthy Satti">
+      
+      
+      
+        <link rel="prev" href="../nginx-architecture-and-request-processing/">
+      
+      
+        <link rel="next" href="../proxying-upstreams-and-caching/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Static Files, Compression, HTTP/2 and HTTP/3 - Full Stack Engineering Notes</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#static-files-compression-http2-and-http3" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Full Stack Engineering Notes" class="md-header__button md-logo" aria-label="Full Stack Engineering Notes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Full Stack Engineering Notes
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Static Files, Compression, HTTP/2 and HTTP/3
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../01-networking-and-protocols/" class="md-tabs__link">
+          
+  
+  
+  Networking and Protocols
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../02-frontend-development/" class="md-tabs__link">
+          
+  
+  
+  Frontend Development
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../03-backend-development/" class="md-tabs__link">
+          
+  
+  
+  Backend Development
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../04-databases/" class="md-tabs__link">
+          
+  
+  
+  Databases
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../05-application-architecture/" class="md-tabs__link">
+          
+  
+  
+  Application Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../06-ai-and-machine-learning/" class="md-tabs__link">
+          
+  
+  
+  AI and Machine Learning
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  
+  Servers and Infrastructure
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../08-devops-and-deployment/" class="md-tabs__link">
+          
+  
+  
+  DevOps and Deployment
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../09-operating-systems-and-linux/" class="md-tabs__link">
+          
+  
+  
+  Operating Systems and Linux
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../10-security-and-testing/" class="md-tabs__link">
+          
+  
+  
+  Security and Testing
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../11-rust-and-systems-programming/" class="md-tabs__link">
+          
+  
+  
+  Rust and Systems Programming
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+
+
+
+
+
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Full Stack Engineering Notes" class="md-nav__button md-logo" aria-label="Full Stack Engineering Notes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Full Stack Engineering Notes
+  </label>
+  
+    <div class="md-nav__home md-nav__home--root">
+      
+        <a href="../../" class="md-nav__link" aria-label="Back to Servers and Infrastructure">
+          <span class="md-ellipsis">&larr; Back to Servers</span>
+        </a>
+      
+    </div>
+  
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../01-networking-and-protocols/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Networking and Protocols
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../02-frontend-development/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frontend Development
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../03-backend-development/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend Development
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../04-databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databases
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../05-application-architecture/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Application Architecture
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../06-ai-and-machine-learning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI and Machine Learning
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        
+          
+          
+        
+        <nav class="md-nav" data-md-level="1" aria-label="Infrastructure module lessons" aria-expanded="true">
+          
+            <div class="md-nav__home md-nav__home--mobile">
+              
+                <a href="../../" class="md-nav__link" aria-label="Back to Servers and Infrastructure">
+                  <span class="md-ellipsis">&larr; Back to Servers</span>
+                </a>
+              
+            </div>
+          
+          
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+                  
+                  
+  
+  
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+    
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                    
+  
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+        
+        
+      
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_4" checked>
+        
+          
+          
+            <label class="md-nav__link" for="__nav_8_4" id="__nav_8_4_label" tabindex="">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nginx
+  
+
+    
+  </span>
+  
+  
+
+              <span class="md-nav__icon md-icon"></span>
+            </label>
+          
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_4_label" aria-expanded="true">
+          
+          
+            <label class="md-nav__title" for="__nav_8_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+    Nginx
+  
+
+            </label>
+          
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../nginx-architecture-and-request-processing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nginx Architecture and Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Static Files, Compression, HTTP/2 and HTTP/3
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Static Files, Compression, HTTP/2 and HTTP/3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-it-matters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why it matters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#real-world-usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Real-world usage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#from-uri-to-file-path-root-alias-and-try_files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        From URI to file path: root, alias, and try_files
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cache-headers-per-file-type" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cache headers per file type
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#from-disk-to-socket-sendfile-tcp_nopush-open_file_cache" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        From disk to socket: sendfile, tcp_nopush, open_file_cache
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#compression-what-it-costs-and-saves" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compression: what it costs and saves
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#http2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HTTP/2
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#http3-and-quic" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HTTP/3 and QUIC
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-to-use-and-when-not-to-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When to use and when not to use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#practical-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Practical examples
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Practical examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#taskflow-web-on-nginx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TaskFlow Web on Nginx
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#precompress-at-build-time" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Precompress at build time
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#check-what-the-server-sends" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Check what the server sends
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#best-practices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Best practices
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-production" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In production
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#important-terminology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Important terminology
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-mistakes-and-misconceptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common mistakes and misconceptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#revision-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revision questions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#further-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Further learning
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../proxying-upstreams-and-caching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proxying, Caching and Protecting Upstreams
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cheat-sheet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cheat Sheet
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../interview-questions-and-answers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Interview Questions and Answers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+
+                  
+                
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../08-devops-and-deployment/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DevOps and Deployment
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../09-operating-systems-and-linux/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operating Systems and Linux
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../10-security-and-testing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and Testing
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../11-rust-and-systems-programming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rust and Systems Programming
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-it-matters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why it matters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#real-world-usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Real-world usage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#from-uri-to-file-path-root-alias-and-try_files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        From URI to file path: root, alias, and try_files
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cache-headers-per-file-type" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cache headers per file type
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#from-disk-to-socket-sendfile-tcp_nopush-open_file_cache" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        From disk to socket: sendfile, tcp_nopush, open_file_cache
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#compression-what-it-costs-and-saves" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compression: what it costs and saves
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#http2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HTTP/2
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#http3-and-quic" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HTTP/3 and QUIC
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-to-use-and-when-not-to-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When to use and when not to use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#practical-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Practical examples
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Practical examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#taskflow-web-on-nginx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TaskFlow Web on Nginx
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#precompress-at-build-time" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Precompress at build time
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#check-what-the-server-sends" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Check what the server sends
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#best-practices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Best practices
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-production" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In production
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#important-terminology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Important terminology
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-mistakes-and-misconceptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common mistakes and misconceptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#revision-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revision questions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#further-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Further learning
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="static-files-compression-http2-and-http3">Static Files, Compression, HTTP/2 and HTTP/3<a class="headerlink" href="#static-files-compression-http2-and-http3" title="Permanent link">&para;</a></h1>
+<p>Serving files is the job Nginx was built for, and it is still where it
+beats an application server by the widest margin. This lesson follows a
+request for TaskFlow Web's JavaScript bundle from disk to the browser:
+how <code>root</code>, <code>alias</code>, and <code>try_files</code> turn a URI into a path, how
+<code>sendfile</code> moves the file without copying it through Nginx, which cache
+headers each file type needs, how gzip, Brotli, and zstd compare (with
+measured numbers), and what HTTP/2 and HTTP/3 change on the wire.</p>
+<p>The deployment side of static sites (content hashes, upload order, CDN
+invalidation, preview deploys) is covered in
+<a href="../../../08-devops-and-deployment/deployment-strategies/deploying-frontends-and-static-sites/">deploying frontends and static sites</a>,
+and the caching rules themselves in
+<a href="../../../05-application-architecture/caching/http-and-cdn-caching/">HTTP and CDN caching</a>.
+This lesson is about what Nginx does with those files.</p>
+<h2 id="why-it-matters">Why it matters<a class="headerlink" href="#why-it-matters" title="Permanent link">&para;</a></h2>
+<p>A Vite build of TaskFlow Web is one HTML file and a few hundred
+kilobytes of JavaScript and CSS. Served badly, every page view
+downloads it all again, uncompressed, over a fresh connection.
+Served well, the bundle travels once per release at a third of its size
+and is then read from the browser cache for a year, while <code>index.html</code>
+costs a tiny revalidation. The difference shows up in Core Web Vitals,
+in egress bills, and in how many requests one small server can handle.
+The settings are few, but several defaults work against you:
+<code>sendfile</code> and <code>gzip</code> are off, <code>gzip_types</code> covers only HTML, and
+HTTP/2 is off until you set <code>http2 on</code> (in <code>http</code> or per <code>server</code>).</p>
+<h2 id="real-world-usage">Real-world usage<a class="headerlink" href="#real-world-usage" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Vite</strong> writes hashed files to <code>dist/assets/</code> and its
+  <a href="https://vite.dev/guide/static-deploy">static deploy guide</a> assumes a
+  server or CDN that serves them, which is the setup below.</li>
+<li><strong>Brotli support in Nginx is a third-party module.</strong> Google's
+  <a href="https://github.com/google/ngx_brotli">ngx_brotli</a> provides
+  <code>brotli</code> and <code>brotli_static</code>; Ubuntu 26.04 packages it as
+  <code>libnginx-mod-http-brotli-filter</code> and <code>-static</code> in universe
+  (<a href="https://packages.ubuntu.com/search?keywords=libnginx-mod-http-brotli&amp;searchon=names&amp;suite=all&amp;section=all">packages.ubuntu.com</a>),
+  while nginx.org's own module packages do not include it.</li>
+<li><strong>Browsers:</strong> Brotli is supported by Chrome 50+, Firefox 44+, and
+  Safari 11+; zstd content encoding by Chrome 123+, Firefox 126+, and
+  Safari on macOS and iOS 26.3+
+  (<a href="https://caniuse.com/zstd">caniuse: zstd</a>).</li>
+<li><strong>HTTP/3 in Nginx</strong> has existed since 1.25.0 and is still described
+  as "experimental support" in the
+  <a href="https://nginx.org/en/docs/http/ngx_http_v3_module.html">ngx_http_v3_module</a>
+  documentation, which also notes that "the module cannot be built on
+  the Win32 platform"; nginx.org's Linux packages include it. Several
+  2026 security releases fixed HTTP/3 bugs, so keep it patched if you
+  enable it.</li>
+</ul>
+<p><strong>Popular tools and providers:</strong> Nginx (<code>gzip</code>, <code>gzip_static</code>,
+<code>http2</code>, <code>http3</code>), ngx_brotli, Caddy, CDNs that compress and speak
+HTTP/3 at the edge (Cloudflare, CloudFront, Fastly, Bunny), object
+storage behind a CDN (S3, Cloudflare R2), and static hosts such as
+Netlify, Vercel, and Cloudflare Pages.</p>
+<h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
+<h3 id="from-uri-to-file-path-root-alias-and-try_files">From URI to file path: root, alias, and try_files<a class="headerlink" href="#from-uri-to-file-path-root-alias-and-try_files" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Directive</th>
+<th>Path for <code>/assets/app.js</code> in <code>location /assets/</code></th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>root /srv/taskflow-web/current;</code></td>
+<td><code>/srv/taskflow-web/current/assets/app.js</code></td>
+<td>Appends the <strong>whole</strong> URI to the root</td>
+</tr>
+<tr>
+<td><code>alias /srv/taskflow-web/current/assets/;</code></td>
+<td><code>/srv/taskflow-web/current/assets/app.js</code></td>
+<td>Replaces the <strong>matched location prefix</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Use <code>root</code> whenever the URI maps directly onto the directory tree, and
+<code>alias</code> only when it does not. <code>alias</code> has a classic trap, verified on
+1.31.10:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># /etc/nginx/snippets/alias-trap.conf: an off-by-slash path traversal</span>
+<span class="k">location</span><span class="w"> </span><span class="s">/files</span><span class="w"> </span><span class="p">{</span><span class="w">                 </span><span class="c1"># no trailing slash on the location...</span>
+<span class="w">    </span><span class="kn">alias</span><span class="w"> </span><span class="s">/srv/data/files/</span><span class="p">;</span><span class="w">       </span><span class="c1"># ...but one on the alias</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>A request for <code>/files../secret.txt</code> matches the prefix <code>/files</code>, the
+prefix is replaced, and Nginx opens <code>/srv/data/files/../secret.txt</code>,
+which is <code>/srv/data/secret.txt</code>: it returned the secret with status 200.
+With <code>location /files/</code> (matching slashes on both) the same request
+returned 404. Keep the trailing slashes consistent, or use <code>root</code>.</p>
+<p><code>try_files $uri $uri/ /index.html;</code> is the single-page-app fallback:
+serve the file if it exists, then a directory index, otherwise hand the
+route to React. For <code>/assets/</code>, use <code>try_files $uri =404;</code> so a missing
+chunk is a real 404 and not HTML with a 200, which the browser would
+try to execute.</p>
+<h3 id="cache-headers-per-file-type">Cache headers per file type<a class="headerlink" href="#cache-headers-per-file-type" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Files</th>
+<th>Header Nginx should send</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/assets/*-&lt;hash&gt;.js</code>, <code>.css</code>, fonts</td>
+<td><code>Cache-Control: public, max-age=31536000, immutable</code></td>
+<td>The name changes with the content</td>
+</tr>
+<tr>
+<td><code>index.html</code> and SPA routes</td>
+<td><code>Cache-Control: no-cache</code></td>
+<td>Revalidate every time; a <code>304</code> is tiny</td>
+</tr>
+<tr>
+<td><code>favicon.ico</code>, <code>robots.txt</code>, <code>manifest.webmanifest</code></td>
+<td><code>Cache-Control: public, max-age=3600</code></td>
+<td>Unhashed, may change</td>
+</tr>
+<tr>
+<td><code>sw.js</code></td>
+<td><code>Cache-Control: no-cache</code></td>
+<td>Service worker updates must be seen</td>
+</tr>
+</tbody>
+</table>
+<p>Nginx adds an <code>ETag</code> (from the file's modification time and size) and
+<code>Last-Modified</code> to every static response (<code>etag on</code> by default), and
+answers <code>If-None-Match</code> or <code>If-Modified-Since</code> with <code>304 Not Modified</code>.
+When Nginx compresses a response on the fly, it weakens the ETag to
+<code>W/"..."</code>, because the bytes on the wire differ from the file.</p>
+<p>Atomic deploys with a symlink (<code>/srv/taskflow-web/current</code> pointing at
+<code>releases/&lt;id&gt;</code>) work with <code>root</code>, because Nginx resolves the path on
+each request. Two caveats: <code>open_file_cache</code> can keep serving files
+from the old release until <code>open_file_cache_valid</code> (60 seconds by
+default) expires, and FastCGI apps need <code>$realpath_root</code> instead of
+<code>$document_root</code> to see the new target.</p>
+<h3 id="from-disk-to-socket-sendfile-tcp_nopush-open_file_cache">From disk to socket: sendfile, tcp_nopush, open_file_cache<a class="headerlink" href="#from-disk-to-socket-sendfile-tcp_nopush-open_file_cache" title="Permanent link">&para;</a></h3>
+<p><img alt="Diagram: with sendfile off, data goes from disk to the kernel page cache, is copied by read into an nginx buffer of output_buffers 2 32k in user space, and copied by write back into the kernel socket buffer before the network card sends it: 2 system calls and 2 CPU copies per 32 KB chunk; with sendfile on, data goes from disk to the page cache and the kernel moves it with sendfile straight to the socket buffer and the network card: one call per chunk of up to 2 MB and no user-space copy; on-the-fly gzip and TLS without kernel TLS force the first path because nginx must read the bytes to change them, while gzip_static, brotli_static, and kernel TLS with OpenSSL 3 SSL_sendfile keep the second." src="../nginx-sendfile-zero-copy.svg" /></p>
+<ul>
+<li><strong><code>sendfile on</code></strong> (default off) lets the kernel move pages from the
+  page cache to the socket. Each call is capped by <code>sendfile_max_chunk</code>
+  (2 MB by default since 1.21.4) so one fast client cannot monopolize a
+  worker. With HTTPS, sendfile needs kernel TLS: OpenSSL 3.0 or later
+  built with kTLS support, a Linux kernel with the <code>tls</code> module, and
+  <code>ssl_conf_command Options KTLS;</code>; otherwise Nginx reads the file to
+  encrypt it.</li>
+<li><strong><code>tcp_nopush on</code></strong> (<code>TCP_CORK</code> on Linux, only with sendfile) holds
+  back partial packets so the response header and the start of the
+  file leave in full packets. <strong><code>tcp_nodelay on</code></strong> (the default) then
+  sends the final small packet without delay on keep-alive connections.</li>
+<li><strong><code>open_file_cache max=10000 inactive=30s;</code></strong> caches open file
+  descriptors, sizes, modification times, and "file not found" results
+  (with <code>open_file_cache_errors on</code>), saving <code>open()</code> and <code>stat()</code> calls
+  on hot files. It does not cache file contents; the kernel's page
+  cache does that.</li>
+<li><strong>Large files on slow disks</strong>: a read that misses the page cache
+  blocks the worker. <code>aio threads;</code> moves such reads to a thread pool;
+  <code>directio 4m;</code> bypasses the page cache for files above 4 MB, such as
+  video, that would otherwise evict hot assets.</li>
+</ul>
+<h3 id="compression-what-it-costs-and-saves">Compression: what it costs and saves<a class="headerlink" href="#compression-what-it-costs-and-saves" title="Permanent link">&para;</a></h3>
+<p>Compression trades CPU per response for bytes on the wire. Measured with
+Node.js zlib on one core of a developer laptop, on two real-world-shaped
+files: a 116,062-byte JSON response with 500 tasks (repetitive, like
+most API JSON) and a 114,081-byte minified, content-hashed JavaScript
+bundle (an MkDocs Material theme bundle):</p>
+<table>
+<thead>
+<tr>
+<th>Encoder and level</th>
+<th>JSON size</th>
+<th>JSON speed</th>
+<th>Bundle size</th>
+<th>Bundle speed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>gzip 1 (Nginx default level)</td>
+<td>10,731 B (9.2%)</td>
+<td>413 MB/s</td>
+<td>39,784 B (34.9%)</td>
+<td>109 MB/s</td>
+</tr>
+<tr>
+<td>gzip 5</td>
+<td>9,476 B (8.2%)</td>
+<td>255 MB/s</td>
+<td>35,199 B (30.9%)</td>
+<td>60 MB/s</td>
+</tr>
+<tr>
+<td>gzip 6</td>
+<td>8,825 B (7.6%)</td>
+<td>216 MB/s</td>
+<td>34,994 B (30.7%)</td>
+<td>47 MB/s</td>
+</tr>
+<tr>
+<td>gzip 9</td>
+<td>7,730 B (6.7%)</td>
+<td>110 MB/s</td>
+<td>34,906 B (30.6%)</td>
+<td>30 MB/s</td>
+</tr>
+<tr>
+<td>Brotli 4</td>
+<td>8,399 B (7.2%)</td>
+<td>175 MB/s</td>
+<td>35,959 B (31.5%)</td>
+<td>36 MB/s</td>
+</tr>
+<tr>
+<td>Brotli 6 (ngx_brotli default)</td>
+<td>6,194 B (5.3%)</td>
+<td>75 MB/s</td>
+<td>33,650 B (29.5%)</td>
+<td>16 MB/s</td>
+</tr>
+<tr>
+<td>Brotli 11</td>
+<td>5,036 B (4.3%)</td>
+<td>about 1 MB/s</td>
+<td>31,339 B (27.5%)</td>
+<td>about 1 MB/s</td>
+</tr>
+</tbody>
+</table>
+<p>What the numbers say:</p>
+<ul>
+<li>Going from gzip 5 to 9 on the minified bundle saves 0.3% of its size
+  and costs half the speed; for on-the-fly compression, levels 4 to 6
+  are the sweet spot.</li>
+<li>Brotli 11 is the smallest by far but about 100 times slower than
+  gzip 6: use it only at build time, never per request.</li>
+<li><strong>Worked example.</strong> TaskFlow API returns the 116 KB task list 500
+  times a second. At gzip 6 that is 116 KB / 216 MB/s = 0.54 ms of CPU
+  per response, or 0.27 CPU-seconds per second: about a quarter of one
+  core. It saves (116,062 - 8,825) x 500 = 53.6 MB/s, about 430 Mbit/s
+  of egress. At gzip 1 the CPU cost halves and the response grows by
+  1.9 KB. Measure on your own hardware before choosing.</li>
+</ul>
+<p>The Nginx side:</p>
+<ul>
+<li><strong><code>gzip on</code></strong> compresses on the fly. Defaults to know:
+  <code>gzip_comp_level 1</code>, <code>gzip_types text/html</code> only (JSON, JS, and CSS
+  stay uncompressed until you list <code>application/json</code>,
+  <code>application/javascript</code>, and <code>text/css</code>), <code>gzip_min_length 20</code>
+  (raise it to about 1,000 bytes), <code>gzip_proxied off</code> (no compression
+  for requests that arrived through another proxy with a <code>Via</code> header,
+  as some CDNs send), and <code>gzip_vary off</code> (turn it on so caches store
+  separate copies per <code>Accept-Encoding</code>).</li>
+<li><strong><code>gzip_static on</code></strong> serves <code>app.js.gz</code> when it exists and the client
+  accepts gzip, with <code>sendfile</code> and a real <code>Content-Length</code>. Verified:
+  the bundle went out as 34,906 bytes with <code>Content-Encoding: gzip</code>
+  and its own ETag, while the same JSON compressed on the fly at level
+  5 went out chunked, 9,506 bytes, with a weak ETag.</li>
+<li><strong>Brotli</strong> needs ngx_brotli: <code>brotli</code>, <code>brotli_comp_level</code> (default
+  6), <code>brotli_types</code>, and <code>brotli_static</code> for <code>.br</code> files. A dynamic
+  module must be built from the same Nginx version as the binary that
+  loads it. If that binary was built with <code>--with-compat</code> (<code>nginx -V</code>
+  shows it), <code>./configure --with-compat --add-dynamic-module=...</code> is
+  enough; otherwise the <code>./configure</code> arguments must match exactly, or
+  Nginx refuses to load the module.</li>
+<li><strong>zstd</strong> has only third-party modules for Nginx (the best-known one
+  last tagged a release in 2023); most teams get zstd from their CDN
+  instead.</li>
+<li><strong>BREACH:</strong> compressing HTTPS responses that contain both a secret
+  (such as a CSRF token) and attacker-controlled input can leak the
+  secret through response sizes. Static files are safe; for such pages,
+  mask tokens per response or do not compress them.</li>
+</ul>
+<h3 id="http2">HTTP/2<a class="headerlink" href="#http2" title="Permanent link">&para;</a></h3>
+<p><code>http2 on;</code> (1.25.1 and later; the old <code>listen ... http2</code> parameter is
+deprecated) enables HTTP/2, negotiated through TLS ALPN. One connection
+carries many concurrent streams (<code>http2_max_concurrent_streams</code>, default
+128), headers are compressed with HPACK, and responses are interleaved
+in frames, so the six-connections-per-host workaround of HTTP/1.1 and
+domain sharding become unnecessary. Things that changed:</p>
+<ul>
+<li><strong>Server push was removed in 1.25.1.</strong> Use <code>103 Early Hints</code> instead:
+  since 1.29.0, <code>early_hints</code> passes 103 responses from the backend to
+  clients, so the browser can start fetching CSS while the app is still
+  rendering.</li>
+<li><strong>Rapid reset (CVE-2023-44487).</strong> Clients opening and cancelling
+  streams in a loop could exhaust servers; 1.25.3 improved detection of
+  misbehaving clients, and <code>keepalive_requests</code> (default 1,000) caps
+  requests per connection.</li>
+<li><strong>Prioritization</strong> follows RFC 9218 since mainline 1.31.7.</li>
+<li><strong>To backends</strong>, <code>proxy_http_version 2</code> (1.29.4) speaks HTTP/2 to an
+  upstream; see <a href="../proxying-upstreams-and-caching/">proxying, caching and protecting upstreams</a>.</li>
+</ul>
+<h3 id="http3-and-quic">HTTP/3 and QUIC<a class="headerlink" href="#http3-and-quic" title="Permanent link">&para;</a></h3>
+<p><img alt="Diagram: a timeline in round trips of 60 ms each; HTTP/1.1 or HTTP/2 over TCP and TLS 1.3 spends one round trip on the TCP handshake, one on the TLS 1.3 handshake, and one on the request and response, so the response arrives at 3 RTT, 180 ms; HTTP/3 over QUIC on a first visit spends one round trip on the combined QUIC and TLS handshake and one on the request, so the response arrives at 2 RTT; with 0-RTT resumption the request travels with the handshake and the response arrives at 1 RTT, but such data is replayable, so only GET-style requests should use it; below, HTTP/1.1 sends one request at a time per connection and browsers open about 6 per host, HTTP/2 multiplexes many streams over one TCP connection so one lost packet stalls every stream, and HTTP/3 runs independent streams over QUIC on UDP so a lost packet stalls only its own stream." src="../nginx-http-versions-handshakes.svg" /></p>
+<p>HTTP/3 runs HTTP over QUIC, a transport on UDP with TLS 1.3 built in.
+It saves a round trip on every new connection (more on high-latency
+mobile networks), avoids TCP head-of-line blocking, and lets a phone
+switch from Wi-Fi to mobile data without reconnecting (connection
+migration, which needs <code>quic_bpf on</code> on Linux 5.7+ when there are
+several workers). Browsers learn that a site speaks HTTP/3 from the
+<code>Alt-Svc</code> header on an HTTPS response and switch on a later request.</p>
+<p>What Nginx needs:</p>
+<ul>
+<li>A build with <code>--with-http_v3_module</code> (nginx.org Linux packages have
+  it) and OpenSSL 3.5.1 or later for full support including 0-RTT; with
+  older OpenSSL a compatibility layer works without early data.</li>
+<li><code>listen 443 quic reuseport;</code> next to <code>listen 443 ssl;</code> on the same
+  port (<code>reuseport</code> only once per address and port across all servers),
+  <code>http3 on</code> (the default once a <code>quic</code> listener exists), and
+  <code>add_header Alt-Svc 'h3=":443"; ma=86400';</code>.</li>
+<li><strong>UDP 443 open</strong> in the cloud firewall and on the host. A TCP-only
+  rule is the most common reason HTTP/3 "does nothing".</li>
+<li>Optional: <code>quic_retry on</code> (address validation against spoofed
+  sources), <code>quic_gso on</code> (batched sending on Linux), <code>quic_bpf on</code>
+  (main context, Linux 5.7+; since 1.31.7 it also keeps QUIC connections
+  alive across reloads), and <code>ssl_early_data on</code> for 0-RTT, which is
+  replayable: pass <code>$ssl_early_data</code> to the app and reject unsafe
+  methods with <code>425 Too Early</code>.</li>
+</ul>
+<p>TLS itself (protocols, ciphers, OCSP, certificates, HSTS) is covered in
+<a href="../../../08-devops-and-deployment/ssl-certificates/tls-termination-and-troubleshooting/">TLS termination and troubleshooting</a>.
+For certificates, Nginx now has an official ACME module
+(<code>ngx_http_acme_module</code>, package <code>nginx-module-acme</code>): an <code>acme_issuer</code>
+block names the CA directory, contact, and state path, and
+<code>acme_certificate</code> in a server issues and renews its certificate
+without certbot. Angie and Caddy have the same feature built in.</p>
+<h2 id="when-to-use-and-when-not-to-use">When to use and when not to use<a class="headerlink" href="#when-to-use-and-when-not-to-use" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Serve static files from</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One VM that already runs Nginx for the API</td>
+<td>Nginx, with long cache headers</td>
+<td>No extra moving parts; <code>sendfile</code> and caching make it cheap</td>
+</tr>
+<tr>
+<td>A global audience</td>
+<td>A CDN in front of Nginx or object storage</td>
+<td>Distance dominates latency; edges cache the hashed assets</td>
+</tr>
+<tr>
+<td>A frontend with no backend on the same host</td>
+<td>Netlify, Vercel, Cloudflare Pages, or S3 + CloudFront</td>
+<td>Atomic deploys and previews built in</td>
+</tr>
+<tr>
+<td>Large downloads or video</td>
+<td>Object storage + CDN, or Nginx with <code>aio threads</code> and <code>directio</code></td>
+<td>Keeps big files from evicting hot ones</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Choose</th>
+<th>Avoid</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Compressing hashed assets</td>
+<td>Precompress at build (<code>gzip_static</code>, <code>brotli_static</code>)</td>
+<td>Brotli 11 per request</td>
+</tr>
+<tr>
+<td>Compressing API JSON</td>
+<td><code>gzip</code> level 4 to 6, <code>gzip_min_length 1000</code></td>
+<td>Compressing images, video, or <code>.woff2</code> (already compressed)</td>
+</tr>
+<tr>
+<td>Protocol for browsers</td>
+<td>HTTP/2 always; HTTP/3 when UDP 443 is open and you patch promptly</td>
+<td>HTTP/1.1 only</td>
+</tr>
+<tr>
+<td>HTTP/3 on a CDN-fronted site</td>
+<td>Let the CDN speak HTTP/3 to users</td>
+<td>Doubling the work at the origin</td>
+</tr>
+</tbody>
+</table>
+<h2 id="practical-examples">Practical examples<a class="headerlink" href="#practical-examples" title="Permanent link">&para;</a></h2>
+<h3 id="taskflow-web-on-nginx">TaskFlow Web on Nginx<a class="headerlink" href="#taskflow-web-on-nginx" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># /etc/nginx/conf.d/taskflow-web.conf: hashed assets, SPA fallback, precompressed files, HTTP/2 and HTTP/3</span>
+<span class="k">server</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">listen</span><span class="w"> </span><span class="mi">80</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">listen</span><span class="w"> </span><span class="s">[::]:80</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">server_name</span><span class="w"> </span><span class="s">app.example.com</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">return</span><span class="w"> </span><span class="mi">301</span><span class="w"> </span><span class="s">https://</span><span class="nv">$host$request_uri</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">server</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">listen</span><span class="w"> </span><span class="mi">443</span><span class="w"> </span><span class="s">ssl</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">listen</span><span class="w"> </span><span class="s">[::]:443</span><span class="w"> </span><span class="s">ssl</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">listen</span><span class="w"> </span><span class="mi">443</span><span class="w"> </span><span class="s">quic</span><span class="w"> </span><span class="s">reuseport</span><span class="p">;</span><span class="w">          </span><span class="c1"># HTTP/3 (needs ngx_http_v3_module and UDP 443 open)</span>
+<span class="w">    </span><span class="kn">listen</span><span class="w"> </span><span class="s">[::]:443</span><span class="w"> </span><span class="s">quic</span><span class="w"> </span><span class="s">reuseport</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">http2</span><span class="w"> </span><span class="no">on</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">server_name</span><span class="w"> </span><span class="s">app.example.com</span><span class="p">;</span>
+
+<span class="w">    </span><span class="kn">ssl_certificate</span><span class="w">     </span><span class="s">/etc/letsencrypt/live/app.example.com/fullchain.pem</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">ssl_certificate_key</span><span class="w"> </span><span class="s">/etc/letsencrypt/live/app.example.com/privkey.pem</span><span class="p">;</span>
+
+<span class="w">    </span><span class="kn">root</span><span class="w"> </span><span class="s">/srv/taskflow-web/current</span><span class="p">;</span><span class="w">    </span><span class="c1"># symlink to the active release</span>
+
+<span class="w">    </span><span class="kn">sendfile</span><span class="w"> </span><span class="no">on</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">tcp_nopush</span><span class="w"> </span><span class="no">on</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">open_file_cache</span><span class="w"> </span><span class="s">max=5000</span><span class="w"> </span><span class="s">inactive=30s</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">open_file_cache_valid</span><span class="w"> </span><span class="s">30s</span><span class="p">;</span>
+
+<span class="w">    </span><span class="c1"># On-the-fly compression for anything not precompressed</span>
+<span class="w">    </span><span class="kn">gzip</span><span class="w"> </span><span class="no">on</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">gzip_comp_level</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">gzip_min_length</span><span class="w"> </span><span class="mi">1000</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">gzip_types</span><span class="w"> </span><span class="s">text/css</span><span class="w"> </span><span class="s">application/javascript</span><span class="w"> </span><span class="s">application/json</span><span class="w"> </span><span class="s">image/svg+xml</span><span class="w"> </span><span class="s">text/plain</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">gzip_vary</span><span class="w"> </span><span class="no">on</span><span class="p">;</span>
+<span class="w">    </span><span class="c1"># Precompressed .gz and .br files written by the build</span>
+<span class="w">    </span><span class="kn">gzip_static</span><span class="w"> </span><span class="no">on</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">brotli_static</span><span class="w"> </span><span class="no">on</span><span class="p">;</span><span class="w">                  </span><span class="c1"># ngx_brotli module</span>
+<span class="w">    </span><span class="kn">brotli</span><span class="w"> </span><span class="no">on</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">brotli_comp_level</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">brotli_types</span><span class="w"> </span><span class="s">text/css</span><span class="w"> </span><span class="s">application/javascript</span><span class="w"> </span><span class="s">application/json</span><span class="w"> </span><span class="s">image/svg+xml</span><span class="w"> </span><span class="s">text/plain</span><span class="p">;</span>
+
+<span class="w">    </span><span class="kn">add_header</span><span class="w"> </span><span class="s">Alt-Svc</span><span class="w"> </span><span class="s">'h3=":443"</span><span class="p">;</span><span class="w"> </span><span class="kn">ma=86400'</span><span class="w"> </span><span class="s">always</span><span class="p">;</span>
+
+<span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="s">^~</span><span class="w"> </span><span class="s">/assets/</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kn">add_header</span><span class="w"> </span><span class="s">Cache-Control</span><span class="w"> </span><span class="s">"public,</span><span class="w"> </span><span class="s">max-age=31536000,</span><span class="w"> </span><span class="s">immutable"</span><span class="w"> </span><span class="s">always</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">add_header</span><span class="w"> </span><span class="s">Alt-Svc</span><span class="w"> </span><span class="s">'h3=":443"</span><span class="p">;</span><span class="w"> </span><span class="kn">ma=86400'</span><span class="w"> </span><span class="s">always</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">try_files</span><span class="w"> </span><span class="nv">$uri</span><span class="w"> </span><span class="p">=</span><span class="mi">404</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">/sw.js</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kn">add_header</span><span class="w"> </span><span class="s">Cache-Control</span><span class="w"> </span><span class="s">"no-cache"</span><span class="w"> </span><span class="s">always</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">add_header</span><span class="w"> </span><span class="s">Alt-Svc</span><span class="w"> </span><span class="s">'h3=":443"</span><span class="p">;</span><span class="w"> </span><span class="kn">ma=86400'</span><span class="w"> </span><span class="s">always</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="s">/</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kn">add_header</span><span class="w"> </span><span class="s">Cache-Control</span><span class="w"> </span><span class="s">"no-cache"</span><span class="w"> </span><span class="s">always</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">add_header</span><span class="w"> </span><span class="s">Alt-Svc</span><span class="w"> </span><span class="s">'h3=":443"</span><span class="p">;</span><span class="w"> </span><span class="kn">ma=86400'</span><span class="w"> </span><span class="s">always</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">try_files</span><span class="w"> </span><span class="nv">$uri</span><span class="w"> </span><span class="nv">$uri/</span><span class="w"> </span><span class="s">/index.html</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li>Every location repeats <code>Alt-Svc</code>, because a location that sets its
+  own <code>add_header</code> loses the server-level one (on 1.29.3 and later,
+  <code>add_header_inherit merge;</code> at server level avoids the repetition).</li>
+<li><code>^~</code> keeps a regex location elsewhere from stealing <code>/assets/</code>
+  requests, and <code>=404</code> keeps missing chunks honest.</li>
+<li>The configuration passes <code>nginx -t</code> on 1.31.10 with the <code>quic</code> and
+  <code>brotli</code> lines removed (the Windows build has neither module); those
+  lines follow the module documentation.</li>
+</ul>
+<h3 id="precompress-at-build-time">Precompress at build time<a class="headerlink" href="#precompress-at-build-time" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// scripts/precompress.mjs: write .gz and .br next to every compressible file in dist/</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">readdir</span><span class="p">,</span><span class="w"> </span><span class="nx">readFile</span><span class="p">,</span><span class="w"> </span><span class="nx">writeFile</span><span class="p">,</span><span class="w"> </span><span class="nx">stat</span><span class="p">,</span><span class="w"> </span><span class="nx">utimes</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"node:fs/promises"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">join</span><span class="p">,</span><span class="w"> </span><span class="nx">extname</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"node:path"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">promisify</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"node:util"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">zlib</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"node:zlib"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">gzip</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">promisify</span><span class="p">(</span><span class="nx">zlib</span><span class="p">.</span><span class="nx">gzip</span><span class="p">);</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">brotli</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">promisify</span><span class="p">(</span><span class="nx">zlib</span><span class="p">.</span><span class="nx">brotliCompress</span><span class="p">);</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">root</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">process</span><span class="p">.</span><span class="nx">argv</span><span class="p">[</span><span class="mf">2</span><span class="p">]</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s2">"dist"</span><span class="p">;</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">types</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Set</span><span class="p">([</span><span class="s2">".html"</span><span class="p">,</span><span class="w"> </span><span class="s2">".js"</span><span class="p">,</span><span class="w"> </span><span class="s2">".css"</span><span class="p">,</span><span class="w"> </span><span class="s2">".json"</span><span class="p">,</span><span class="w"> </span><span class="s2">".svg"</span><span class="p">,</span><span class="w"> </span><span class="s2">".txt"</span><span class="p">,</span><span class="w"> </span><span class="s2">".xml"</span><span class="p">,</span><span class="w"> </span><span class="s2">".wasm"</span><span class="p">]);</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">minBytes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1024</span><span class="p">;</span><span class="w"> </span><span class="c1">// tiny files gain nothing</span>
+
+<span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="o">*</span><span class="w"> </span><span class="nx">walk</span><span class="p">(</span><span class="nx">dir</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">const</span><span class="w"> </span><span class="nx">entry</span><span class="w"> </span><span class="k">of</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">readdir</span><span class="p">(</span><span class="nx">dir</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">withFileTypes</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">join</span><span class="p">(</span><span class="nx">dir</span><span class="p">,</span><span class="w"> </span><span class="nx">entry</span><span class="p">.</span><span class="nx">name</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">entry</span><span class="p">.</span><span class="nx">isDirectory</span><span class="p">())</span><span class="w"> </span><span class="k">yield</span><span class="o">*</span><span class="w"> </span><span class="nx">walk</span><span class="p">(</span><span class="nx">path</span><span class="p">);</span>
+<span class="w">    </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">types</span><span class="p">.</span><span class="nx">has</span><span class="p">(</span><span class="nx">extname</span><span class="p">(</span><span class="nx">entry</span><span class="p">.</span><span class="nx">name</span><span class="p">)))</span><span class="w"> </span><span class="k">yield</span><span class="w"> </span><span class="nx">path</span><span class="p">;</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kd">let</span><span class="w"> </span><span class="nx">before</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="nx">afterGz</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="nx">afterBr</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span>
+<span class="k">for</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="p">(</span><span class="kd">const</span><span class="w"> </span><span class="nx">file</span><span class="w"> </span><span class="k">of</span><span class="w"> </span><span class="nx">walk</span><span class="p">(</span><span class="nx">root</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">readFile</span><span class="p">(</span><span class="nx">file</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">data</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="nx">minBytes</span><span class="p">)</span><span class="w"> </span><span class="k">continue</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">atime</span><span class="p">,</span><span class="w"> </span><span class="nx">mtime</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">stat</span><span class="p">(</span><span class="nx">file</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">gz</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">gzip</span><span class="p">(</span><span class="nx">data</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">level</span><span class="o">:</span><span class="w"> </span><span class="mf">9</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">br</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">brotli</span><span class="p">(</span><span class="nx">data</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">params</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="p">[</span><span class="nx">zlib</span><span class="p">.</span><span class="nx">constants</span><span class="p">.</span><span class="nx">BROTLI_PARAM_QUALITY</span><span class="p">]</span><span class="o">:</span><span class="w"> </span><span class="mf">11</span><span class="p">,</span>
+<span class="w">      </span><span class="p">[</span><span class="nx">zlib</span><span class="p">.</span><span class="nx">constants</span><span class="p">.</span><span class="nx">BROTLI_PARAM_SIZE_HINT</span><span class="p">]</span><span class="o">:</span><span class="w"> </span><span class="nx">data</span><span class="p">.</span><span class="nx">length</span><span class="p">,</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">suffix</span><span class="p">,</span><span class="w"> </span><span class="nx">out</span><span class="p">]</span><span class="w"> </span><span class="k">of</span><span class="w"> </span><span class="p">[[</span><span class="s2">".gz"</span><span class="p">,</span><span class="w"> </span><span class="nx">gz</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="s2">".br"</span><span class="p">,</span><span class="w"> </span><span class="nx">br</span><span class="p">]])</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nx">writeFile</span><span class="p">(</span><span class="nx">file</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">suffix</span><span class="p">,</span><span class="w"> </span><span class="nx">out</span><span class="p">);</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nx">utimes</span><span class="p">(</span><span class="nx">file</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">suffix</span><span class="p">,</span><span class="w"> </span><span class="nx">atime</span><span class="p">,</span><span class="w"> </span><span class="nx">mtime</span><span class="p">);</span><span class="w"> </span><span class="c1">// same mtime as the original, as gzip_static recommends</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="nx">before</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="nx">data</span><span class="p">.</span><span class="nx">length</span><span class="p">;</span><span class="w"> </span><span class="nx">afterGz</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="nx">gz</span><span class="p">.</span><span class="nx">length</span><span class="p">;</span><span class="w"> </span><span class="nx">afterBr</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="nx">br</span><span class="p">.</span><span class="nx">length</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">pct</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">n</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">((</span><span class="nx">n</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nx">before</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">100</span><span class="p">).</span><span class="nx">toFixed</span><span class="p">(</span><span class="mf">1</span><span class="p">);</span>
+<span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="sb">`</span><span class="si">${</span><span class="nx">before</span><span class="si">}</span><span class="sb"> bytes -&gt; gzip </span><span class="si">${</span><span class="nx">afterGz</span><span class="si">}</span><span class="sb"> (</span><span class="si">${</span><span class="nx">pct</span><span class="p">(</span><span class="nx">afterGz</span><span class="p">)</span><span class="si">}</span><span class="sb">%), brotli </span><span class="si">${</span><span class="nx">afterBr</span><span class="si">}</span><span class="sb"> (</span><span class="si">${</span><span class="nx">pct</span><span class="p">(</span><span class="nx">afterBr</span><span class="p">)</span><span class="si">}</span><span class="sb">%)`</span><span class="p">);</span>
+</code></pre></div>
+<p>Run it after <code>vite build</code> (<code>node scripts/precompress.mjs dist</code>). On the
+JSON file, the bundle, and a 137 KB stylesheet it printed:</p>
+<div class="highlight"><pre><span></span><code>367715 bytes -&gt; gzip 65356 (17.8%), brotli 55316 (15.0%)
+</code></pre></div>
+<h3 id="check-what-the-server-sends">Check what the server sends<a class="headerlink" href="#check-what-the-server-sends" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># Compression and cache headers for a hashed asset</span>
+curl<span class="w"> </span>-sI<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Accept-Encoding: br, gzip'</span><span class="w"> </span>https://app.example.com/assets/index-D4kPz8wa.js<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-iE<span class="w"> </span><span class="s1">'^(content-encoding|content-length|cache-control|etag|vary)'</span>
+
+<span class="c1"># Bytes on the wire with and without compression</span>
+curl<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-w<span class="w"> </span><span class="s1">'%{size_download}\n'</span><span class="w"> </span>https://app.example.com/assets/index-D4kPz8wa.js
+curl<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-w<span class="w"> </span><span class="s1">'%{size_download}\n'</span><span class="w"> </span>--compressed<span class="w"> </span>https://app.example.com/assets/index-D4kPz8wa.js
+
+<span class="c1"># Protocol actually negotiated, and whether HTTP/3 is advertised</span>
+curl<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-w<span class="w"> </span><span class="s1">'%{http_version}\n'</span><span class="w"> </span>https://app.example.com/
+curl<span class="w"> </span>-sI<span class="w"> </span>https://app.example.com/<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-i<span class="w"> </span>alt-svc
+curl<span class="w"> </span>--http3-only<span class="w"> </span>-sI<span class="w"> </span>https://app.example.com/<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-n<span class="w"> </span><span class="m">1</span><span class="w">    </span><span class="c1"># needs curl built with HTTP/3</span>
+
+<span class="c1"># A missing chunk must be a 404, not index.html</span>
+curl<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-w<span class="w"> </span><span class="s1">'%{http_code} %{content_type}\n'</span><span class="w"> </span>https://app.example.com/assets/nope.js
+</code></pre></div>
+<h2 id="best-practices">Best practices<a class="headerlink" href="#best-practices" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Turn on <code>sendfile</code>, <code>tcp_nopush</code>, and <code>open_file_cache</code> for static
+  trees; add <code>aio threads</code> only when files exceed the page cache.</li>
+<li>Use <code>root</code> by default; with <code>alias</code>, match trailing slashes exactly.</li>
+<li>Give hashed assets a one-year <code>immutable</code> cache, HTML <code>no-cache</code>, and
+  serve them from <code>location ^~ /assets/</code> with <code>try_files $uri =404</code>.</li>
+<li>Precompress at build time with gzip 9 and Brotli 11; compress dynamic
+  JSON on the fly at gzip 4 to 6 with <code>gzip_vary on</code>.</li>
+<li>List the MIME types you want compressed; never compress already
+  compressed formats.</li>
+<li>Enable HTTP/2 everywhere; enable HTTP/3 only with UDP 443 open,
+  OpenSSL 3.5.1 or later, and a habit of applying security releases.</li>
+<li>Use <code>always</code> on headers that must appear on error responses too.</li>
+</ul>
+<h2 id="in-production">In production<a class="headerlink" href="#in-production" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>API responses are not compressed.</strong>
+  <em>Detect:</em> no <code>Content-Encoding</code> on <code>application/json</code> responses.
+  <em>Cause:</em> <code>gzip_types</code> defaults to <code>text/html</code>, or <code>gzip_proxied off</code>
+  ignores requests that came through a CDN with a <code>Via</code> header.
+  <em>Fix:</em> add the types and <code>gzip_proxied any</code>.</li>
+<li><strong>Users see an old frontend after a deploy.</strong>
+  <em>Detect:</em> <code>index.html</code> responses carry a long <code>max-age</code>, or new files
+  appear only after a minute. <em>Cause:</em> wrong cache header on HTML, or
+  <code>open_file_cache</code> holding the previous release's files. <em>Fix:</em>
+  <code>no-cache</code> on HTML; a short <code>open_file_cache_valid</code> or a reload after
+  switching the symlink.</li>
+<li><strong>A JavaScript chunk fails with a MIME type error.</strong>
+  <em>Detect:</em> the console reports that <code>text/html</code> was refused as a
+  script. <em>Cause:</em> the SPA fallback served <code>index.html</code> for a missing
+  asset. <em>Fix:</em> <code>location ^~ /assets/ { try_files $uri =404; }</code>.</li>
+<li><strong>HTTP/3 is configured but every request uses HTTP/2.</strong>
+  <em>Detect:</em> <code>%{http_version}</code> stays 2; no UDP traffic on 443. <em>Cause:</em>
+  UDP 443 blocked, <code>Alt-Svc</code> missing on the location that served the
+  page, or a build without the v3 module. <em>Fix:</em> open UDP 443, add the
+  header with <code>always</code>, and check <code>nginx -V</code>.</li>
+<li><strong>Downloads stall other users on the same server.</strong>
+  <em>Detect:</em> latency spikes while large files are fetched; high I/O
+  wait. <em>Cause:</em> blocking disk reads in the event loop. <em>Fix:</em>
+  <code>aio threads</code>, <code>directio</code> for very large files, or serve them from
+  object storage and a CDN.</li>
+<li><strong>CPU climbs after enabling Brotli.</strong>
+  <em>Detect:</em> worker CPU rises with traffic. <em>Cause:</em> a high
+  <code>brotli_comp_level</code> applied on the fly. <em>Fix:</em> level 4 to 5 on the
+  fly; level 11 only for precompressed files.</li>
+</ul>
+<h2 id="important-terminology">Important terminology<a class="headerlink" href="#important-terminology" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>root / alias:</strong> Two ways to map a URI to a path: append the URI, or
+  replace the location prefix.</li>
+<li><strong>sendfile:</strong> A system call that sends file data from the page cache
+  to a socket without copying it into the process.</li>
+<li><strong>Page cache:</strong> Kernel memory holding recently read file data.</li>
+<li><strong>Kernel TLS (kTLS):</strong> Encryption in the kernel, which lets
+  <code>sendfile</code> work for HTTPS.</li>
+<li><strong>gzip_static / brotli_static:</strong> Serving precompressed <code>.gz</code> or <code>.br</code>
+  files instead of compressing per request.</li>
+<li><strong>Content negotiation:</strong> Choosing an encoding from the client's
+  <code>Accept-Encoding</code>; <code>Vary: Accept-Encoding</code> tells caches about it.</li>
+<li><strong>ALPN:</strong> The TLS extension that negotiates <code>h2</code> or <code>http/1.1</code>.</li>
+<li><strong>QUIC:</strong> A UDP transport with built-in TLS 1.3 that carries HTTP/3.</li>
+<li><strong>Alt-Svc:</strong> A response header that advertises HTTP/3 on a port.</li>
+<li><strong>0-RTT:</strong> Sending data in the first flight of a resumed connection;
+  fast but replayable.</li>
+<li><strong>Head-of-line blocking:</strong> One lost or slow item delaying everything
+  queued behind it.</li>
+</ul>
+<h2 id="common-mistakes-and-misconceptions">Common mistakes and misconceptions<a class="headerlink" href="#common-mistakes-and-misconceptions" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Expecting <code>gzip on</code> alone to compress JavaScript, CSS, and JSON.</li>
+<li>Running Brotli 11 or gzip 9 on every dynamic response.</li>
+<li>Compressing images, video, and fonts that are already compressed.</li>
+<li>Mixing trailing slashes between <code>location</code> and <code>alias</code>.</li>
+<li>Letting the SPA fallback answer for <code>/assets/</code> paths.</li>
+<li>Believing <code>open_file_cache</code> caches file contents.</li>
+<li>Opening TCP 443 but not UDP 443 for HTTP/3.</li>
+<li>Assuming HTTP/2 server push still exists; use 103 Early Hints.</li>
+<li>Thinking HTTP/3 is always faster; on a fast wired network the gain is
+  small, and the module is still marked experimental.</li>
+</ul>
+<h2 id="revision-questions">Revision questions<a class="headerlink" href="#revision-questions" title="Permanent link">&para;</a></h2>
+<ol>
+<li>For <code>location /static/ { alias /var/www/app/; }</code>, which file does
+   <code>/static/css/a.css</code> open, and what would <code>root /var/www/app;</code> open?</li>
+<li>Why is <code>location /files { alias /data/files/; }</code> dangerous? Show the
+   request that exploits it.</li>
+<li>Explain what <code>sendfile</code> saves and why on-the-fly gzip or TLS without
+   kTLS cancels it.</li>
+<li>An API returns 200 KB JSON 1,000 times a second. Using 216 MB/s for
+   gzip 6, how much CPU does compression take, and how much bandwidth
+   does an 8% ratio save? (200 KB / 216 MB/s = about 0.93 ms per
+   response, so 0.93 CPU-seconds per second, nearly a whole core; it
+   saves 184 KB x 1,000 = 184 MB/s, about 1.5 Gbit/s.)</li>
+<li>Which defaults of the gzip module must you change for a typical
+   JSON API behind a CDN?</li>
+<li>What do HTTP/2 multiplexing and HTTP/3 each fix, and which
+   head-of-line blocking remains with HTTP/2?</li>
+<li>List everything needed for a browser to start using HTTP/3 with an
+   Nginx server.</li>
+<li>Why does an on-the-fly compressed response carry a weak ETag?</li>
+</ol>
+<h2 id="further-learning">Further learning<a class="headerlink" href="#further-learning" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://nginx.org/en/docs/http/ngx_http_core_module.html">nginx: ngx_http_core_module (sendfile, aio, try_files, alias)</a></li>
+<li><a href="https://nginx.org/en/docs/http/ngx_http_gzip_module.html">nginx: ngx_http_gzip_module</a> and <a href="https://nginx.org/en/docs/http/ngx_http_gzip_static_module.html">gzip_static</a></li>
+<li><a href="https://nginx.org/en/docs/http/ngx_http_v2_module.html">nginx: ngx_http_v2_module</a></li>
+<li><a href="https://nginx.org/en/docs/quic.html">nginx: Support for QUIC and HTTP/3</a></li>
+<li><a href="https://github.com/google/ngx_brotli">ngx_brotli</a></li>
+<li><a href="https://nginx.org/en/docs/http/ngx_http_acme_module.html">nginx: ngx_http_acme_module</a></li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc9114.html">RFC 9114: HTTP/3</a></li>
+<li>Next: <a href="../proxying-upstreams-and-caching/">proxying, caching and protecting upstreams</a>. Back to the <a href="../">Nginx overview</a>.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <nav class="md-content-nav" aria-label="Page navigation">
+    
+      <a href="../nginx-architecture-and-request-processing/" class="md-content-nav__link md-content-nav__link--previous" aria-label="Previous: Nginx Architecture and Configuration">
+        <span class="md-content-nav__direction">&larr; Previous</span>
+        <span class="md-content-nav__title">Nginx Architecture and Configuration</span>
+      </a>
+    
+    
+      <a href="../proxying-upstreams-and-caching/" class="md-content-nav__link md-content-nav__link--next" aria-label="Next: Proxying, Caching and Protecting Upstreams">
+        <span class="md-content-nav__direction">Next &rarr;</span>
+        <span class="md-content-nav__title">Proxying, Caching and Protecting Upstreams</span>
+      </a>
+    
+  </nav>
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.instant", "navigation.tabs", "navigation.sections", "navigation.prune", "navigation.top", "search.suggest", "search.highlight", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../../javascripts/external-links.js"></script>
+      
+    
+  </body>
+</html>

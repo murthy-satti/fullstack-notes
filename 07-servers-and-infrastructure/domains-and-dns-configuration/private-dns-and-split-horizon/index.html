@@ -1,0 +1,3507 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A practical learning guide to full-stack engineering.">
+      
+      
+        <meta name="author" content="Murthy Satti">
+      
+      
+      
+        <link rel="prev" href="../dnssec-caa-and-dns-security/">
+      
+      
+        <link rel="next" href="../email-sending-services/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Private DNS and Split Horizon - Full Stack Engineering Notes</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#private-dns-and-split-horizon" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Full Stack Engineering Notes" class="md-header__button md-logo" aria-label="Full Stack Engineering Notes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Full Stack Engineering Notes
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Private DNS and Split Horizon
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../01-networking-and-protocols/" class="md-tabs__link">
+          
+  
+  
+  Networking and Protocols
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../02-frontend-development/" class="md-tabs__link">
+          
+  
+  
+  Frontend Development
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../03-backend-development/" class="md-tabs__link">
+          
+  
+  
+  Backend Development
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../04-databases/" class="md-tabs__link">
+          
+  
+  
+  Databases
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../05-application-architecture/" class="md-tabs__link">
+          
+  
+  
+  Application Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../06-ai-and-machine-learning/" class="md-tabs__link">
+          
+  
+  
+  AI and Machine Learning
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  
+  Servers and Infrastructure
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../08-devops-and-deployment/" class="md-tabs__link">
+          
+  
+  
+  DevOps and Deployment
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../09-operating-systems-and-linux/" class="md-tabs__link">
+          
+  
+  
+  Operating Systems and Linux
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../10-security-and-testing/" class="md-tabs__link">
+          
+  
+  
+  Security and Testing
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../11-rust-and-systems-programming/" class="md-tabs__link">
+          
+  
+  
+  Rust and Systems Programming
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+
+
+
+
+
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Full Stack Engineering Notes" class="md-nav__button md-logo" aria-label="Full Stack Engineering Notes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Full Stack Engineering Notes
+  </label>
+  
+    <div class="md-nav__home md-nav__home--root">
+      
+        <a href="../../" class="md-nav__link" aria-label="Back to Servers and Infrastructure">
+          <span class="md-ellipsis">&larr; Back to Servers</span>
+        </a>
+      
+    </div>
+  
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../01-networking-and-protocols/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Networking and Protocols
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../02-frontend-development/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frontend Development
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../03-backend-development/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend Development
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../04-databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databases
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../05-application-architecture/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Application Architecture
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../06-ai-and-machine-learning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI and Machine Learning
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        
+          
+          
+        
+        <nav class="md-nav" data-md-level="1" aria-label="Infrastructure module lessons" aria-expanded="true">
+          
+            <div class="md-nav__home md-nav__home--mobile">
+              
+                <a href="../../" class="md-nav__link" aria-label="Back to Servers and Infrastructure">
+                  <span class="md-ellipsis">&larr; Back to Servers</span>
+                </a>
+              
+            </div>
+          
+          
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+                  
+                  
+  
+  
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+    
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                    
+  
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+        
+        
+      
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_3" checked>
+        
+          
+          
+            <label class="md-nav__link" for="__nav_8_3" id="__nav_8_3_label" tabindex="">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Domains and DNS Configuration
+  
+
+    
+  </span>
+  
+  
+
+              <span class="md-nav__icon md-icon"></span>
+            </label>
+          
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_3_label" aria-expanded="true">
+          
+          
+            <label class="md-nav__title" for="__nav_8_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+    Domains and DNS Configuration
+  
+
+            </label>
+          
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../domain-registrars-and-dns-providers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Domain Registrars and DNS Providers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../authoritative-dns-hosting-and-dns-as-code/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authoritative DNS Hosting and DNS as Code
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dnssec-caa-and-dns-security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DNSSEC, CAA and DNS Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Private DNS and Split Horizon
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Private DNS and Split Horizon
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-it-matters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why it matters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#real-world-usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Real-world usage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#from-a-function-call-to-a-dns-packet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        From a function call to a DNS packet
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-resolver-every-cloud-network-gives-you" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The resolver every cloud network gives you
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#private-zones-on-aws-azure-and-google-cloud" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Private zones on AWS, Azure, and Google Cloud
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#hybrid-dns-inbound-and-outbound-endpoints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hybrid DNS: inbound and outbound endpoints
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#split-horizon-designs-and-traps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Split horizon: designs and traps
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#naming-internal-services" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Naming internal services
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-to-use-and-when-not-to-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When to use and when not to use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#practical-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Practical examples
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Practical examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#route-53-a-private-zone-split-horizon-and-hybrid-forwarding-terraform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Route 53: a private zone, split horizon, and hybrid forwarding (Terraform)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#azure-a-private-zone-with-autoregistration-cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Azure: a private zone with autoregistration (CLI)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#google-cloud-private-and-forwarding-zones-gcloud" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Google Cloud: private and forwarding zones (gcloud)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#routing-a-vpn-domain-with-systemd-resolved" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Routing a VPN domain with systemd-resolved
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-ttl-aware-dns-cache-for-outbound-https-in-nodejs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A TTL-aware DNS cache for outbound HTTPS in Node.js
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#debugging-private-resolution" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Debugging private resolution
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#best-practices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Best practices
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-production" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In production
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#important-terminology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Important terminology
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-mistakes-and-misconceptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common mistakes and misconceptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#revision-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revision questions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#further-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Further learning
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../email-sending-services/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Email Sending Services
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cheat-sheet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cheat Sheet
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../interview-questions-and-answers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Interview Questions and Answers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+
+                  
+                
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../08-devops-and-deployment/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DevOps and Deployment
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../09-operating-systems-and-linux/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operating Systems and Linux
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../10-security-and-testing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and Testing
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../11-rust-and-systems-programming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rust and Systems Programming
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-it-matters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why it matters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#real-world-usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Real-world usage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#from-a-function-call-to-a-dns-packet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        From a function call to a DNS packet
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-resolver-every-cloud-network-gives-you" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The resolver every cloud network gives you
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#private-zones-on-aws-azure-and-google-cloud" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Private zones on AWS, Azure, and Google Cloud
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#hybrid-dns-inbound-and-outbound-endpoints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hybrid DNS: inbound and outbound endpoints
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#split-horizon-designs-and-traps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Split horizon: designs and traps
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#naming-internal-services" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Naming internal services
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-to-use-and-when-not-to-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When to use and when not to use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#practical-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Practical examples
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Practical examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#route-53-a-private-zone-split-horizon-and-hybrid-forwarding-terraform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Route 53: a private zone, split horizon, and hybrid forwarding (Terraform)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#azure-a-private-zone-with-autoregistration-cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Azure: a private zone with autoregistration (CLI)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#google-cloud-private-and-forwarding-zones-gcloud" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Google Cloud: private and forwarding zones (gcloud)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#routing-a-vpn-domain-with-systemd-resolved" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Routing a VPN domain with systemd-resolved
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-ttl-aware-dns-cache-for-outbound-https-in-nodejs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A TTL-aware DNS cache for outbound HTTPS in Node.js
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#debugging-private-resolution" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Debugging private resolution
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#best-practices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Best practices
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-production" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In production
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#important-terminology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Important terminology
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-mistakes-and-misconceptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common mistakes and misconceptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#revision-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revision questions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#further-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Further learning
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="private-dns-and-split-horizon">Private DNS and Split Horizon<a class="headerlink" href="#private-dns-and-split-horizon" title="Permanent link">&para;</a></h1>
+<p>Not every name belongs on the internet. TaskFlow's database, its internal
+load balancer, an on-premises directory, and a cloud service reached over
+a private endpoint all need names that only machines inside the network
+can resolve, and sometimes the same name (<code>api.example.com</code>) should give
+a private address inside the network and a public one outside. This
+lesson follows a name from the application's function call to the
+packet, then covers the resolvers built into cloud networks, private
+zones on AWS, Azure, and Google Cloud, hybrid resolution between a VPC
+and an office or data centre, split-horizon designs and their traps, and
+how to name internal services.</p>
+<p>Kubernetes Service names, CoreDNS, and the <code>ndots:5</code> trap are covered in
+<a href="../../../08-devops-and-deployment/kubernetes/pods-deployments-and-services/">pods, deployments and services</a>;
+service discovery more broadly in
+<a href="../../../08-devops-and-deployment/load-balancing-and-multi-server/service-discovery-and-service-mesh/">service discovery and service mesh</a>;
+and DNS filtering and query logging in VPCs in
+<a href="../../../08-devops-and-deployment/devsecops-and-cloud-security/network-security-in-the-cloud/">network security in the cloud</a>.</p>
+<h2 id="why-it-matters">Why it matters<a class="headerlink" href="#why-it-matters" title="Permanent link">&para;</a></h2>
+<p>Private DNS failures look like application bugs: a connection string
+that works on a laptop but not in the VPC, a deploy that cannot reach the
+database because a private zone shadows a public name, a Node.js service
+whose latency climbs because every request blocks on a DNS lookup in a
+four-thread pool, or a VPN user who resolves the internal API to its
+public address and is blocked by the firewall. Each comes from a precise
+rule about which resolver answers which name, and in what order.</p>
+<p>Private DNS is also a security boundary. Internal hostnames, private IPs,
+and the shape of your network stay off the public internet, and private
+endpoints for cloud services (S3, Azure Storage, managed databases) only
+work if the right private zone overrides the public name.</p>
+<h2 id="real-world-usage">Real-world usage<a class="headerlink" href="#real-world-usage" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>A private zone owns its whole namespace.</strong> AWS's
+  <a href="https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/hosted-zone-private-considerations.html">private hosted zone considerations</a>
+  state that when a private zone matches a query and the name does not
+  exist in it, the VPC Resolver "returns NXDOMAIN ... and doesn't retry
+  the query against public DNS", unless public DNS fallback is enabled on
+  the zone (an <code>ADVANCED</code>-tier feature).</li>
+<li><strong>Azure's fix for Private Link zones.</strong> Microsoft's
+  <a href="https://learn.microsoft.com/en-us/azure/dns/private-dns-fallback">fallback to internet</a>
+  guide describes the <code>NxDomainRedirect</code> resolution policy on a virtual
+  network link, which retries a query publicly when a <code>privatelink</code> zone
+  answers NXDOMAIN, for resources whose private endpoints live in another
+  team's zone.</li>
+<li><strong>A documented resolution order.</strong> Google Cloud's
+  <a href="https://docs.cloud.google.com/dns/docs/vpc-name-res-order">VPC name resolution order</a>
+  lists the steps: outbound server policy, response policies, private
+  zones (including forwarding and peering zones), Compute Engine internal
+  DNS, then public DNS.</li>
+<li><strong>A TLD for private networks.</strong> In July 2024 the ICANN Board
+  (<a href="https://www.icann.org/en/board-activities-and-meetings/materials/approved-resolutions-special-meeting-of-the-icann-board-29-07-2024-en">Resolution 2024.07.29.06</a>)
+  reserved <code>.internal</code> permanently for private use, so it will never be
+  delegated in the public root.</li>
+<li><strong>Containers have their own resolver.</strong> Docker's
+  <a href="https://docs.docker.com/engine/network/">networking documentation</a>
+  explains that containers on a user-defined network use the embedded DNS
+  server at <code>127.0.0.11</code>, which resolves other containers by name and
+  forwards everything else to the host's DNS servers.</li>
+</ul>
+<p><strong>Popular tools and providers:</strong> Route 53 private hosted zones, Route 53
+VPC Resolver and Global Resolver, Route 53 Profiles; Azure Private DNS
+and Azure DNS Private Resolver; Google Cloud DNS private, forwarding, and
+peering zones; systemd-resolved, dnsmasq, Unbound, BIND, CoreDNS,
+Docker's embedded DNS, and Consul DNS.</p>
+<h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
+<h3 id="from-a-function-call-to-a-dns-packet">From a function call to a DNS packet<a class="headerlink" href="#from-a-function-call-to-a-dns-packet" title="Permanent link">&para;</a></h3>
+<p><img alt="Diagram: the TaskFlow API on Node.js 24 connects to db.internal.example.com. dns.lookup calls getaddrinfo on the libuv threadpool and is used by http, net, and fetch; it reads the hosts line of /etc/nsswitch.conf, files then dns: files means /etc/hosts, dns means /etc/resolv.conf with nameserver 127.0.0.53, search, and ndots. dns.resolve functions use c-ares, read servers from resolv.conf, and skip /etc/hosts. The systemd-resolved stub at 127.0.0.53 caches and routes by routing domains, then forwards to the VPC resolver at VPC+2 or 169.254.169.253, limited to 1,024 packets per second per interface, which checks forwarding rules first (corp.example.com to on-premises DNS through an outbound endpoint), then private zones (internal.example.com, NXDOMAIN if a name is missing), then public DNS by recursion." src="../name-resolution-path.svg" /></p>
+<p>On Linux, almost every program resolves names through glibc's
+<code>getaddrinfo()</code>:</p>
+<ul>
+<li><strong><code>/etc/nsswitch.conf</code></strong> decides the sources and their order; a typical
+  server line is <code>hosts: files dns</code>. <code>files</code> is <strong><code>/etc/hosts</code></strong>, checked
+  first, which is why a stale entry there overrides DNS for every program
+  on the machine.</li>
+<li><strong><code>/etc/resolv.conf</code></strong> configures the DNS client. At most three
+  <code>nameserver</code> lines are used (<code>MAXNS</code>); <code>search</code> lists suffixes tried
+  for short names; <code>options ndots:n</code> (default 1) sets how many dots a
+  name needs before it is tried as-is first; <code>timeout:n</code> (default 5 s)
+  and <code>attempts:n</code> (default 2) decide how long a dead server stalls
+  every lookup; <code>rotate</code> spreads load across servers.</li>
+<li><strong>systemd-resolved</strong> (Ubuntu, Fedora, and others) points resolv.conf at
+  its stub, <code>127.0.0.53</code>, which caches, validates DNSSEC if enabled, and
+  sends each name to the right link's servers using <em>routing domains</em>
+  (<code>~corp.example.com</code> means "send names under corp.example.com to this
+  link's DNS server"). A second stub, <code>127.0.0.54</code>, only proxies queries
+  upstream. <code>resolvectl status</code> shows what is really configured.</li>
+</ul>
+<p>Node.js adds its own details:</p>
+<ul>
+<li><code>dns.lookup()</code> (used implicitly by <code>http</code>, <code>net</code>, <code>fetch</code>, and most
+  database drivers) calls <code>getaddrinfo()</code> on libuv's threadpool, which
+  has <strong>4 threads by default</strong> (<code>UV_THREADPOOL_SIZE</code>), shared with file
+  system and crypto work. Slow DNS therefore stalls unrelated work.</li>
+<li><code>dns.resolve4()</code> and friends use c-ares, ask DNS servers directly, and
+  ignore <code>/etc/hosts</code>.</li>
+<li><strong>Node.js does not cache DNS results.</strong> Every new connection resolves
+  again; keep-alive agents and a small cache (example below) avoid that.</li>
+<li>Results come back in the order the resolver returned them, and
+  <code>net.connect</code> tries IPv6 and IPv4 addresses with Happy Eyeballs
+  (<code>autoSelectFamily</code>) by default in current versions.</li>
+</ul>
+<p>Containers add one more hop: Docker's embedded server at <code>127.0.0.11</code> on
+user-defined networks, and in Kubernetes, CoreDNS with search domains and
+<code>ndots:5</code>, which turns one external lookup into several.</p>
+<h3 id="the-resolver-every-cloud-network-gives-you">The resolver every cloud network gives you<a class="headerlink" href="#the-resolver-every-cloud-network-gives-you" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Cloud</th>
+<th>Built-in resolver</th>
+<th>What it answers</th>
+<th>Limits and notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AWS</td>
+<td>Route 53 VPC Resolver at the VPC base address + 2, <code>169.254.169.253</code>, <code>fd00:ec2::253</code></td>
+<td>Private hosted zones, EC2 names, public names</td>
+<td>1,024 packets per second per network interface (shared with instance metadata and NTP); cannot be filtered by security groups</td>
+</tr>
+<tr>
+<td>Azure</td>
+<td><code>168.63.129.16</code></td>
+<td>Private DNS zones linked to the VNet, VM names, public names</td>
+<td>Custom DNS servers on the VNet replace it for VMs</td>
+</tr>
+<tr>
+<td>Google Cloud</td>
+<td>The metadata server, <code>169.254.169.254</code></td>
+<td>Private, forwarding, and peering zones, Compute Engine internal names (<code>VM.ZONE.c.PROJECT.internal</code>), public names</td>
+<td>Evaluated in the documented order above</td>
+</tr>
+</tbody>
+</table>
+<p>AWS renamed its resolver in 2025: "Route 53 Resolver" is now <strong>Route 53
+VPC Resolver</strong>, to distinguish it from <strong>Route 53 Global Resolver</strong>,
+an anycast resolver reachable
+from the internet by authorised clients such as offices and remote
+workers, with DNS filtering and DNS over HTTPS or TLS.</p>
+<h3 id="private-zones-on-aws-azure-and-google-cloud">Private zones on AWS, Azure, and Google Cloud<a class="headerlink" href="#private-zones-on-aws-azure-and-google-cloud" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Route 53 private hosted zone</th>
+<th>Azure Private DNS zone</th>
+<th>Cloud DNS private zone</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Visible to</td>
+<td>Associated VPCs, any account (via association authorization) or via Route 53 Profiles</td>
+<td>Virtual networks with a virtual network link</td>
+<td>VPC networks listed in the zone's visibility</td>
+</tr>
+<tr>
+<td>Automatic VM records</td>
+<td>No (EC2 has its own names)</td>
+<td>Autoregistration on one link per VNet</td>
+<td>Compute Engine internal DNS</td>
+</tr>
+<tr>
+<td>Name exists in a matching zone but not the record</td>
+<td>NXDOMAIN; optional public DNS fallback (<code>ADVANCED</code> tier)</td>
+<td>NXDOMAIN; fallback to internet only for Private Link zones</td>
+<td>NXDOMAIN</td>
+</tr>
+<tr>
+<td>Overlapping zones</td>
+<td>Most specific zone wins; a forwarding rule for the same name wins over a zone</td>
+<td>Most specific zone wins</td>
+<td>Most specific zone wins</td>
+</tr>
+<tr>
+<td>Requirements</td>
+<td><code>enableDnsSupport</code> and <code>enableDnsHostnames</code> on the VPC</td>
+<td>VNet using Azure-provided DNS (or a resolver that forwards to it)</td>
+<td>VMs using the metadata server</td>
+</tr>
+</tbody>
+</table>
+<p>The NXDOMAIN row is the trap that catches everyone. A private zone named
+<code>example.com</code>, created to override one record, makes every other
+<code>example.com</code> name (<code>www</code>, <code>app</code>, verification records) disappear inside
+the VPC. Either copy every public record into it, enable the provider's
+fallback where it exists, or (best) create the private zone for a
+subdomain such as <code>internal.example.com</code> and leave <code>example.com</code> alone.</p>
+<p><strong>Private endpoints use the same mechanism.</strong> An interface endpoint for a
+cloud service (AWS PrivateLink "private DNS", Azure Private Link, Google
+Private Service Connect) works by placing a private zone in front of the
+service's public name, so <code>example-taskflow-uploads.blob.core.windows.net</code>
+resolves to a private IP inside the VNet and to the public IP outside.
+The networking side is covered in
+<a href="../../cloud-networking/nat-private-endpoints-and-peering/">NAT, private endpoints and peering</a>.</p>
+<h3 id="hybrid-dns-inbound-and-outbound-endpoints">Hybrid DNS: inbound and outbound endpoints<a class="headerlink" href="#hybrid-dns-inbound-and-outbound-endpoints" title="Permanent link">&para;</a></h3>
+<p><img alt="Diagram: inside an AWS VPC 10.0.0.0/16, a TaskFlow API task asks the VPC resolver at 10.0.0.2 for api.example.com; the private zone example.com, linked only to this VPC, answers 10.0.2.20, while the public zone example.com answers internet users with 198.51.100.20, the load balancer: the same name with two answers. For corp.example.com the resolver follows a forwarding rule to an outbound endpoint, across the VPN or Direct Connect, to the corporate DNS servers. In the other direction, an office laptop asks the corporate DNS servers for db.internal.example.com; they forward internal.example.com to the inbound endpoint at 10.0.9.10 and 10.0.10.10, which hands the query to the VPC resolver." src="../hybrid-dns-and-split-horizon.svg" /></p>
+<p>The built-in resolvers answer only for clients inside the cloud network,
+and forwarding queries to the VPC + 2 address from outside is
+unsupported. Endpoints bridge the gap:</p>
+<ul>
+<li><strong>Inbound endpoints</strong> are IP addresses in your subnets that accept
+  queries from on-premises DNS servers (configured there as conditional
+  forwarders) and answer them as the cloud resolver would, private zones
+  included.</li>
+<li><strong>Outbound endpoints</strong> plus <strong>forwarding rules</strong> send queries for named
+  domains (<code>corp.example.com</code>) from the cloud resolver to on-premises
+  servers.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>AWS</th>
+<th>Azure</th>
+<th>Google Cloud</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Service</td>
+<td>Route 53 VPC Resolver endpoints and rules</td>
+<td>Azure DNS Private Resolver</td>
+<td>Cloud DNS</td>
+</tr>
+<tr>
+<td>Inbound</td>
+<td>Inbound endpoint (one network interface per address, two or more AZs)</td>
+<td>Inbound endpoint in a dedicated subnet delegated to <code>Microsoft.Network/dnsResolvers</code></td>
+<td>Inbound server policy</td>
+</tr>
+<tr>
+<td>Outbound</td>
+<td>Outbound endpoint plus rules of type forward, system, or delegation; most specific wins; shared with AWS RAM</td>
+<td>Outbound endpoint plus a forwarding ruleset (up to 1,000 rules) linked to VNets</td>
+<td>Forwarding zone with target name servers</td>
+</tr>
+<tr>
+<td>Sharing across accounts</td>
+<td>AWS RAM, Route 53 Profiles</td>
+<td>Ruleset links to many VNets</td>
+<td>DNS peering zones, cross-project binding</td>
+</tr>
+</tbody>
+</table>
+<p>Plan for capacity and failure: put endpoint addresses in at least two
+zones, give on-premises forwarders every address, and remember that the
+VPN or Direct Connect link is now on the DNS path. Azure documents a
+limit of 10,000 queries per second per endpoint and subnets between /28
+and /24.</p>
+<h3 id="split-horizon-designs-and-traps">Split horizon: designs and traps<a class="headerlink" href="#split-horizon-designs-and-traps" title="Permanent link">&para;</a></h3>
+<p>Split horizon (split-view) DNS gives different answers to the same name
+depending on who asks. Typical uses: send internal clients to an
+internal load balancer instead of hairpinning through the internet,
+override a cloud service's public name with a private endpoint, or hide
+staging systems.</p>
+<table>
+<thead>
+<tr>
+<th>Design</th>
+<th>How</th>
+<th>Trade-off</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Same zone name, public and private</td>
+<td>Route 53 public and private zones both named <code>example.com</code>; Azure and Google the same</td>
+<td>Every public name must be duplicated or fall back; two copies to keep in sync</td>
+</tr>
+<tr>
+<td>Separate internal subdomain</td>
+<td><code>internal.example.com</code> exists only privately</td>
+<td>Clean; names differ inside and outside, so configuration must use the right one</td>
+</tr>
+<tr>
+<td>Views on one server</td>
+<td>BIND <code>view</code> blocks with <code>match-clients</code></td>
+<td>Full control; you run the servers</td>
+</tr>
+<tr>
+<td>Per-client override</td>
+<td><code>/etc/hosts</code>, a VPN's routing domain</td>
+<td>Quick for one machine; invisible drift if left behind</td>
+</tr>
+</tbody>
+</table>
+<p>What breaks with split horizon:</p>
+<ul>
+<li><strong>Missing names</strong> inside, as described above.</li>
+<li><strong>Certificates.</strong> Public CAs validate through public DNS; an internal
+  name that exists only privately needs a private CA, or a public name
+  that also resolves publicly for validation (DNS-01 on the public zone
+  works for names that only resolve privately).</li>
+<li><strong>Caches crossing boundaries.</strong> A laptop that resolved
+  <code>api.example.com</code> at the office keeps the private address on the hotel
+  network until the TTL expires; keep private TTLs short.</li>
+<li><strong>DNSSEC.</strong> Private zones are usually unsigned; a validating resolver
+  that sees a signed public parent and an unsigned private override can
+  reject the private answer. Cloud resolvers handle their own private
+  zones; on-premises validating resolvers need negative trust anchors or
+  forwarding exemptions.</li>
+<li><strong>Debugging.</strong> "It resolves for me" means nothing until you know which
+  view answered; always say where the query came from.</li>
+</ul>
+<h3 id="naming-internal-services">Naming internal services<a class="headerlink" href="#naming-internal-services" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Status</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Subdomain of a domain you own (<code>internal.example.com</code>)</td>
+<td>Always safe</td>
+<td>The default for companies</td>
+</tr>
+<tr>
+<td><code>.internal</code></td>
+<td>Reserved for private use by ICANN in 2024</td>
+<td>Private networks where a company domain is impractical</td>
+</tr>
+<tr>
+<td><code>home.arpa</code></td>
+<td>RFC 8375</td>
+<td>Home networks</td>
+</tr>
+<tr>
+<td><code>.local</code></td>
+<td>Multicast DNS (RFC 6762)</td>
+<td>Avoid for unicast DNS; Azure's docs warn against it</td>
+</tr>
+<tr>
+<td><code>.test</code>, <code>.example</code>, <code>.invalid</code>, <code>.localhost</code></td>
+<td>Special-use (RFC 6761)</td>
+<td>Tests and documentation</td>
+</tr>
+<tr>
+<td>An invented TLD (<code>.corp</code>, <code>.dev</code>, <code>.app</code>)</td>
+<td>Unsafe</td>
+<td>Names collide when the TLD is delegated: <code>.dev</code> and <code>.app</code> are now real, HSTS-preloaded TLDs</td>
+</tr>
+</tbody>
+</table>
+<h2 id="when-to-use-and-when-not-to-use">When to use and when not to use<a class="headerlink" href="#when-to-use-and-when-not-to-use" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Approach</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Internal names for databases, queues, internal load balancers</td>
+<td>A private zone for <code>internal.example.com</code>, managed in code</td>
+</tr>
+<tr>
+<td>Internal clients should reach <code>api.example.com</code> privately</td>
+<td>Split horizon with every public record copied (or fallback enabled), short TTLs</td>
+</tr>
+<tr>
+<td>A VPC and an office network must resolve each other</td>
+<td>Inbound and outbound endpoints with conditional forwarders on both sides</td>
+</tr>
+<tr>
+<td>Many accounts or VPCs need the same DNS setup</td>
+<td>Route 53 Profiles, Azure ruleset links, Google DNS peering</td>
+</tr>
+<tr>
+<td>One developer needs to test a new server</td>
+<td><code>curl --resolve</code> or a temporary <code>/etc/hosts</code> entry, removed afterwards</td>
+</tr>
+<tr>
+<td>Service discovery for short-lived containers</td>
+<td>The orchestrator's DNS (CoreDNS) or a service registry, not hand-made records</td>
+</tr>
+</tbody>
+</table>
+<p>Do not point every VM at a self-managed DNS server "for control" when the
+cloud resolver plus private zones does the job; you take on its
+availability and lose features such as private endpoint resolution. Do
+not create a private zone with the same name as your public zone unless
+you mean to own every name in it.</p>
+<h2 id="practical-examples">Practical examples<a class="headerlink" href="#practical-examples" title="Permanent link">&para;</a></h2>
+<h3 id="route-53-a-private-zone-split-horizon-and-hybrid-forwarding-terraform">Route 53: a private zone, split horizon, and hybrid forwarding (Terraform)<a class="headerlink" href="#route-53-a-private-zone-split-horizon-and-hybrid-forwarding-terraform" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># infra/dns/private.tf: private zones, a split-horizon record, and hybrid forwarding for the TaskFlow VPC</span>
+<span class="nb">terraform</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">required_version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"&gt;= 1.6"</span>
+<span class="w">  </span><span class="nb">required_providers</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nb">aws</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="na">source</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="s2">"hashicorp/aws"</span>
+<span class="w">      </span><span class="na">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"~&gt; 6.0"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kr">provider</span><span class="w"> </span><span class="nv">"aws"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">region</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"us-east-1"</span>
+<span class="p">}</span>
+
+<span class="kr">variable</span><span class="w"> </span><span class="nv">"vpc_id"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kt">string</span>
+<span class="p">}</span>
+
+<span class="kr">variable</span><span class="w"> </span><span class="nv">"resolver_subnet_ids"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">type</span><span class="w">        </span><span class="o">=</span><span class="w"> </span><span class="nf">list</span><span class="p">(</span><span class="kt">string</span><span class="p">)</span>
+<span class="w">  </span><span class="na">description</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Two private subnets in different Availability Zones"</span>
+<span class="p">}</span>
+
+<span class="kr">variable</span><span class="w"> </span><span class="nv">"onprem_cidr"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">type</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="kt">string</span>
+<span class="w">  </span><span class="na">default</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"10.10.0.0/16"</span>
+<span class="p">}</span>
+
+<span class="kr">variable</span><span class="w"> </span><span class="nv">"onprem_dns_ips"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">type</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="nf">list</span><span class="p">(</span><span class="kt">string</span><span class="p">)</span>
+<span class="w">  </span><span class="na">default</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"10.10.0.2", "10.10.0.3"</span><span class="p">]</span>
+<span class="p">}</span>
+
+<span class="kr">variable</span><span class="w"> </span><span class="nv">"api_internal_lb"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">type</span><span class="w">        </span><span class="o">=</span><span class="w"> </span><span class="kt">object</span><span class="p">({</span><span class="w"> </span><span class="na">dns_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="na">zone_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">})</span>
+<span class="w">  </span><span class="na">description</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"The internal load balancer in front of TaskFlow API"</span>
+<span class="p">}</span>
+
+<span class="c1"># 1. A private zone for internal-only names</span>
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_route53_zone"</span><span class="w"> </span><span class="nv">"internal"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"internal.example.com"</span>
+<span class="w">  </span><span class="nb">vpc</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="na">vpc_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">var.vpc_id</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_route53_record"</span><span class="w"> </span><span class="nv">"db"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">zone_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_route53_zone.internal.zone_id</span>
+<span class="w">  </span><span class="na">name</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="s2">"db.internal.example.com"</span>
+<span class="w">  </span><span class="na">type</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="s2">"A"</span>
+<span class="w">  </span><span class="na">ttl</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="m">60</span>
+<span class="w">  </span><span class="na">records</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"10.0.2.15"</span><span class="p">]</span>
+<span class="p">}</span>
+
+<span class="c1"># 2. Split horizon: inside the VPC, api.example.com goes to the internal load balancer</span>
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_route53_zone"</span><span class="w"> </span><span class="nv">"split"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"example.com"</span>
+<span class="w">  </span><span class="nb">vpc</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="na">vpc_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">var.vpc_id</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_route53_record"</span><span class="w"> </span><span class="nv">"api_private"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">zone_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_route53_zone.split.zone_id</span>
+<span class="w">  </span><span class="na">name</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="s2">"api.example.com"</span>
+<span class="w">  </span><span class="na">type</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="s2">"A"</span>
+<span class="w">  </span><span class="nb">alias</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="na">name</span><span class="w">                   </span><span class="o">=</span><span class="w"> </span><span class="nv">var.api_internal_lb.dns_name</span>
+<span class="w">    </span><span class="na">zone_id</span><span class="w">                </span><span class="o">=</span><span class="w"> </span><span class="nv">var.api_internal_lb.zone_id</span>
+<span class="w">    </span><span class="na">evaluate_target_health</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">true</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="c1"># 3. Hybrid DNS: endpoints in two AZs, reachable only from the VPC and the office network</span>
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_security_group"</span><span class="w"> </span><span class="nv">"resolver"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">name</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="s2">"route53-resolver-endpoints"</span>
+<span class="w">  </span><span class="na">vpc_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">var.vpc_id</span>
+
+<span class="w">  </span><span class="nb">ingress</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="na">description</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"DNS from on-premises resolvers"</span>
+<span class="w">    </span><span class="na">from_port</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="m">53</span>
+<span class="w">    </span><span class="na">to_port</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="m">53</span>
+<span class="w">    </span><span class="na">protocol</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="s2">"udp"</span>
+<span class="w">    </span><span class="na">cidr_blocks</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="nv">var.onprem_cidr</span><span class="p">]</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="nb">ingress</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="na">description</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"DNS over TCP from on-premises resolvers"</span>
+<span class="w">    </span><span class="na">from_port</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="m">53</span>
+<span class="w">    </span><span class="na">to_port</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="m">53</span>
+<span class="w">    </span><span class="na">protocol</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="s2">"tcp"</span>
+<span class="w">    </span><span class="na">cidr_blocks</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="nv">var.onprem_cidr</span><span class="p">]</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="nb">egress</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="na">description</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"DNS to on-premises servers"</span>
+<span class="w">    </span><span class="na">from_port</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="m">53</span>
+<span class="w">    </span><span class="na">to_port</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="m">53</span>
+<span class="w">    </span><span class="na">protocol</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="s2">"udp"</span>
+<span class="w">    </span><span class="na">cidr_blocks</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="nv">var.onprem_cidr</span><span class="p">]</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="nb">egress</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="na">description</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"DNS over TCP to on-premises servers"</span>
+<span class="w">    </span><span class="na">from_port</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="m">53</span>
+<span class="w">    </span><span class="na">to_port</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="m">53</span>
+<span class="w">    </span><span class="na">protocol</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="s2">"tcp"</span>
+<span class="w">    </span><span class="na">cidr_blocks</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="nv">var.onprem_cidr</span><span class="p">]</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_route53_resolver_endpoint"</span><span class="w"> </span><span class="nv">"inbound"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">name</span><span class="w">               </span><span class="o">=</span><span class="w"> </span><span class="s2">"taskflow-inbound"</span>
+<span class="w">  </span><span class="na">direction</span><span class="w">          </span><span class="o">=</span><span class="w"> </span><span class="s2">"INBOUND"</span>
+<span class="w">  </span><span class="na">security_group_ids</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="nv">aws_security_group.resolver.id</span><span class="p">]</span>
+<span class="w">  </span><span class="err">dynamic</span><span class="w"> </span><span class="s2">"ip_address"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="na">for_each</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">var.resolver_subnet_ids</span>
+<span class="w">    </span><span class="nb">content</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="na">subnet_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">ip_address.value</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_route53_resolver_endpoint"</span><span class="w"> </span><span class="nv">"outbound"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">name</span><span class="w">               </span><span class="o">=</span><span class="w"> </span><span class="s2">"taskflow-outbound"</span>
+<span class="w">  </span><span class="na">direction</span><span class="w">          </span><span class="o">=</span><span class="w"> </span><span class="s2">"OUTBOUND"</span>
+<span class="w">  </span><span class="na">security_group_ids</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="nv">aws_security_group.resolver.id</span><span class="p">]</span>
+<span class="w">  </span><span class="err">dynamic</span><span class="w"> </span><span class="s2">"ip_address"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="na">for_each</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">var.resolver_subnet_ids</span>
+<span class="w">    </span><span class="nb">content</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="na">subnet_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">ip_address.value</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="c1"># Queries for corp.example.com (and below) leave through the outbound endpoint</span>
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_route53_resolver_rule"</span><span class="w"> </span><span class="nv">"corp"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">name</span><span class="w">                 </span><span class="o">=</span><span class="w"> </span><span class="s2">"forward-corp-example-com"</span>
+<span class="w">  </span><span class="na">domain_name</span><span class="w">          </span><span class="o">=</span><span class="w"> </span><span class="s2">"corp.example.com"</span>
+<span class="w">  </span><span class="na">rule_type</span><span class="w">            </span><span class="o">=</span><span class="w"> </span><span class="s2">"FORWARD"</span>
+<span class="w">  </span><span class="na">resolver_endpoint_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_route53_resolver_endpoint.outbound.id</span>
+<span class="w">  </span><span class="err">dynamic</span><span class="w"> </span><span class="s2">"target_ip"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="na">for_each</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">var.onprem_dns_ips</span>
+<span class="w">    </span><span class="nb">content</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="na">ip</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="nv">target_ip.value</span>
+<span class="w">      </span><span class="na">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">53</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_route53_resolver_rule_association"</span><span class="w"> </span><span class="nv">"corp"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">resolver_rule_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_route53_resolver_rule.corp.id</span>
+<span class="w">  </span><span class="na">vpc_id</span><span class="w">           </span><span class="o">=</span><span class="w"> </span><span class="nv">var.vpc_id</span>
+<span class="p">}</span>
+
+<span class="c1"># Give these addresses to the on-premises DNS team as conditional-forwarder targets</span>
+<span class="kr">output</span><span class="w"> </span><span class="nv">"inbound_endpoint_ips"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="err">for</span><span class="w"> </span><span class="err">ip</span><span class="w"> </span><span class="err">in</span><span class="w"> </span><span class="nv">aws_route53_resolver_endpoint.inbound.ip_address</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="nv">ip.ip</span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>The private <code>example.com</code> zone now hides every public <code>example.com</code> name
+inside the VPC. Either add the public records the VPC needs to it, or
+move the zone to the <code>ADVANCED</code> tier and turn on public DNS fallback:</p>
+<div class="highlight"><pre><span></span><code>aws<span class="w"> </span>route53<span class="w"> </span>update-hosted-zone-tier<span class="w"> </span>--hosted-zone-id<span class="w"> </span>Z11111112222222333333<span class="w"> </span>--hosted-zone-tier<span class="w"> </span>ADVANCED
+aws<span class="w"> </span>route53<span class="w"> </span>update-hosted-zone-features<span class="w"> </span>--hosted-zone-id<span class="w"> </span>Z11111112222222333333<span class="w"> </span>--enable-public-dns-fallback
+</code></pre></div>
+<p>Fallback never applies to the apex or to names covered by a wildcard, so
+apex records such as MX must still be copied.</p>
+<h3 id="azure-a-private-zone-with-autoregistration-cli">Azure: a private zone with autoregistration (CLI)<a class="headerlink" href="#azure-a-private-zone-with-autoregistration-cli" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># A private zone, linked to the VNet with automatic VM registration</span>
+az<span class="w"> </span>network<span class="w"> </span>private-dns<span class="w"> </span>zone<span class="w"> </span>create<span class="w"> </span>-g<span class="w"> </span>rg-taskflow<span class="w"> </span>-n<span class="w"> </span>internal.example.com
+az<span class="w"> </span>network<span class="w"> </span>private-dns<span class="w"> </span>link<span class="w"> </span>vnet<span class="w"> </span>create<span class="w"> </span>-g<span class="w"> </span>rg-taskflow<span class="w"> </span>-z<span class="w"> </span>internal.example.com<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-n<span class="w"> </span>taskflow-vnet-link<span class="w"> </span>-v<span class="w"> </span>taskflow-vnet<span class="w"> </span>--registration-enabled<span class="w"> </span><span class="nb">true</span>
+az<span class="w"> </span>network<span class="w"> </span>private-dns<span class="w"> </span>record-set<span class="w"> </span>a<span class="w"> </span>add-record<span class="w"> </span>-g<span class="w"> </span>rg-taskflow<span class="w"> </span>-z<span class="w"> </span>internal.example.com<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-n<span class="w"> </span>db<span class="w"> </span>-a<span class="w"> </span><span class="m">10</span>.1.2.15
+
+<span class="c1"># From a VM in the VNet: the Azure resolver answers from the zone</span>
+dig<span class="w"> </span>+short<span class="w"> </span>db.internal.example.com<span class="w"> </span>@168.63.129.16
+</code></pre></div>
+<p>A VNet can have autoregistration on only one linked zone. Turning
+autoregistration off on a link deletes the records it created, and they
+cannot be restored.</p>
+<h3 id="google-cloud-private-and-forwarding-zones-gcloud">Google Cloud: private and forwarding zones (gcloud)<a class="headerlink" href="#google-cloud-private-and-forwarding-zones-gcloud" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># Private zone visible only to the taskflow-vpc network</span>
+gcloud<span class="w"> </span>dns<span class="w"> </span>managed-zones<span class="w"> </span>create<span class="w"> </span>internal-example<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--dns-name<span class="o">=</span>internal.example.com.<span class="w"> </span>--visibility<span class="o">=</span>private<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--networks<span class="o">=</span>taskflow-vpc<span class="w"> </span>--description<span class="o">=</span><span class="s2">"TaskFlow internal names"</span>
+gcloud<span class="w"> </span>dns<span class="w"> </span>record-sets<span class="w"> </span>create<span class="w"> </span>db.internal.example.com.<span class="w"> </span>--zone<span class="o">=</span>internal-example<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--type<span class="o">=</span>A<span class="w"> </span>--ttl<span class="o">=</span><span class="m">60</span><span class="w"> </span>--rrdatas<span class="o">=</span><span class="m">10</span>.2.2.15
+
+<span class="c1"># Forwarding zone: corp.example.com goes to the on-premises servers over the VPN</span>
+gcloud<span class="w"> </span>dns<span class="w"> </span>managed-zones<span class="w"> </span>create<span class="w"> </span>corp-forward<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--dns-name<span class="o">=</span>corp.example.com.<span class="w"> </span>--visibility<span class="o">=</span>private<span class="w"> </span>--networks<span class="o">=</span>taskflow-vpc<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--forwarding-targets<span class="o">=</span><span class="m">10</span>.10.0.2,10.10.0.3<span class="w"> </span>--description<span class="o">=</span><span class="s2">"On-premises zone"</span>
+</code></pre></div>
+<h3 id="routing-a-vpn-domain-with-systemd-resolved">Routing a VPN domain with systemd-resolved<a class="headerlink" href="#routing-a-vpn-domain-with-systemd-resolved" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># /etc/systemd/resolved.conf.d/corp.conf: send corp.example.com (only) to the office DNS server</span>
+<span class="k">[Resolve]</span>
+<span class="na">DNS</span><span class="o">=</span><span class="s">10.10.0.2</span>
+<span class="na">Domains</span><span class="o">=</span><span class="s">~corp.example.com</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class="w"> </span>systemd-resolved
+resolvectl<span class="w"> </span>status<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-A3<span class="w"> </span><span class="s1">'Global'</span><span class="w">        </span><span class="c1"># the routing domain and server</span>
+resolvectl<span class="w"> </span>query<span class="w"> </span>db.corp.example.com<span class="w">          </span><span class="c1"># resolved through 10.10.0.2</span>
+getent<span class="w"> </span>hosts<span class="w"> </span>db.corp.example.com<span class="w">              </span><span class="c1"># what getaddrinfo (and Node.js lookup) sees</span>
+
+<span class="c1"># Per link instead (for example a WireGuard interface named wg0), until the next restart</span>
+sudo<span class="w"> </span>resolvectl<span class="w"> </span>dns<span class="w"> </span>wg0<span class="w"> </span><span class="m">10</span>.10.0.2
+sudo<span class="w"> </span>resolvectl<span class="w"> </span>domain<span class="w"> </span>wg0<span class="w"> </span><span class="s1">'~corp.example.com'</span>
+</code></pre></div>
+<p>The <code>~</code> makes <code>corp.example.com</code> a routing-only domain: names under it go
+to that server, but it is not added to the search list. Without the <code>~</code>
+it would also be a search domain.</p>
+<h3 id="a-ttl-aware-dns-cache-for-outbound-https-in-nodejs">A TTL-aware DNS cache for outbound HTTPS in Node.js<a class="headerlink" href="#a-ttl-aware-dns-cache-for-outbound-https-in-nodejs" title="Permanent link">&para;</a></h3>
+<p>Node.js resolves every new connection through the four-thread pool. For
+a service that calls the same partner API thousands of times a minute,
+a small cache that respects TTLs removes that work:</p>
+<div class="highlight"><pre><span></span><code><span class="c1">// src/dns-cache.mjs: a small TTL-aware DNS cache for outbound HTTPS calls (Node.js 22+)</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Resolver</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"node:dns/promises"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Agent</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"node:https"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">resolver</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">Resolver</span><span class="p">({</span><span class="w"> </span><span class="nx">timeout</span><span class="o">:</span><span class="w"> </span><span class="mf">2000</span><span class="p">,</span><span class="w"> </span><span class="nx">tries</span><span class="o">:</span><span class="w"> </span><span class="mf">2</span><span class="w"> </span><span class="p">});</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">cache</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Map</span><span class="p">();</span><span class="w"> </span><span class="c1">// hostname -&gt; { addresses, expires }</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">resolveCached</span><span class="p">(</span><span class="nx">hostname</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">now</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">Date</span><span class="p">.</span><span class="nx">now</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">resolve4</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">h</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">resolver</span><span class="p">.</span><span class="nx">resolve4</span><span class="p">(</span><span class="nx">h</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ttl</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}),</span><span class="w"> </span><span class="c1">// [{ address, ttl }]</span>
+<span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">hit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">cache</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="nx">hostname</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">hit</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">hit</span><span class="p">.</span><span class="nx">expires</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="nx">now</span><span class="p">())</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">hit</span><span class="p">.</span><span class="nx">addresses</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">records</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">resolve4</span><span class="p">(</span><span class="nx">hostname</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">ttl</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">min</span><span class="p">(</span><span class="nb">Math</span><span class="p">.</span><span class="nx">max</span><span class="p">(</span><span class="nb">Math</span><span class="p">.</span><span class="nx">min</span><span class="p">(...</span><span class="nx">records</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">r</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">ttl</span><span class="p">)),</span><span class="w"> </span><span class="mf">5</span><span class="p">),</span><span class="w"> </span><span class="mf">60</span><span class="p">);</span><span class="w"> </span><span class="c1">// honour TTL, clamp 5-60 s</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">addresses</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">records</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">r</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">address</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">cache</span><span class="p">.</span><span class="nx">set</span><span class="p">(</span><span class="nx">hostname</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">addresses</span><span class="p">,</span><span class="w"> </span><span class="nx">expires</span><span class="o">:</span><span class="w"> </span><span class="nx">now</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">ttl</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1000</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">addresses</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="c1">// net calls lookup(hostname, options, callback); with autoSelectFamily it asks for all addresses</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">cachedLookup</span><span class="p">(</span><span class="nx">hostname</span><span class="p">,</span><span class="w"> </span><span class="nx">options</span><span class="p">,</span><span class="w"> </span><span class="nx">callback</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">resolveCached</span><span class="p">(</span><span class="nx">hostname</span><span class="p">).</span><span class="nx">then</span><span class="p">((</span><span class="nx">addresses</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">options</span><span class="p">.</span><span class="nx">all</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">callback</span><span class="p">(</span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="nx">addresses</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">address</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">address</span><span class="p">,</span><span class="w"> </span><span class="nx">family</span><span class="o">:</span><span class="w"> </span><span class="mf">4</span><span class="w"> </span><span class="p">})));</span>
+<span class="w">    </span><span class="nx">callback</span><span class="p">(</span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="nx">addresses</span><span class="p">[</span><span class="nb">Math</span><span class="p">.</span><span class="nx">floor</span><span class="p">(</span><span class="nb">Math</span><span class="p">.</span><span class="nx">random</span><span class="p">()</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">addresses</span><span class="p">.</span><span class="nx">length</span><span class="p">)],</span><span class="w"> </span><span class="mf">4</span><span class="p">);</span>
+<span class="w">  </span><span class="p">},</span><span class="w"> </span><span class="nx">callback</span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">agent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">Agent</span><span class="p">({</span><span class="w"> </span><span class="nx">keepAlive</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nx">maxSockets</span><span class="o">:</span><span class="w"> </span><span class="mf">50</span><span class="p">,</span><span class="w"> </span><span class="nx">lookup</span><span class="o">:</span><span class="w"> </span><span class="nx">cachedLookup</span><span class="w"> </span><span class="p">});</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="c1">// src/partner-client.mjs: use the agent for one partner API</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">https</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"node:https"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">agent</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./dns-cache.mjs"</span><span class="p">;</span>
+
+<span class="nx">https</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"https://partner-api.example.net/v1/status"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">agent</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">(</span><span class="nx">res</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">res</span><span class="p">.</span><span class="nx">statusCode</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">res</span><span class="p">.</span><span class="nx">resume</span><span class="p">();</span>
+<span class="p">});</span>
+</code></pre></div>
+<ul>
+<li>The cache honours the record's TTL but clamps it to 5 to 60 seconds, so
+  a failover with a 60-second TTL is still followed.</li>
+<li>Because it uses <code>resolve4</code>, it skips <code>/etc/hosts</code> and IPv6; use it for
+  external APIs, not for names you override locally.</li>
+<li>Keep-alive does most of the work: a reused connection needs no lookup
+  at all. Recycle connections periodically so DNS changes are noticed.</li>
+</ul>
+<h3 id="debugging-private-resolution">Debugging private resolution<a class="headerlink" href="#debugging-private-resolution" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>getent<span class="w"> </span>hosts<span class="w"> </span>db.internal.example.com<span class="w">          </span><span class="c1"># the answer applications get (NSS, /etc/hosts included)</span>
+dig<span class="w"> </span>db.internal.example.com<span class="w">                   </span><span class="c1"># through resolv.conf's server (the stub)</span>
+dig<span class="w"> </span>@169.254.169.253<span class="w"> </span>db.internal.example.com<span class="w">  </span><span class="c1"># straight to the AWS VPC resolver, bypassing the stub</span>
+resolvectl<span class="w"> </span>query<span class="w"> </span>api.example.com<span class="w">              </span><span class="c1"># which link and server answered on systemd-resolved</span>
+cat<span class="w"> </span>/etc/hosts<span class="p">;</span><span class="w"> </span>cat<span class="w"> </span>/etc/resolv.conf<span class="w">          </span><span class="c1"># stale overrides and the real nameserver</span>
+</code></pre></div>
+<p>On Windows, <code>Resolve-DnsName db.internal.example.com</code> uses the system
+resolver and <code>Resolve-DnsName ... -Server 10.0.9.10</code> asks an inbound
+endpoint directly. Comparing <code>getent</code> with <code>dig</code> separates <code>/etc/hosts</code>
+and NSS problems from DNS problems.</p>
+<h2 id="best-practices">Best practices<a class="headerlink" href="#best-practices" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Name internal services under a subdomain you own, or <code>.internal</code>;
+  never invent TLDs or use <code>.local</code> for unicast DNS.</li>
+<li>Prefer a private subdomain zone over a private copy of the public apex
+  zone; if you need split horizon, keep both zones in code and short TTLs.</li>
+<li>Keep VMs on the cloud's resolver; add endpoints and rules for hybrid
+  needs instead of self-managed DNS servers.</li>
+<li>Put resolver endpoints in two or more zones and give forwarders every
+  address.</li>
+<li>Check <code>/etc/hosts</code>, the stub, and the VPC resolver separately when
+  debugging; record where each query came from.</li>
+<li>In Node.js, reuse connections with keep-alive, cache lookups for hot
+  hostnames, and raise <code>UV_THREADPOOL_SIZE</code> only after measuring.</li>
+<li>Watch DNS throttling (the 1,024 packets per second per interface limit
+  on AWS) on hosts that resolve heavily; add a local cache.</li>
+</ul>
+<h2 id="in-production">In production<a class="headerlink" href="#in-production" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>A deploy cannot reach <code>www.example.com</code> from inside the VPC, but the
+  site is up.</strong>
+  <em>Detect:</em> <code>dig www.example.com</code> in the VPC returns NXDOMAIN; outside it
+  resolves. <em>Cause:</em> a private zone named <code>example.com</code> without that
+  record. <em>Fix:</em> add the record, enable public DNS fallback, or replace
+  the zone with an internal subdomain.</li>
+<li><strong>Lookups fail intermittently on busy EC2 hosts.</strong>
+  <em>Detect:</em> <code>EAI_AGAIN</code> or timeouts in application logs; the ENA
+  driver's <code>linklocal_allowance_exceeded</code> counter (<code>ethtool -S eth0</code>)
+  rises. <em>Cause:</em> more than 1,024 packets per second to the VPC resolver. <em>Fix:</em> cache locally
+  (systemd-resolved, dnsmasq, or an application cache) and reuse
+  connections.</li>
+<li><strong>Node.js latency rises with traffic although CPU is low.</strong>
+  <em>Detect:</em> event-loop delay is normal, but DNS and file operations queue;
+  many concurrent outbound connections. <em>Cause:</em> <code>dns.lookup()</code> saturating
+  libuv's four-thread pool. <em>Fix:</em> keep-alive agents, a TTL-aware cache,
+  or a larger <code>UV_THREADPOOL_SIZE</code> after measuring.</li>
+<li><strong>Office users cannot resolve cloud-internal names.</strong>
+  <em>Detect:</em> <code>nslookup db.internal.example.com</code> from the office returns
+  NXDOMAIN; from the VPC it works. <em>Cause:</em> no conditional forwarder to
+  the inbound endpoint, or the endpoint's security group blocks the
+  office range. <em>Fix:</em> add the forwarder for every endpoint address and
+  allow UDP and TCP 53.</li>
+<li><strong>A private endpoint is created, but traffic still goes over the
+  internet.</strong>
+  <em>Detect:</em> the service name resolves to a public IP inside the VNet.
+  <em>Cause:</em> the <code>privatelink</code> zone is not linked to that VNet, or clients
+  use custom DNS servers that do not forward to the cloud resolver.
+  <em>Fix:</em> link the zone (or forward to the resolver), then re-test.</li>
+<li><strong>One server keeps talking to a retired host.</strong>
+  <em>Detect:</em> <code>getent hosts</code> differs from <code>dig</code>. <em>Cause:</em> a forgotten
+  <code>/etc/hosts</code> entry. <em>Fix:</em> remove it and manage hosts files with
+  configuration management, if at all.</li>
+</ul>
+<h2 id="important-terminology">Important terminology<a class="headerlink" href="#important-terminology" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Stub resolver:</strong> The client side of DNS on a host (glibc, c-ares, or a
+  local stub such as <code>127.0.0.53</code>).</li>
+<li><strong>NSS:</strong> The Name Service Switch, which orders sources such as
+  <code>/etc/hosts</code> and DNS.</li>
+<li><strong>Search list and ndots:</strong> Suffixes tried for short names, and the
+  number of dots that makes a name be tried as-is first.</li>
+<li><strong>Routing domain:</strong> A systemd-resolved domain that selects which DNS
+  server handles a name.</li>
+<li><strong>Private zone:</strong> A zone visible only from linked networks.</li>
+<li><strong>Inbound and outbound endpoints:</strong> Resolver addresses that accept
+  queries from outside a VPC, or send them out of it.</li>
+<li><strong>Forwarding rule (conditional forwarder):</strong> A rule that sends one
+  domain's queries to specific servers.</li>
+<li><strong>Split horizon:</strong> Different answers for the same name depending on
+  where the query comes from.</li>
+<li><strong>Autoregistration:</strong> Automatic records for VMs in an Azure private
+  zone.</li>
+</ul>
+<h2 id="common-mistakes-and-misconceptions">Common mistakes and misconceptions<a class="headerlink" href="#common-mistakes-and-misconceptions" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Creating a private zone for the public apex to override one record.</li>
+<li>Assuming <code>dns.resolve4()</code> and <code>dns.lookup()</code> return the same thing.</li>
+<li>Forwarding on-premises queries to the VPC + 2 address instead of an
+  inbound endpoint.</li>
+<li>Using <code>.local</code> or an invented TLD for internal names.</li>
+<li>Leaving <code>/etc/hosts</code> entries behind after testing.</li>
+<li>Expecting Node.js to cache DNS.</li>
+<li>Testing from a laptop and concluding the VPC resolves the same way.</li>
+<li>Forgetting TCP port 53 in security groups and firewalls.</li>
+</ul>
+<h2 id="revision-questions">Revision questions<a class="headerlink" href="#revision-questions" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Trace a call to <code>fetch("https://db.internal.example.com")</code> on an
+   Ubuntu EC2 instance from Node.js to the answer, naming each file,
+   process, and resolver involved.</li>
+<li>Why does creating a private zone for <code>example.com</code> break
+   <code>www.example.com</code> inside the VPC, and what are three fixes?</li>
+<li>With <code>options ndots:2</code> and <code>search svc.example.com</code>, which names are
+   tried, and in what order, for <code>api.prod</code>? (<code>api.prod</code> has one dot,
+   fewer than 2, so <code>api.prod.svc.example.com</code> first, then <code>api.prod</code>.)</li>
+<li>How do inbound and outbound endpoints differ, and which one does an
+   office DNS server forward to?</li>
+<li>When does a forwarding rule win over a private zone on AWS?</li>
+<li>Name two things that break with split-horizon DNS and how to mitigate
+   each.</li>
+<li>A busy Node.js service makes 2,000 outbound HTTPS requests per second
+   to one host without keep-alive. What happens to DNS, and what would
+   you change?</li>
+<li>Which internal naming choice would you use for a company network, and
+   why not <code>.local</code>?</li>
+</ol>
+<h2 id="further-learning">Further learning<a class="headerlink" href="#further-learning" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver.html">Amazon Route 53: What is Route 53 VPC Resolver?</a></li>
+<li><a href="https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/hosted-zone-private-public-dns-fallback.html">Amazon Route 53: Public DNS fallback for private hosted zones</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/dns/dns-private-resolver-overview">Azure DNS Private Resolver overview</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/dns/private-dns-overview">Azure Private DNS overview</a></li>
+<li><a href="https://docs.cloud.google.com/dns/docs/vpc-name-res-order">Google Cloud DNS: VPC name resolution order</a></li>
+<li><a href="https://www.freedesktop.org/software/systemd/man/latest/systemd-resolved.service.html">systemd-resolved.service manual</a></li>
+<li><a href="https://man7.org/linux/man-pages/man5/resolv.conf.5.html">resolv.conf(5)</a></li>
+<li><a href="https://nodejs.org/api/dns.html#implementation-considerations">Node.js: DNS implementation considerations</a></li>
+<li>Next: <a href="../email-sending-services/">email sending services</a>. Back to the <a href="../">domains and DNS configuration overview</a>.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <nav class="md-content-nav" aria-label="Page navigation">
+    
+      <a href="../dnssec-caa-and-dns-security/" class="md-content-nav__link md-content-nav__link--previous" aria-label="Previous: DNSSEC, CAA and DNS Security">
+        <span class="md-content-nav__direction">&larr; Previous</span>
+        <span class="md-content-nav__title">DNSSEC, CAA and DNS Security</span>
+      </a>
+    
+    
+      <a href="../email-sending-services/" class="md-content-nav__link md-content-nav__link--next" aria-label="Next: Email Sending Services">
+        <span class="md-content-nav__direction">Next &rarr;</span>
+        <span class="md-content-nav__title">Email Sending Services</span>
+      </a>
+    
+  </nav>
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.instant", "navigation.tabs", "navigation.sections", "navigation.prune", "navigation.top", "search.suggest", "search.highlight", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../../javascripts/external-links.js"></script>
+      
+    
+  </body>
+</html>

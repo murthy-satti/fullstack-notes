@@ -1,0 +1,3527 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A practical learning guide to full-stack engineering.">
+      
+      
+        <meta name="author" content="Murthy Satti">
+      
+      
+      
+        <link rel="prev" href="../authoritative-dns-hosting-and-dns-as-code/">
+      
+      
+        <link rel="next" href="../private-dns-and-split-horizon/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>DNSSEC, CAA and DNS Security - Full Stack Engineering Notes</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#dnssec-caa-and-dns-security" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Full Stack Engineering Notes" class="md-header__button md-logo" aria-label="Full Stack Engineering Notes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Full Stack Engineering Notes
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              DNSSEC, CAA and DNS Security
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../01-networking-and-protocols/" class="md-tabs__link">
+          
+  
+  
+  Networking and Protocols
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../02-frontend-development/" class="md-tabs__link">
+          
+  
+  
+  Frontend Development
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../03-backend-development/" class="md-tabs__link">
+          
+  
+  
+  Backend Development
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../04-databases/" class="md-tabs__link">
+          
+  
+  
+  Databases
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../05-application-architecture/" class="md-tabs__link">
+          
+  
+  
+  Application Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../06-ai-and-machine-learning/" class="md-tabs__link">
+          
+  
+  
+  AI and Machine Learning
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  
+  Servers and Infrastructure
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../08-devops-and-deployment/" class="md-tabs__link">
+          
+  
+  
+  DevOps and Deployment
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../09-operating-systems-and-linux/" class="md-tabs__link">
+          
+  
+  
+  Operating Systems and Linux
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../10-security-and-testing/" class="md-tabs__link">
+          
+  
+  
+  Security and Testing
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../11-rust-and-systems-programming/" class="md-tabs__link">
+          
+  
+  
+  Rust and Systems Programming
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+
+
+
+
+
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Full Stack Engineering Notes" class="md-nav__button md-logo" aria-label="Full Stack Engineering Notes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Full Stack Engineering Notes
+  </label>
+  
+    <div class="md-nav__home md-nav__home--root">
+      
+        <a href="../../" class="md-nav__link" aria-label="Back to Servers and Infrastructure">
+          <span class="md-ellipsis">&larr; Back to Servers</span>
+        </a>
+      
+    </div>
+  
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../01-networking-and-protocols/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Networking and Protocols
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../02-frontend-development/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frontend Development
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../03-backend-development/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend Development
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../04-databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databases
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../05-application-architecture/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Application Architecture
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../06-ai-and-machine-learning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI and Machine Learning
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        
+          
+          
+        
+        <nav class="md-nav" data-md-level="1" aria-label="Infrastructure module lessons" aria-expanded="true">
+          
+            <div class="md-nav__home md-nav__home--mobile">
+              
+                <a href="../../" class="md-nav__link" aria-label="Back to Servers and Infrastructure">
+                  <span class="md-ellipsis">&larr; Back to Servers</span>
+                </a>
+              
+            </div>
+          
+          
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+                  
+                  
+  
+  
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+    
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                    
+  
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+        
+        
+      
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_3" checked>
+        
+          
+          
+            <label class="md-nav__link" for="__nav_8_3" id="__nav_8_3_label" tabindex="">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Domains and DNS Configuration
+  
+
+    
+  </span>
+  
+  
+
+              <span class="md-nav__icon md-icon"></span>
+            </label>
+          
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_3_label" aria-expanded="true">
+          
+          
+            <label class="md-nav__title" for="__nav_8_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+    Domains and DNS Configuration
+  
+
+            </label>
+          
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../domain-registrars-and-dns-providers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Domain Registrars and DNS Providers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../authoritative-dns-hosting-and-dns-as-code/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authoritative DNS Hosting and DNS as Code
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DNSSEC, CAA and DNS Security
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DNSSEC, CAA and DNS Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-it-matters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why it matters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#real-world-usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Real-world usage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-an-attacker-can-do-and-what-stops-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What an attacker can do, and what stops it
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dnssec-records-and-validation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DNSSEC records and validation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#proving-that-something-does-not-exist" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Proving that something does not exist
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#enabling-dnssec-without-an-outage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Enabling DNSSEC without an outage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#key-rollovers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Key rollovers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#caa-beyond-the-basics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CAA beyond the basics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#registrar-registry-and-dns-account-security" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Registrar, registry, and DNS account security
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dangling-records-and-subdomain-takeover" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dangling records and subdomain takeover
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dns-as-a-weapon-amplification-floods-and-poisoning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DNS as a weapon: amplification, floods, and poisoning
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-to-use-and-when-not-to-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When to use and when not to use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#practical-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Practical examples
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Practical examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-read-only-audit-of-a-zone" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A read-only audit of a zone
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#signing-a-route-53-zone-with-terraform-with-alarms" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Signing a Route 53 zone with Terraform, with alarms
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#least-privilege-for-an-acme-dns-01-client-on-route-53" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Least privilege for an ACME DNS-01 client on Route 53
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#finding-dangling-records" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Finding dangling records
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#best-practices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Best practices
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-production" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In production
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#important-terminology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Important terminology
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-mistakes-and-misconceptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common mistakes and misconceptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#revision-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revision questions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#further-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Further learning
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../private-dns-and-split-horizon/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Private DNS and Split Horizon
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../email-sending-services/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Email Sending Services
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cheat-sheet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cheat Sheet
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../interview-questions-and-answers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Interview Questions and Answers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+
+                  
+                
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../08-devops-and-deployment/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DevOps and Deployment
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../09-operating-systems-and-linux/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operating Systems and Linux
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../10-security-and-testing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and Testing
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../11-rust-and-systems-programming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rust and Systems Programming
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-it-matters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why it matters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#real-world-usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Real-world usage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-an-attacker-can-do-and-what-stops-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What an attacker can do, and what stops it
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dnssec-records-and-validation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DNSSEC records and validation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#proving-that-something-does-not-exist" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Proving that something does not exist
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#enabling-dnssec-without-an-outage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Enabling DNSSEC without an outage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#key-rollovers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Key rollovers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#caa-beyond-the-basics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CAA beyond the basics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#registrar-registry-and-dns-account-security" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Registrar, registry, and DNS account security
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dangling-records-and-subdomain-takeover" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dangling records and subdomain takeover
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dns-as-a-weapon-amplification-floods-and-poisoning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DNS as a weapon: amplification, floods, and poisoning
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-to-use-and-when-not-to-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When to use and when not to use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#practical-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Practical examples
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Practical examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-read-only-audit-of-a-zone" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A read-only audit of a zone
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#signing-a-route-53-zone-with-terraform-with-alarms" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Signing a Route 53 zone with Terraform, with alarms
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#least-privilege-for-an-acme-dns-01-client-on-route-53" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Least privilege for an ACME DNS-01 client on Route 53
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#finding-dangling-records" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Finding dangling records
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#best-practices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Best practices
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-production" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In production
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#important-terminology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Important terminology
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-mistakes-and-misconceptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common mistakes and misconceptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#revision-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revision questions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#further-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Further learning
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="dnssec-caa-and-dns-security">DNSSEC, CAA and DNS Security<a class="headerlink" href="#dnssec-caa-and-dns-security" title="Permanent link">&para;</a></h1>
+<p>Whoever controls what <code>example.com</code> resolves to controls TaskFlow's
+traffic, its mail, and its certificates. This lesson covers the controls
+that protect that: DNSSEC in depth (the records, how validation works,
+proofs of non-existence, enabling it and rolling keys without an outage),
+CAA beyond the basics and how certificate issuance is changing, registrar
+and DNS account security, the four kinds of dangling records that enable
+subdomain takeover, DNS used as a weapon (amplification, floods, cache
+poisoning), and a repeatable audit of a zone.</p>
+<p>The basics are covered in the DevOps section: DNSSEC at a high level and
+CAA syntax in
+<a href="../../../08-devops-and-deployment/domains-dns-and-email/domains-and-dns-records/">domains and DNS records</a>,
+the classic takeover sequence in
+<a href="../../../08-devops-and-deployment/domains-dns-and-email/connecting-domains-to-hosting/">connecting domains to hosting</a>,
+and DNSSEC during provider moves in
+<a href="../../../08-devops-and-deployment/domains-dns-and-email/dns-migrations-and-troubleshooting/">DNS migrations and troubleshooting</a>.</p>
+<h2 id="why-it-matters">Why it matters<a class="headerlink" href="#why-it-matters" title="Permanent link">&para;</a></h2>
+<p>DNS attacks rarely look like attacks. A changed NS record at the
+registrar, a CNAME left behind after a campaign, a forged answer in a
+resolver's cache: each one sends real users to someone else's server,
+and because certificate authorities validate domains through DNS, the
+attacker can often get a valid certificate too. The browser shows a
+padlock; nothing looks wrong.</p>
+<p>The defensive controls are cheap, but some of them (DNSSEC above all)
+fail loudly when misconfigured: a wrong DS record makes the domain
+unresolvable for every validating resolver for as long as the parent
+caches it. Security here means knowing both what each control stops and
+how to deploy it without becoming your own outage.</p>
+<h2 id="real-world-usage">Real-world usage<a class="headerlink" href="#real-world-usage" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>DNS hijacking campaigns.</strong> CISA's
+  <a href="https://www.cisa.gov/news-events/directives/ed-19-01-mitigate-dns-infrastructure-tampering">Emergency Directive 19-01</a>
+  (January 2019) described attackers who stole credentials for accounts
+  that could change DNS, pointed A, MX, and NS records at their own
+  servers, and obtained valid certificates for the domains. It required
+  four actions: audit DNS records, change passwords, add MFA, and monitor
+  Certificate Transparency logs.</li>
+<li><strong>The root key changed this year.</strong> ICANN's
+  <a href="https://www.icann.org/resources/pages/ksk-rollover">KSK rollover page</a>
+  reports that the root zone's new key-signing key, KSK-2024 (key tag
+  38696), began signing the root on 11 October 2026 without widespread
+  disruption, and tells resolver operators not to assume automatic
+  trust-anchor updates succeeded.</li>
+<li><strong>Managed DNSSEC with compact denial.</strong> Microsoft's
+  <a href="https://learn.microsoft.com/en-us/azure/dns/dnssec">Azure DNS DNSSEC overview</a>
+  documents zones signed with ECDSA P-256, automatic zone-signing key
+  rollover, and RFC 9824 compact denial of existence to prevent zone
+  enumeration.</li>
+<li><strong>Shorter certificates, more DNS automation.</strong> The CA/Browser Forum's
+  <a href="https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/">Ballot SC-081</a>
+  cuts the maximum certificate lifetime from 398 days to 47 days and
+  domain validation reuse to 10 days in steps from March 2026 to March
+  2029, so DNS-based validation must be fully automated.</li>
+<li><strong>DNS as an amplifier.</strong> CISA's
+  <a href="https://www.cisa.gov/news-events/alerts/2014/01/17/udp-based-amplification-attacks">UDP-based amplification alert</a>
+  lists a bandwidth amplification factor of 28 to 54 for DNS and
+  recommends ingress filtering of spoofed packets (BCP 38) and DNS
+  response rate limiting.</li>
+</ul>
+<p><strong>Popular tools and providers:</strong> managed DNSSEC in Route 53, Cloudflare,
+Azure DNS, and Google Cloud DNS; <code>dig</code>, <code>delv</code>, <code>kdig</code>, DNSViz,
+Zonemaster; Certificate Transparency monitors such as crt.sh; registry
+lock services; Route 53 change guardrails; DNS firewalls; and scanners
+for dangling records.</p>
+<h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
+<h3 id="what-an-attacker-can-do-and-what-stops-it">What an attacker can do, and what stops it<a class="headerlink" href="#what-an-attacker-can-do-and-what-stops-it" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>What the attacker gains</th>
+<th>Main controls</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Registrar or DNS account takeover</td>
+<td>Every name: new NS set or records, then valid certificates</td>
+<td>MFA with security keys, few admins, scoped API tokens, registry lock, NS and DS change alerts</td>
+</tr>
+<tr>
+<td>Forged answers in a resolver's cache</td>
+<td>Users of that resolver go to the attacker</td>
+<td>DNSSEC; resolver hardening (random ports, cookies)</td>
+</tr>
+<tr>
+<td>Dangling records</td>
+<td>One subdomain, often with a valid certificate and parent-domain cookies</td>
+<td>Delete DNS before resources; scan for dead targets</td>
+</tr>
+<tr>
+<td>Mis-issued certificates</td>
+<td>Impersonation with a padlock</td>
+<td>CAA (with <code>accounturi</code>), CT monitoring</td>
+</tr>
+<tr>
+<td>Zone enumeration</td>
+<td>A list of every hostname</td>
+<td>NSEC3 or compact denial; do not rely on secret names</td>
+</tr>
+<tr>
+<td>Open zone transfers</td>
+<td>The whole zone at once</td>
+<td><code>allow-transfer</code> with TSIG; providers refuse by default</td>
+</tr>
+<tr>
+<td>Your servers used for amplification</td>
+<td>Your bandwidth and reputation in someone else's DDoS</td>
+<td>No open recursion on authoritative servers, response rate limiting</td>
+</tr>
+<tr>
+<td>Floods of random subdomains</td>
+<td>Overloaded authoritative servers</td>
+<td>Anycast providers with DDoS capacity</td>
+</tr>
+</tbody>
+</table>
+<h3 id="dnssec-records-and-validation">DNSSEC records and validation<a class="headerlink" href="#dnssec-records-and-validation" title="Permanent link">&para;</a></h3>
+<p><img alt="Diagram: read from the bottom up. The answer api.example.com A 198.51.100.20 carries an RRSIG with algorithm 13 and key tag 6512, valid until 12 December 2026; it verifies with the zone-signing key 6512 in the example.com DNSKEY set, which also contains the key-signing key with flag 257 and tag 370 and is signed by it. The SHA-256 digest of KSK 370 must equal the DS record 370 13 2 in the .com zone, which the .com keys sign, and so on up to the root's KSK-2024, key tag 38696, the resolver's trust anchor. Outcomes: secure, every link verifies and the answer has the AD flag; insecure, the parent proves there is no DS and the answer comes without AD; bogus, a DS with no matching DNSKEY, an expired or missing RRSIG, or a wrong clock, giving SERVFAIL, often with extended DNS error 6, 7, 9, or 10. Tools: dig +dnssec for the ad flag, dig +cd to skip validation, delv to explain, DNSViz to draw the chain." src="../dnssec-validation-outcomes.svg" /></p>
+<table>
+<thead>
+<tr>
+<th>Record</th>
+<th>Where</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DNSKEY</code></td>
+<td>Your zone apex</td>
+<td>Public keys: flag 257 marks a key-signing key (KSK), 256 a zone-signing key (ZSK)</td>
+</tr>
+<tr>
+<td><code>RRSIG</code></td>
+<td>Next to every record set</td>
+<td>A signature with algorithm, key tag, signer, original TTL, and an <strong>inception and expiration time</strong></td>
+</tr>
+<tr>
+<td><code>DS</code></td>
+<td>The parent zone</td>
+<td>Key tag, algorithm, digest type, and a hash of your KSK: the link in the chain</td>
+</tr>
+<tr>
+<td><code>NSEC</code> / <code>NSEC3</code></td>
+<td>Your zone</td>
+<td>Signed proof that a name or type does not exist</td>
+</tr>
+</tbody>
+</table>
+<p>Why two keys: the KSK signs only the DNSKEY set and is the key the
+parent's DS points at, so changing it means a registrar change; the ZSK
+signs everything else and can be replaced often without touching the
+parent. Managed providers split the work differently (Route 53 runs the
+ZSK and keeps the KSK in your AWS KMS key; Cloudflare and Azure DNS
+manage both).</p>
+<p>Things that decide success in practice:</p>
+<ul>
+<li><strong>Algorithms.</strong> 13 (ECDSA P-256 with SHA-256) is the modern default at
+  Route 53, Cloudflare, and Azure DNS; 8 (RSA/SHA-256) is still common
+  (Google Cloud DNS's default); 15 (Ed25519) is the newest. ECDSA keys
+  and signatures are far smaller than RSA's, which keeps signed answers
+  under the 1,232-byte EDNS buffer that DNS Flag Day 2020 recommended and
+  avoids fragmentation and TCP retries. Use DS digest type 2 (SHA-256),
+  not 1 (SHA-1).</li>
+<li><strong>Signatures expire.</strong> An RRSIG is valid only between its inception
+  and expiration times. A signer that stops re-signing, or a validating
+  resolver with a wrong clock, turns valid data into SERVFAIL, so keep
+  every validating resolver's clock synchronised with NTP.</li>
+<li><strong>Validation states.</strong> RFC 4035 defines <em>secure</em>, <em>insecure</em> (provably
+  unsigned, answered normally), <em>bogus</em> (SERVFAIL), and <em>indeterminate</em>.
+  The <code>ad</code> flag in <code>dig</code> output means secure; <code>+cd</code> (checking disabled)
+  asks the resolver to skip validation, so a name that works only with
+  <code>+cd</code> is bogus.</li>
+<li><strong>Extended DNS Errors</strong> (RFC 8914) tell you why: code 6 <em>DNSSEC Bogus</em>,
+  7 <em>Signature Expired</em>, 9 <em>DNSKEY Missing</em>, 10 <em>RRSIGs Missing</em>. Recent
+  <code>dig</code> versions print them as <code>; EDE: 9 (DNSKEY Missing)</code>.</li>
+</ul>
+<h3 id="proving-that-something-does-not-exist">Proving that something does not exist<a class="headerlink" href="#proving-that-something-does-not-exist" title="Permanent link">&para;</a></h3>
+<p>A signed zone cannot sign an answer for every possible name, so it signs
+gaps instead:</p>
+<ul>
+<li><strong>NSEC</strong> lists the next existing name in the zone ("nothing between
+  <code>api</code> and <code>app</code>"). Simple and small, but anyone can walk the chain and
+  list every name. Resolvers can also reuse cached NSEC records to answer
+  for other missing names themselves (aggressive negative caching, RFC
+  8198), which cuts query load.</li>
+<li><strong>NSEC3</strong> hashes the names before ordering them. Hashing slows walking
+  but offline dictionary attacks still recover common names, so RFC 9276
+  recommends 0 extra iterations and no salt: extra work hurts servers and
+  resolvers more than attackers. Google Cloud DNS defaults to NSEC3 with
+  fixed parameters; check your provider's.</li>
+<li><strong>Compact denial of existence</strong> (RFC 9824) answers "this name exists,
+  but has no records of that type" for every missing name, signed on the
+  fly, so there is no chain to walk. Azure DNS uses it, and Cloudflare
+  answers similarly with on-the-fly signing.</li>
+</ul>
+<h3 id="enabling-dnssec-without-an-outage">Enabling DNSSEC without an outage<a class="headerlink" href="#enabling-dnssec-without-an-outage" title="Permanent link">&para;</a></h3>
+<p>Route 53's own procedure is a good template for any provider: make every
+step reversible quickly, and wait out each cache before the next.</p>
+<ol>
+<li><strong>Lower TTLs first.</strong> Bring the zone's longest TTL down to an hour and
+   lower the SOA TTL and minimum, so a rollback is short.</li>
+<li><strong>Sign the zone, but publish no DS yet.</strong> Resolvers receive
+   signatures but do not validate, because the parent has no DS. Wait at
+   least the previous maximum TTL so no unsigned records remain cached.</li>
+<li><strong>Publish the DS at the registrar</strong>, with a short DS TTL where the
+   parent allows it (<code>.com</code> does not: its DS TTL is a day). Validating
+   resolvers start checking once they refetch the delegation.</li>
+<li><strong>Watch for two weeks.</strong> Look for SERVFAIL reports, middleboxes that
+   drop large or unfamiliar records, and the provider's signing alarms.</li>
+<li><strong>Raise TTLs again.</strong> Route 53 caps TTLs in signed zones at one week.</li>
+</ol>
+<p>Rolling back reverses the order: remove the DS first, wait for the DS
+TTL to expire everywhere, and only then stop signing. Stopping signing
+while a DS is still published is the classic self-inflicted outage.</p>
+<h3 id="key-rollovers">Key rollovers<a class="headerlink" href="#key-rollovers" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Rollover</th>
+<th>Method</th>
+<th>Timing that matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ZSK</td>
+<td>Pre-publish: add the new DNSKEY, wait one DNSKEY TTL, switch signing, wait the longest record TTL, remove the old key</td>
+<td>Done by the provider on managed DNS</td>
+</tr>
+<tr>
+<td>KSK</td>
+<td>Double-DS: add the new KSK, sign the DNSKEY set with both, publish the new DS, wait the parent's DS TTL plus propagation, remove the old DS, wait again, retire the old KSK</td>
+<td>Needs a registrar or registry change</td>
+</tr>
+<tr>
+<td>Algorithm (8 to 13)</td>
+<td>Both algorithms' keys and signatures published together for a time, then the old removed in order</td>
+<td>The riskiest; follow the provider's procedure</td>
+</tr>
+<tr>
+<td>Trust anchor (root KSK)</td>
+<td>Resolvers update via RFC 5011 or vendor updates</td>
+<td>Confirm KSK-2024 (38696) is configured</td>
+</tr>
+</tbody>
+</table>
+<p><strong>CDS and CDNSKEY</strong> records (RFC 7344, RFC 8078) let a signed zone
+publish the DS it wants; parents or registrars that scan for them update
+the DS automatically, and RFC 9615 extends this to the first DS. Where
+your registry supports it, KSK rollovers need no manual DS change;
+<code>.com</code> relies on the registrar entering it.</p>
+<h3 id="caa-beyond-the-basics">CAA beyond the basics<a class="headerlink" href="#caa-beyond-the-basics" title="Permanent link">&para;</a></h3>
+<p>CAA records (RFC 8659) list which CAs may issue for a name, and are
+inherited down the tree until a name has its own set. Beyond <code>issue</code>,
+<code>issuewild</code>, and <code>iodef</code>:</p>
+<ul>
+<li><strong>Bind issuance to your account and method</strong> (RFC 8657):
+  <code>0 issue "letsencrypt.org; accounturi=&lt;account-url&gt;; validationmethods=dns-01"</code>
+  means an attacker who can serve a file on your web server, or who has
+  their own account at the same CA, still cannot get a certificate.</li>
+<li><strong>The critical flag.</strong> A flag of 128 on an unknown tag tells CAs that do
+  not understand it to refuse issuance entirely.</li>
+<li><strong>Lookup failures block issuance.</strong> If your nameservers answer
+  SERVFAIL for the CAA query, CAs generally will not issue; broken DNSSEC
+  therefore also breaks certificate renewals.</li>
+<li><strong>Multi-perspective validation.</strong> The CA/Browser Forum's Baseline
+  Requirements now require Multi-Perspective Issuance Corroboration:
+  domain validation and CAA checks are repeated from network vantage
+  points at least 500 km apart, so hijacking one network path is no
+  longer enough to get a certificate.</li>
+<li><strong>Shorter lifetimes.</strong> Maximum certificate validity is 200 days since
+  15 March 2026, 100 days from 15 March 2027, and 47 days from 15 March
+  2029, with domain-validation reuse falling to 10 days by 2029. A new
+  validation method (Ballot SC088, in force since November 2025) lets a
+  CA check a standing TXT record at <code>_validation-persist.&lt;domain&gt;</code> that
+  names the CA and your ACME account, so renewals do not need a fresh
+  DNS change every time.</li>
+<li><strong>Monitor Certificate Transparency.</strong> Every publicly trusted certificate
+  is logged; alert on any certificate for your names that your automation
+  did not request.</li>
+</ul>
+<h3 id="registrar-registry-and-dns-account-security">Registrar, registry, and DNS account security<a class="headerlink" href="#registrar-registry-and-dns-account-security" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Locks.</strong> Keep <code>clientTransferProhibited</code>, <code>clientUpdateProhibited</code>,
+  and <code>clientDeleteProhibited</code> on. <strong>Registry lock</strong> adds <code>server*</code>
+  statuses that only the registry can lift after out-of-band
+  verification, so even a fully compromised registrar account cannot move
+  the domain.</li>
+<li><strong>Accounts.</strong> Security-key MFA, named accounts (no shared logins), and
+  removal of former staff. Support desks are an attack path: ask the
+  registrar how it verifies callers.</li>
+<li><strong>Least-privilege automation.</strong> Cloudflare API tokens can be limited to
+  DNS edits on one zone. Route 53 IAM policies can restrict
+  <code>ChangeResourceRecordSets</code> by record name, type, and action with the
+  condition keys <code>route53:ChangeResourceRecordSetsNormalizedRecordNames</code>,
+  <code>...RecordTypes</code>, and <code>...Actions</code>; an example follows.</li>
+<li><strong>Guardrails and history.</strong> Route 53's change guardrails reject NS
+  records that point at Route 53 nameservers which are not authoritative
+  for the subdomain, and on the <code>ADVANCED</code> tier refuse to delete records
+  or delegations that are still receiving queries and keep a change
+  history of who changed what.</li>
+<li><strong>Alerts.</strong> NS or DS changes at the registry (RDAP monitoring, as in
+  <a href="../domain-registrars-and-dns-providers/#monitoring-every-domain-you-own-with-rdap">domain registrars and DNS providers</a>),
+  record changes in audit logs (CloudTrail, Azure activity log), and new
+  certificates in CT logs.</li>
+</ul>
+<h3 id="dangling-records-and-subdomain-takeover">Dangling records and subdomain takeover<a class="headerlink" href="#dangling-records-and-subdomain-takeover" title="Permanent link">&para;</a></h3>
+<p><img alt="Diagram: four dangling records. A CNAME from promo.example.com to example-promo.azurewebsites.net whose web app was deleted can be claimed by anyone who creates a resource with that name; remove DNS before the resource and keep TXT ownership proofs. An NS delegation of dev.example.com to Route 53 nameservers whose hosted zone was deleted can be claimed by anyone the provider gives a zone on those servers; delete the NS first and alert when servers answer REFUSED. An A record legacy.example.com to 203.0.113.80, a released public IP, goes to the next customer handed that address; use alias records and check IPs against owned ranges. A CNAME status.example.com to status.example-vendor.net, whose domain lapsed, can be claimed by anyone who registers it; inventory third-party targets and watch their RDAP expiry." src="../subdomain-takeover-variants.svg" /></p>
+<p>The CNAME case is the famous one, but the other three are just as real:</p>
+<ul>
+<li><strong>NS delegations</strong> are the most dangerous: the attacker gets a whole
+  zone, can create any record, and can pass DNS-01 challenges for every
+  name in it. Providers that let anyone create a zone on the same
+  nameservers make it possible; Route 53 assigns delegation sets that
+  vary per zone, and its guardrails reject delegations to servers that do
+  not host the subdomain.</li>
+<li><strong>IP addresses</strong> return to a shared pool when you release them, and the
+  next customer receives your traffic, including cookies for your parent
+  domain. Point records at aliases or load balancer names, not at
+  ephemeral IPs.</li>
+<li><strong>Third-party domains</strong> in your CNAME and MX targets can lapse. A
+  vendor's expired domain is registrable by anyone.</li>
+</ul>
+<p>Cookies scoped to <code>.example.com</code>, OAuth redirect URIs, and CORS allow
+lists that trust <code>*.example.com</code> turn any captured subdomain into an
+attack on the main application, which is why takeovers are treated as
+serious incidents.</p>
+<h3 id="dns-as-a-weapon-amplification-floods-and-poisoning">DNS as a weapon: amplification, floods, and poisoning<a class="headerlink" href="#dns-as-a-weapon-amplification-floods-and-poisoning" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Amplification.</strong> An attacker sends small queries with a spoofed
+  source address (the victim's) to servers that send large answers.
+  With an amplification factor of 28 to 54, a 1 Gbit/s botnet can aim
+  tens of Gbit/s at the victim. Defences: no open recursion on
+  authoritative servers, minimal answers to <code>ANY</code> queries (RFC 8482),
+  response rate limiting (BIND's <code>rate-limit</code> option), and source address
+  validation by networks (BCP 38). Signed zones make answers larger,
+  another reason to prefer ECDSA.</li>
+<li><strong>Random-subdomain floods.</strong> Queries for millions of names that do not
+  exist (<code>x7f2a.example.com</code>) miss every cache and land on your
+  authoritative servers. Anycast providers absorb these; self-hosted
+  public servers usually cannot.</li>
+<li><strong>Cache poisoning.</strong> An off-path attacker races the real answer with
+  forged ones. Since 2008 resolvers randomise source ports and query IDs,
+  can randomise letter case (0x20), and use DNS cookies (RFC 7873);
+  DNSSEC is the complete fix, because a forged answer cannot carry a
+  valid signature.</li>
+</ul>
+<h2 id="when-to-use-and-when-not-to-use">When to use and when not to use<a class="headerlink" href="#when-to-use-and-when-not-to-use" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Main production domain on a managed provider that signs automatically</td>
+<td>Enable DNSSEC with the staged procedure and alarms</td>
+</tr>
+<tr>
+<td>Two DNS providers without multi-signer support</td>
+<td>Leave DNSSEC off, or move to providers that support RFC 8901</td>
+</tr>
+<tr>
+<td>A domain that will change DNS provider soon</td>
+<td>Wait; enable DNSSEC after the move</td>
+</tr>
+<tr>
+<td>Any domain that issues certificates</td>
+<td>CAA listing every CA you use; add <code>accounturi</code> where your CA supports it</td>
+</tr>
+<tr>
+<td>High-value or regulated domain</td>
+<td>Registry lock, corporate registrar, CT monitoring, NS and DS alerts</td>
+</tr>
+<tr>
+<td>Teams creating cloud resources with custom domains</td>
+<td>Decommission checklist (DNS first) plus a scheduled dangling-record scan</td>
+</tr>
+<tr>
+<td>Self-hosted authoritative servers</td>
+<td>Hidden primary behind managed anycast secondaries; no open recursion</td>
+</tr>
+</tbody>
+</table>
+<p>Do not enable DNSSEC without someone who owns key management and the
+rollback plan; do not add CAA without listing the CA of every platform
+that issues for you (CDNs and hosting platforms included); and do not
+treat obscure hostnames as security, because NSEC walking, CT logs, and
+passive DNS reveal them.</p>
+<h2 id="practical-examples">Practical examples<a class="headerlink" href="#practical-examples" title="Permanent link">&para;</a></h2>
+<h3 id="a-read-only-audit-of-a-zone">A read-only audit of a zone<a class="headerlink" href="#a-read-only-audit-of-a-zone" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="ch">#!/usr/bin/env bash</span>
+<span class="c1"># scripts/audit-zone.sh: read-only security checks for one zone (needs dig and delv)</span>
+<span class="nb">set</span><span class="w"> </span>-uo<span class="w"> </span>pipefail
+<span class="nv">ZONE</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">1</span><span class="p">:?usage: audit-zone.sh example.com</span><span class="si">}</span><span class="s2">"</span>
+<span class="nv">NS_LIST</span><span class="o">=</span><span class="k">$(</span>dig<span class="w"> </span>+short<span class="w"> </span>NS<span class="w"> </span><span class="s2">"</span><span class="nv">$ZONE</span><span class="s2">"</span><span class="k">)</span>
+
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"== DNSSEC: DS at the parent, keys in the zone, and a validated answer"</span>
+dig<span class="w"> </span>+short<span class="w"> </span>DS<span class="w"> </span><span class="s2">"</span><span class="nv">$ZONE</span><span class="s2">"</span>
+dig<span class="w"> </span>+short<span class="w"> </span>DNSKEY<span class="w"> </span><span class="s2">"</span><span class="nv">$ZONE</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>awk<span class="w"> </span><span class="s1">'{print "flags", $1, "alg", $3}'</span>
+delv<span class="w"> </span><span class="s2">"</span><span class="nv">$ZONE</span><span class="s2">"</span><span class="w"> </span>SOA<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-n<span class="w"> </span><span class="m">1</span><span class="w">            </span><span class="c1"># "; fully validated" or "; unsigned answer"</span>
+dig<span class="w"> </span>+short<span class="w"> </span>NSEC3PARAM<span class="w"> </span><span class="s2">"</span><span class="nv">$ZONE</span><span class="s2">"</span><span class="w">                 </span><span class="c1"># hash, flags, iterations, salt (empty if NSEC)</span>
+
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"== Certificates: who may issue"</span>
+dig<span class="w"> </span>+short<span class="w"> </span>CAA<span class="w"> </span><span class="s2">"</span><span class="nv">$ZONE</span><span class="s2">"</span>
+
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"== Every nameserver: same serial, no zone transfers, no recursion"</span>
+<span class="k">for</span><span class="w"> </span>ns<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="nv">$NS_LIST</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="nv">serial</span><span class="o">=</span><span class="k">$(</span>dig<span class="w"> </span>+short<span class="w"> </span>+norecurse<span class="w"> </span>@<span class="s2">"</span><span class="nv">$ns</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$ZONE</span><span class="s2">"</span><span class="w"> </span>SOA<span class="w"> </span><span class="p">|</span><span class="w"> </span>awk<span class="w"> </span><span class="s1">'{print $3}'</span><span class="k">)</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span>dig<span class="w"> </span>@<span class="s2">"</span><span class="nv">$ns</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$ZONE</span><span class="s2">"</span><span class="w"> </span>AXFR<span class="w"> </span>+time<span class="o">=</span><span class="m">3</span><span class="w"> </span>+tries<span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-qE<span class="w"> </span><span class="s1">'[[:space:]]IN[[:space:]]+SOA[[:space:]]'</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">    </span><span class="nv">axfr</span><span class="o">=</span><span class="s2">"OPEN"</span><span class="p">;</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="nv">axfr</span><span class="o">=</span><span class="s2">"refused"</span><span class="p">;</span><span class="w"> </span><span class="k">fi</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span>dig<span class="w"> </span>@<span class="s2">"</span><span class="nv">$ns</span><span class="s2">"</span><span class="w"> </span>example.org<span class="w"> </span>A<span class="w"> </span>+recurse<span class="w"> </span>+time<span class="o">=</span><span class="m">3</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-q<span class="w"> </span><span class="s1">'flags:.* ra'</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">    </span><span class="nv">rec</span><span class="o">=</span><span class="s2">"RECURSION ON"</span><span class="p">;</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="nv">rec</span><span class="o">=</span><span class="s2">"no recursion"</span><span class="p">;</span><span class="w"> </span><span class="k">fi</span>
+<span class="w">  </span><span class="nb">printf</span><span class="w"> </span><span class="s1">'%-32s serial=%s axfr=%s %s\n'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$ns</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$serial</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$axfr</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$rec</span><span class="s2">"</span>
+<span class="k">done</span>
+
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"== Wildcards hide missing records"</span>
+dig<span class="w"> </span>+short<span class="w"> </span><span class="s2">"audit-</span><span class="nv">$RANDOM</span><span class="s2">.</span><span class="nv">$ZONE</span><span class="s2">"</span><span class="w"> </span>A
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>; example output for a healthy signed zone (abbreviated)
+== DNSSEC: DS at the parent, keys in the zone, and a validated answer
+370 13 2 &lt;digest&gt;
+flags 257 alg 13
+flags 256 alg 13
+; fully validated
+== Certificates: who may issue
+0 issue "letsencrypt.org"
+0 iodef "mailto:security@example.com"
+== Every nameserver: same serial, no zone transfers, no recursion
+ns-2048.awsdns-64.com.           serial=1 axfr=refused no recursion
+ada.ns.cloudflare.com.           serial=2026112801 axfr=refused no recursion
+== Wildcards hide missing records
+</code></pre></div>
+<p>Different serials across providers are expected with API sync (each
+provider keeps its own); with zone transfers they must match. An empty
+last section is good: no wildcard answers for random names.</p>
+<h3 id="signing-a-route-53-zone-with-terraform-with-alarms">Signing a Route 53 zone with Terraform, with alarms<a class="headerlink" href="#signing-a-route-53-zone-with-terraform-with-alarms" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># infra/dns/dnssec.tf: sign example.com in Route 53, publish the DS, and alarm on key problems</span>
+<span class="nb">terraform</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">required_version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"&gt;= 1.6"</span>
+<span class="w">  </span><span class="nb">required_providers</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nb">aws</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="na">source</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="s2">"hashicorp/aws"</span>
+<span class="w">      </span><span class="na">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"~&gt; 6.0"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="c1"># Route 53 DNSSEC keys and its CloudWatch metrics live in us-east-1</span>
+<span class="kr">provider</span><span class="w"> </span><span class="nv">"aws"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">region</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"us-east-1"</span>
+<span class="p">}</span>
+
+<span class="kr">data</span><span class="w"> </span><span class="nc">"aws_caller_identity"</span><span class="w"> </span><span class="nv">"current"</span><span class="w"> </span><span class="p">{}</span>
+
+<span class="kr">data</span><span class="w"> </span><span class="nc">"aws_route53_zone"</span><span class="w"> </span><span class="nv">"main"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"example.com"</span>
+<span class="p">}</span>
+
+<span class="c1"># The key-signing key lives in KMS: asymmetric ECC P-256, used only to sign</span>
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_kms_key"</span><span class="w"> </span><span class="nv">"dnssec_ksk"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">description</span><span class="w">              </span><span class="o">=</span><span class="w"> </span><span class="s2">"Route 53 DNSSEC KSK for example.com"</span>
+<span class="w">  </span><span class="na">customer_master_key_spec</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"ECC_NIST_P256"</span>
+<span class="w">  </span><span class="na">key_usage</span><span class="w">                </span><span class="o">=</span><span class="w"> </span><span class="s2">"SIGN_VERIFY"</span>
+<span class="w">  </span><span class="na">deletion_window_in_days</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="m">30</span>
+<span class="w">  </span><span class="na">policy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nf">jsonencode</span><span class="p">({</span>
+<span class="w">    </span><span class="na">Version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"2012-10-17"</span>
+<span class="w">    </span><span class="na">Statement</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="na">Sid</span><span class="w">       </span><span class="o">=</span><span class="w"> </span><span class="s2">"AllowRoute53DnssecToUseTheKey"</span>
+<span class="w">        </span><span class="na">Effect</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="s2">"Allow"</span>
+<span class="w">        </span><span class="nb">Principal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">Service</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"dnssec-route53.amazonaws.com"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="na">Action</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"kms:DescribeKey", "kms:GetPublicKey", "kms:Sign"</span><span class="p">]</span>
+<span class="w">        </span><span class="na">Resource</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="s2">"*"</span>
+<span class="w">        </span><span class="nb">Condition</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nb">StringEquals</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"aws:SourceAccount"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">data.aws_caller_identity.current.account_id</span><span class="w"> </span><span class="p">}</span>
+<span class="w">          </span><span class="nb">ArnLike</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"aws:SourceArn"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"arn:aws:route53:::hostedzone/*"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="na">Sid</span><span class="w">       </span><span class="o">=</span><span class="w"> </span><span class="s2">"AllowRoute53DnssecToCreateGrants"</span>
+<span class="w">        </span><span class="na">Effect</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="s2">"Allow"</span>
+<span class="w">        </span><span class="nb">Principal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">Service</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"dnssec-route53.amazonaws.com"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="na">Action</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="s2">"kms:CreateGrant"</span>
+<span class="w">        </span><span class="na">Resource</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="s2">"*"</span>
+<span class="w">        </span><span class="nb">Condition</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">Bool</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"kms:GrantIsForAWSResource"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"true"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="na">Sid</span><span class="w">       </span><span class="o">=</span><span class="w"> </span><span class="s2">"AllowAccountAdministration"</span>
+<span class="w">        </span><span class="na">Effect</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="s2">"Allow"</span>
+<span class="w">        </span><span class="nb">Principal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">AWS</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="na">Action</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="s2">"kms:*"</span>
+<span class="w">        </span><span class="na">Resource</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="s2">"*"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">    </span><span class="p">]</span>
+<span class="w">  </span><span class="p">})</span>
+
+<span class="w">  </span><span class="nb">lifecycle</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="na">prevent_destroy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">true</span><span class="c1"> # deleting the KSK while the DS exists makes the domain fail validation</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_route53_key_signing_key"</span><span class="w"> </span><span class="nv">"main"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">hosted_zone_id</span><span class="w">             </span><span class="o">=</span><span class="w"> </span><span class="nv">data.aws_route53_zone.main.id</span>
+<span class="w">  </span><span class="na">key_management_service_arn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_kms_key.dnssec_ksk.arn</span>
+<span class="w">  </span><span class="na">name</span><span class="w">                       </span><span class="o">=</span><span class="w"> </span><span class="s2">"example_com_ksk_2026"</span>
+<span class="p">}</span>
+
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_route53_hosted_zone_dnssec"</span><span class="w"> </span><span class="nv">"main"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">hosted_zone_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_route53_key_signing_key.main.hosted_zone_id</span>
+<span class="w">  </span><span class="na">depends_on</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="nv">aws_route53_key_signing_key.main</span><span class="p">]</span>
+<span class="p">}</span>
+
+<span class="c1"># Step 2, applied only after the signed zone has been served for a full max TTL:</span>
+<span class="c1"># publish the DS at the .com registry (for a domain registered through Route 53)</span>
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_route53domains_delegation_signer_record"</span><span class="w"> </span><span class="nv">"main"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">domain_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"example.com"</span>
+<span class="w">  </span><span class="nb">signing_attributes</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="na">algorithm</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_route53_key_signing_key.main.signing_algorithm_type</span><span class="c1"> # 13: ECDSAP256SHA256</span>
+<span class="w">    </span><span class="na">flags</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_route53_key_signing_key.main.flag</span><span class="c1">                   # 257: a KSK</span>
+<span class="w">    </span><span class="na">public_key</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_route53_key_signing_key.main.public_key</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="na">depends_on</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="nv">aws_route53_hosted_zone_dnssec.main</span><span class="p">]</span>
+<span class="p">}</span>
+
+<span class="c1"># Page someone if signing breaks or the KMS key becomes unusable</span>
+<span class="kr">resource</span><span class="w"> </span><span class="nc">"aws_cloudwatch_metric_alarm"</span><span class="w"> </span><span class="nv">"dnssec"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">for_each</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nf">toset</span><span class="p">([</span><span class="s2">"DNSSECInternalFailure", "DNSSECKeySigningKeysNeedingAction"</span><span class="p">])</span>
+
+<span class="w">  </span><span class="na">alarm_name</span><span class="w">          </span><span class="o">=</span><span class="w"> </span><span class="s2">"example-com-${each.key}"</span>
+<span class="w">  </span><span class="na">namespace</span><span class="w">           </span><span class="o">=</span><span class="w"> </span><span class="s2">"AWS/Route53"</span>
+<span class="w">  </span><span class="na">metric_name</span><span class="w">         </span><span class="o">=</span><span class="w"> </span><span class="nv">each.key</span>
+<span class="w">  </span><span class="nb">dimensions</span><span class="w">          </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">HostedZoneId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">data.aws_route53_zone.main.zone_id</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="na">statistic</span><span class="w">           </span><span class="o">=</span><span class="w"> </span><span class="s2">"Sum"</span>
+<span class="w">  </span><span class="na">period</span><span class="w">              </span><span class="o">=</span><span class="w"> </span><span class="m">14400</span><span class="c1"> # long window: these metrics are not per-minute; match the interval in the Route 53 docs</span>
+<span class="w">  </span><span class="na">evaluation_periods</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="m">1</span>
+<span class="w">  </span><span class="na">comparison_operator</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"GreaterThanThreshold"</span>
+<span class="w">  </span><span class="na">threshold</span><span class="w">           </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">  </span><span class="na">treat_missing_data</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="s2">"notBreaching"</span>
+<span class="w">  </span><span class="na">alarm_actions</span><span class="w">       </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="nv">var.alarm_topic_arn</span><span class="p">]</span>
+<span class="p">}</span>
+
+<span class="kr">variable</span><span class="w"> </span><span class="nv">"alarm_topic_arn"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">type</span><span class="w">        </span><span class="o">=</span><span class="w"> </span><span class="kt">string</span>
+<span class="w">  </span><span class="na">description</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"SNS topic that pages the on-call engineer"</span>
+<span class="p">}</span>
+
+<span class="kr">output</span><span class="w"> </span><span class="nv">"ds_record"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">aws_route53_key_signing_key.main.ds_record</span><span class="c1"> # for registrars outside Route 53</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li>Apply in two stages: first everything except the DS resource
+  (<code>terraform apply -target</code> on the signing resources, or comment it
+  out), wait out the zone's maximum TTL, then apply the DS.</li>
+<li>If someone disables the KMS key or removes Route 53's permission, the
+  KSK goes to <code>ACTION_NEEDED</code>, the alarm fires, and you have until the
+  existing signatures expire to fix it.</li>
+<li>For a domain registered elsewhere, give the registrar the <code>ds_record</code>
+  output instead of using the Route 53 Domains resource.</li>
+</ul>
+<h3 id="least-privilege-for-an-acme-dns-01-client-on-route-53">Least privilege for an ACME DNS-01 client on Route 53<a class="headerlink" href="#least-privilege-for-an-acme-dns-01-client-on-route-53" title="Permanent link">&para;</a></h3>
+<p>The policy file, <code>acme-dns01-policy.json</code>, lets a certificate client
+change only the TXT challenge records:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"Version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2012-10-17"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"Statement"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"Effect"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Allow"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"Action"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"route53:ListHostedZones"</span><span class="p">,</span><span class="w"> </span><span class="s2">"route53:GetChange"</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"Resource"</span><span class="p">:</span><span class="w"> </span><span class="s2">"*"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"Effect"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Allow"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"Action"</span><span class="p">:</span><span class="w"> </span><span class="s2">"route53:ChangeResourceRecordSets"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"Resource"</span><span class="p">:</span><span class="w"> </span><span class="s2">"arn:aws:route53:::hostedzone/Z11111112222222333333"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"Condition"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"ForAllValues:StringEquals"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"route53:ChangeResourceRecordSetsNormalizedRecordNames"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">            </span><span class="s2">"_acme-challenge.example.com"</span><span class="p">,</span>
+<span class="w">            </span><span class="s2">"_acme-challenge.api.example.com"</span>
+<span class="w">          </span><span class="p">],</span>
+<span class="w">          </span><span class="nt">"route53:ChangeResourceRecordSetsRecordTypes"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"TXT"</span><span class="p">]</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Names must be lowercase without the trailing dot. A leaked credential can
+then only create challenge records, which together with a CAA
+<code>accounturi</code> limit is not enough to get a certificate from another
+account.</p>
+<h3 id="finding-dangling-records">Finding dangling records<a class="headerlink" href="#finding-dangling-records" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// scripts/find-dangling.mjs: flag records that point at things you may no longer own</span>
+<span class="c1">// usage: node scripts/find-dangling.mjs records.json   (records: [{ "name", "type", "value" }])</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">readFile</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"node:fs/promises"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Resolver</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"node:dns/promises"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">BlockList</span><span class="p">,</span><span class="w"> </span><span class="nx">isIPv6</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"node:net"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">pathToFileURL</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"node:url"</span><span class="p">;</span>
+
+<span class="c1">// Address ranges you own or reserve: anything else in an A/AAAA record needs a human look</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">OWNED</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">BlockList</span><span class="p">();</span>
+<span class="nx">OWNED</span><span class="p">.</span><span class="nx">addSubnet</span><span class="p">(</span><span class="s2">"198.51.100.0"</span><span class="p">,</span><span class="w"> </span><span class="mf">24</span><span class="p">,</span><span class="w"> </span><span class="s2">"ipv4"</span><span class="p">);</span>
+<span class="nx">OWNED</span><span class="p">.</span><span class="nx">addSubnet</span><span class="p">(</span><span class="s2">"2001:db8::"</span><span class="p">,</span><span class="w"> </span><span class="mf">32</span><span class="p">,</span><span class="w"> </span><span class="s2">"ipv6"</span><span class="p">);</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">GONE</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Set</span><span class="p">([</span><span class="s2">"ENOTFOUND"</span><span class="p">,</span><span class="w"> </span><span class="s2">"ESERVFAIL"</span><span class="p">,</span><span class="w"> </span><span class="s2">"EREFUSED"</span><span class="p">]);</span><span class="w"> </span><span class="c1">// NXDOMAIN, broken, or lame</span>
+
+<span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">exists</span><span class="p">(</span><span class="nx">resolver</span><span class="p">,</span><span class="w"> </span><span class="nx">host</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">const</span><span class="w"> </span><span class="nx">lookup</span><span class="w"> </span><span class="k">of</span><span class="w"> </span><span class="p">[</span><span class="s2">"resolve4"</span><span class="p">,</span><span class="w"> </span><span class="s2">"resolve6"</span><span class="p">])</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">await</span><span class="w"> </span><span class="nx">resolver</span><span class="p">[</span><span class="nx">lookup</span><span class="p">](</span><span class="nx">host</span><span class="p">);</span>
+<span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="nx">err</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="p">[</span><span class="s2">"ENODATA"</span><span class="p">,</span><span class="w"> </span><span class="p">...</span><span class="nx">GONE</span><span class="p">].</span><span class="nx">includes</span><span class="p">(</span><span class="nx">err</span><span class="p">.</span><span class="nx">code</span><span class="p">))</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="nx">err</span><span class="p">;</span><span class="w"> </span><span class="c1">// timeouts are not proof</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">audit</span><span class="p">(</span><span class="nx">records</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">resolver</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">Resolver</span><span class="p">(),</span><span class="w"> </span><span class="nx">serverFor</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="c1">// serverFor(ip) returns a resolver that asks one authoritative server directly</span>
+<span class="w">  </span><span class="nx">serverFor</span><span class="w"> </span><span class="o">??=</span><span class="w"> </span><span class="p">(</span><span class="nx">ip</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">Resolver</span><span class="p">();</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">setServers</span><span class="p">([</span><span class="nx">ip</span><span class="p">]);</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">r</span><span class="p">;</span><span class="w"> </span><span class="p">};</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">findings</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[];</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">flag</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">r</span><span class="p">,</span><span class="w"> </span><span class="nx">why</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">findings</span><span class="p">.</span><span class="nx">push</span><span class="p">(</span><span class="sb">`</span><span class="si">${</span><span class="nx">r</span><span class="p">.</span><span class="nx">type</span><span class="p">.</span><span class="nx">padEnd</span><span class="p">(</span><span class="mf">5</span><span class="p">)</span><span class="si">}</span><span class="sb"> </span><span class="si">${</span><span class="nx">r</span><span class="p">.</span><span class="nx">name</span><span class="si">}</span><span class="sb"> -&gt; </span><span class="si">${</span><span class="nx">r</span><span class="p">.</span><span class="nx">value</span><span class="si">}</span><span class="sb">: </span><span class="si">${</span><span class="nx">why</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">const</span><span class="w"> </span><span class="nx">r</span><span class="w"> </span><span class="k">of</span><span class="w"> </span><span class="nx">records</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">target</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">String</span><span class="p">(</span><span class="nx">r</span><span class="p">.</span><span class="nx">value</span><span class="p">).</span><span class="nx">replace</span><span class="p">(</span><span class="sr">/\.$/</span><span class="p">,</span><span class="w"> </span><span class="s2">""</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">r</span><span class="p">.</span><span class="nx">type</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"CNAME"</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">type</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"MX"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="kd">const</span><span class="w"> </span><span class="nx">host</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">type</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"MX"</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">target</span><span class="p">.</span><span class="nx">split</span><span class="p">(</span><span class="sr">/\s+/</span><span class="p">).</span><span class="nx">pop</span><span class="p">()</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nx">target</span><span class="p">;</span>
+<span class="w">      </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">exists</span><span class="p">(</span><span class="nx">resolver</span><span class="p">,</span><span class="w"> </span><span class="nx">host</span><span class="p">)))</span><span class="w"> </span><span class="nx">flag</span><span class="p">(</span><span class="nx">r</span><span class="p">,</span><span class="w"> </span><span class="s2">"target does not resolve (claimable?)"</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">r</span><span class="p">.</span><span class="nx">type</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"A"</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">type</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"AAAA"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">OWNED</span><span class="p">.</span><span class="nx">check</span><span class="p">(</span><span class="nx">target</span><span class="p">,</span><span class="w"> </span><span class="nx">isIPv6</span><span class="p">(</span><span class="nx">target</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"ipv6"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">"ipv4"</span><span class="p">))</span><span class="w"> </span><span class="nx">flag</span><span class="p">(</span><span class="nx">r</span><span class="p">,</span><span class="w"> </span><span class="s2">"address outside owned ranges"</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">r</span><span class="p">.</span><span class="nx">type</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"NS"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="c1">// A delegated subdomain: the listed server must answer authoritatively for it</span>
+<span class="w">      </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">ip</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">resolver</span><span class="p">.</span><span class="nx">resolve4</span><span class="p">(</span><span class="nx">target</span><span class="p">);</span>
+<span class="w">        </span><span class="k">await</span><span class="w"> </span><span class="nx">serverFor</span><span class="p">(</span><span class="nx">ip</span><span class="p">).</span><span class="nx">resolveSoa</span><span class="p">(</span><span class="nx">r</span><span class="p">.</span><span class="nx">name</span><span class="p">);</span>
+<span class="w">      </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="nx">err</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">GONE</span><span class="p">.</span><span class="nx">has</span><span class="p">(</span><span class="nx">err</span><span class="p">.</span><span class="nx">code</span><span class="p">))</span><span class="w"> </span><span class="nx">flag</span><span class="p">(</span><span class="nx">r</span><span class="p">,</span><span class="w"> </span><span class="sb">`delegation is lame (</span><span class="si">${</span><span class="nx">err</span><span class="p">.</span><span class="nx">code</span><span class="si">}</span><span class="sb">): zone deleted at the provider?`</span><span class="p">);</span>
+<span class="w">        </span><span class="k">else</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="nx">err</span><span class="p">;</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">findings</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">import</span><span class="p">.</span><span class="nx">meta</span><span class="p">.</span><span class="nx">url</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">pathToFileURL</span><span class="p">(</span><span class="nx">process</span><span class="p">.</span><span class="nx">argv</span><span class="p">[</span><span class="mf">1</span><span class="p">]).</span><span class="nx">href</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">records</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">JSON</span><span class="p">.</span><span class="nx">parse</span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">readFile</span><span class="p">(</span><span class="nx">process</span><span class="p">.</span><span class="nx">argv</span><span class="p">[</span><span class="mf">2</span><span class="p">]</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s2">"records.json"</span><span class="p">,</span><span class="w"> </span><span class="s2">"utf8"</span><span class="p">));</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">findings</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">audit</span><span class="p">(</span><span class="nx">records</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">findings</span><span class="p">.</span><span class="nx">forEach</span><span class="p">((</span><span class="nx">f</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">f</span><span class="p">));</span>
+<span class="w">  </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="sb">`</span><span class="si">${</span><span class="nx">findings</span><span class="p">.</span><span class="nx">length</span><span class="si">}</span><span class="sb"> finding(s) in </span><span class="si">${</span><span class="nx">records</span><span class="p">.</span><span class="nx">length</span><span class="si">}</span><span class="sb"> records`</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">process</span><span class="p">.</span><span class="nx">exitCode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">findings</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mf">1</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Output from a test run with a stub resolver that imitates a deleted web
+app, a released IP, and a deleted delegated zone:</p>
+<div class="highlight"><pre><span></span><code>CNAME promo.example.com -&gt; example-promo.azurewebsites.net.: target does not resolve (claimable?)
+A     legacy.example.com -&gt; 203.0.113.80: address outside owned ranges
+NS    old.example.com -&gt; ns-9.awsdns-09.org.: delegation is lame (EREFUSED): zone deleted at the provider?
+</code></pre></div>
+<p>Feed it from your DNS-as-code files or a provider export, run it daily,
+and treat every finding as urgent. "Does not resolve" is only a hint:
+some platforms keep a deleted name resolving, so also check that each
+target still belongs to one of your accounts.</p>
+<h2 id="best-practices">Best practices<a class="headerlink" href="#best-practices" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Protect registrar and DNS accounts like production root access:
+  security-key MFA, few admins, scoped tokens, registry lock for the main
+  domain.</li>
+<li>Enable DNSSEC with managed signing, a staged rollout, alarms on the
+  signer, and a written rollback that removes the DS first.</li>
+<li>Prefer algorithm 13 and DS digest type 2; use NSEC3 with 0 iterations
+  and no salt, or compact denial, where you want to limit enumeration.</li>
+<li>Keep CAA complete (every CA your platforms use) and pin your ACME
+  account with <code>accounturi</code> where supported.</li>
+<li>Monitor Certificate Transparency, NS and DS changes, and audit logs.</li>
+<li>Remove DNS records before deleting the resources they point to, and
+  scan for dangling records on a schedule.</li>
+<li>Run no open recursion on authoritative servers; leave public-facing
+  authoritative DNS to anycast providers.</li>
+</ul>
+<h2 id="in-production">In production<a class="headerlink" href="#in-production" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Validating users get SERVFAIL; others are fine.</strong>
+  <em>Detect:</em> <code>dig</code> through 1.1.1.1 or 8.8.8.8 fails while <code>dig +cd</code>
+  works; <code>delv</code> or DNSViz names the broken link; EDE 9 or 10. <em>Cause:</em> a
+  DS at the parent that matches no DNSKEY after a provider change or a
+  botched KSK rollover. <em>Fix:</em> publish the matching key or remove the DS,
+  then wait out the parent's DS TTL (a day at <code>.com</code>).</li>
+<li><strong>Everything fails validation at once, weeks after enabling DNSSEC.</strong>
+  <em>Detect:</em> EDE 7 (Signature Expired) and RRSIG expiration times in the
+  past. <em>Cause:</em> the signer stopped re-signing; on Route 53 the KMS key
+  was disabled or its policy changed. <em>Fix:</em> restore the key or signer,
+  and keep the <code>DNSSECKeySigningKeysNeedingAction</code> alarm.</li>
+<li><strong>Certificate renewals fail with a CAA error.</strong>
+  <em>Detect:</em> the CA reports CAA forbids issuance, or a SERVFAIL during
+  the CAA lookup. <em>Cause:</em> a platform's CA missing from CAA, an
+  <code>accounturi</code> for an old account, or broken DNSSEC. <em>Fix:</em> correct CAA,
+  fix validation, retry.</li>
+<li><strong>A certificate for your domain appears in CT logs that nobody
+  requested.</strong>
+  <em>Detect:</em> the CT monitor alert. <em>Cause:</em> a dangling record claimed by
+  someone else, a compromised DNS account, or a platform you forgot.
+  <em>Fix:</em> find which record let the CA validate, remove it, ask the CA to
+  revoke, and rotate DNS credentials.</li>
+<li><strong>Your authoritative servers appear in an abuse report.</strong>
+  <em>Detect:</em> query logs full of <code>ANY</code> queries from a few spoofed
+  addresses. <em>Cause:</em> open recursion or no rate limiting on a
+  self-hosted server. <em>Fix:</em> disable recursion, enable response rate
+  limiting, or move public serving to a provider.</li>
+</ul>
+<h2 id="important-terminology">Important terminology<a class="headerlink" href="#important-terminology" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>KSK and ZSK:</strong> The key that signs the DNSKEY set (pointed to by the
+  DS) and the key that signs everything else.</li>
+<li><strong>RRSIG:</strong> A signature over one record set, valid between two times.</li>
+<li><strong>DS record:</strong> The parent's hash of your KSK.</li>
+<li><strong>Trust anchor:</strong> A key a resolver trusts without proof; for the
+  public DNS, the root KSK.</li>
+<li><strong>Secure, insecure, bogus:</strong> Validated, provably unsigned, or failed.</li>
+<li><strong>NSEC, NSEC3, compact denial:</strong> Ways to prove non-existence, with
+  different exposure to zone walking.</li>
+<li><strong>CDS and CDNSKEY:</strong> Records a child publishes so its parent can update
+  the DS automatically.</li>
+<li><strong>CAA <code>accounturi</code>:</strong> A CAA parameter that restricts issuance to one CA
+  account.</li>
+<li><strong>Registry lock:</strong> Registry-side locks lifted only after out-of-band
+  verification.</li>
+<li><strong>Dangling record:</strong> A record whose target you no longer control.</li>
+</ul>
+<h2 id="common-mistakes-and-misconceptions">Common mistakes and misconceptions<a class="headerlink" href="#common-mistakes-and-misconceptions" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Believing DNSSEC encrypts queries; it signs answers.</li>
+<li>Turning off signing before removing the DS.</li>
+<li>Changing DNS providers without planning the DS (see the migration
+  lesson).</li>
+<li>Adding CAA for one CA and breaking a CDN's certificate renewals.</li>
+<li>Thinking NSEC3 makes hostnames secret.</li>
+<li>Deleting a cloud resource before its DNS record.</li>
+<li>Treating a takeover as cosmetic when parent-domain cookies were exposed.</li>
+</ul>
+<h2 id="revision-questions">Revision questions<a class="headerlink" href="#revision-questions" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Why does a zone usually have both a KSK and a ZSK, and which change
+   requires the registrar?</li>
+<li>A name returns SERVFAIL from 8.8.8.8 but resolves with <code>dig +cd</code>.
+   What does that tell you, and which EDE codes would you expect for a DS
+   that matches no key?</li>
+<li>Your zone's longest TTL is 86,400 s and the <code>.com</code> DS TTL is 86,400 s.
+   If you must roll back DNSSEC, what is the minimum safe order and wait
+   before you can stop signing? (Remove the DS, wait at least one DS TTL,
+   one day, so no resolver still holds it; only then stop signing.)</li>
+<li>Why does RFC 9276 recommend zero extra NSEC3 iterations?</li>
+<li>What does <code>accounturi</code> add to a CAA record, and which attack does it
+   stop?</li>
+<li>Which dangling-record type gives an attacker the most control, and
+   why?</li>
+<li>How does Multi-Perspective Issuance Corroboration make DNS or BGP
+   hijacking less useful for obtaining certificates?</li>
+<li>Write the two Route 53 alarms you would add after enabling DNSSEC and
+   explain what each catches.</li>
+</ol>
+<h2 id="further-learning">Further learning<a class="headerlink" href="#further-learning" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://www.rfc-editor.org/rfc/rfc4033">RFC 4033: DNS Security Introduction and Requirements</a></li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc9276">RFC 9276: Guidance for NSEC3 Parameter Settings</a></li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc8657">RFC 8657: CAA Record Extensions for Account URI and ACME Method Binding</a></li>
+<li><a href="https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-configuring-dnssec-enable-signing.html">Amazon Route 53: Enabling DNSSEC signing and establishing a chain of trust</a></li>
+<li><a href="https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/specifying-rrset-conditions.html">Amazon Route 53: IAM policy conditions for fine-grained access</a></li>
+<li><a href="https://cabforum.org/working-groups/server/baseline-requirements/documents/">CA/Browser Forum Baseline Requirements</a></li>
+<li><a href="https://dnsviz.net/">DNSViz</a></li>
+<li>Next: <a href="../private-dns-and-split-horizon/">private DNS and split horizon</a>. Back to the <a href="../">domains and DNS configuration overview</a>.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <nav class="md-content-nav" aria-label="Page navigation">
+    
+      <a href="../authoritative-dns-hosting-and-dns-as-code/" class="md-content-nav__link md-content-nav__link--previous" aria-label="Previous: Authoritative DNS Hosting and DNS as Code">
+        <span class="md-content-nav__direction">&larr; Previous</span>
+        <span class="md-content-nav__title">Authoritative DNS Hosting and DNS as Code</span>
+      </a>
+    
+    
+      <a href="../private-dns-and-split-horizon/" class="md-content-nav__link md-content-nav__link--next" aria-label="Next: Private DNS and Split Horizon">
+        <span class="md-content-nav__direction">Next &rarr;</span>
+        <span class="md-content-nav__title">Private DNS and Split Horizon</span>
+      </a>
+    
+  </nav>
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.instant", "navigation.tabs", "navigation.sections", "navigation.prune", "navigation.top", "search.suggest", "search.highlight", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../../javascripts/external-links.js"></script>
+      
+    
+  </body>
+</html>

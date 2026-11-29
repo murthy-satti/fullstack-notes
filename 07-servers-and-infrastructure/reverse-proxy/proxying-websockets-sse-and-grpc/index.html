@@ -1,0 +1,3686 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A practical learning guide to full-stack engineering.">
+      
+      
+        <meta name="author" content="Murthy Satti">
+      
+      
+      
+        <link rel="prev" href="../forward-and-reverse-proxies/">
+      
+      
+        <link rel="next" href="../api-gateways-and-edge-proxies/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Proxying WebSockets, SSE, and gRPC - Full Stack Engineering Notes</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#proxying-websockets-sse-and-grpc" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Full Stack Engineering Notes" class="md-header__button md-logo" aria-label="Full Stack Engineering Notes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Full Stack Engineering Notes
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Proxying WebSockets, SSE, and gRPC
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../01-networking-and-protocols/" class="md-tabs__link">
+          
+  
+  
+  Networking and Protocols
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../02-frontend-development/" class="md-tabs__link">
+          
+  
+  
+  Frontend Development
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../03-backend-development/" class="md-tabs__link">
+          
+  
+  
+  Backend Development
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../04-databases/" class="md-tabs__link">
+          
+  
+  
+  Databases
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../05-application-architecture/" class="md-tabs__link">
+          
+  
+  
+  Application Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../06-ai-and-machine-learning/" class="md-tabs__link">
+          
+  
+  
+  AI and Machine Learning
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  
+  Servers and Infrastructure
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../08-devops-and-deployment/" class="md-tabs__link">
+          
+  
+  
+  DevOps and Deployment
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../09-operating-systems-and-linux/" class="md-tabs__link">
+          
+  
+  
+  Operating Systems and Linux
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../10-security-and-testing/" class="md-tabs__link">
+          
+  
+  
+  Security and Testing
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../11-rust-and-systems-programming/" class="md-tabs__link">
+          
+  
+  
+  Rust and Systems Programming
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+
+
+
+
+
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Full Stack Engineering Notes" class="md-nav__button md-logo" aria-label="Full Stack Engineering Notes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Full Stack Engineering Notes
+  </label>
+  
+    <div class="md-nav__home md-nav__home--root">
+      
+        <a href="../../" class="md-nav__link" aria-label="Back to Servers and Infrastructure">
+          <span class="md-ellipsis">&larr; Back to Servers</span>
+        </a>
+      
+    </div>
+  
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../01-networking-and-protocols/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Networking and Protocols
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../02-frontend-development/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frontend Development
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../03-backend-development/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend Development
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../04-databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databases
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../05-application-architecture/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Application Architecture
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../06-ai-and-machine-learning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI and Machine Learning
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        
+          
+          
+        
+        <nav class="md-nav" data-md-level="1" aria-label="Infrastructure module lessons" aria-expanded="true">
+          
+            <div class="md-nav__home md-nav__home--mobile">
+              
+                <a href="../../" class="md-nav__link" aria-label="Back to Servers and Infrastructure">
+                  <span class="md-ellipsis">&larr; Back to Servers</span>
+                </a>
+              
+            </div>
+          
+          
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+                  
+                  
+  
+  
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+    
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                    
+  
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+        
+        
+      
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_5" checked>
+        
+          
+          
+            <label class="md-nav__link" for="__nav_8_5" id="__nav_8_5_label" tabindex="">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reverse Proxy
+  
+
+    
+  </span>
+  
+  
+
+              <span class="md-nav__icon md-icon"></span>
+            </label>
+          
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_5_label" aria-expanded="true">
+          
+          
+            <label class="md-nav__title" for="__nav_8_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+    Reverse Proxy
+  
+
+            </label>
+          
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../forward-and-reverse-proxies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Forward and Reverse Proxies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proxying WebSockets, SSE, and gRPC
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proxying WebSockets, SSE, and gRPC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-it-matters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why it matters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#real-world-usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Real-world usage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-long-lived-connections-break" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What long-lived connections break
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#websockets-through-a-proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        WebSockets through a proxy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#server-sent-events-through-a-proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Server-sent events through a proxy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#grpc-through-a-proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        gRPC through a proxy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#timeouts-that-close-long-lived-connections" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Timeouts that close long-lived connections
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#configuration-in-other-proxies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration in other proxies
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#scaling-real-time-servers-behind-a-load-balancer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scaling real-time servers behind a load balancer
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Scaling real-time servers behind a load balancer">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#sticky-sessions-or-a-shared-backplane" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sticky sessions or a shared backplane
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#draining-connections-on-deploys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Draining connections on deploys
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#connection-limits-per-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Connection limits per server
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reconnect-storms-and-jittered-backoff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reconnect storms and jittered backoff
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-to-use-and-when-not-to-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When to use and when not to use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#practical-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Practical examples
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Practical examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#nginx-for-taskflow-websocket-sse-and-grpc-locations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Nginx for TaskFlow: WebSocket, SSE, and gRPC locations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-nodejs-websocket-and-sse-server-that-cooperates-with-proxies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A Node.js WebSocket and SSE server that cooperates with proxies
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reconnecting-with-full-jitter-in-the-browser" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reconnecting with full jitter in the browser
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#checking-each-hop-from-the-command-line" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checking each hop from the command line
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#best-practices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Best practices
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-production" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In production
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#important-terminology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Important terminology
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-mistakes-and-misconceptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common mistakes and misconceptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#revision-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revision questions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#further-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Further learning
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api-gateways-and-edge-proxies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Gateways and Edge Proxies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../debugging-proxy-chains/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Debugging Proxy Chains
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cheat-sheet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cheat Sheet
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../interview-questions-and-answers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Interview Questions and Answers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+
+                  
+                
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../08-devops-and-deployment/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DevOps and Deployment
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../09-operating-systems-and-linux/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operating Systems and Linux
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../10-security-and-testing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and Testing
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../11-rust-and-systems-programming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rust and Systems Programming
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-it-matters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why it matters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#real-world-usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Real-world usage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-long-lived-connections-break" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What long-lived connections break
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#websockets-through-a-proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        WebSockets through a proxy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#server-sent-events-through-a-proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Server-sent events through a proxy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#grpc-through-a-proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        gRPC through a proxy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#timeouts-that-close-long-lived-connections" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Timeouts that close long-lived connections
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#configuration-in-other-proxies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration in other proxies
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#scaling-real-time-servers-behind-a-load-balancer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scaling real-time servers behind a load balancer
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Scaling real-time servers behind a load balancer">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#sticky-sessions-or-a-shared-backplane" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sticky sessions or a shared backplane
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#draining-connections-on-deploys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Draining connections on deploys
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#connection-limits-per-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Connection limits per server
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reconnect-storms-and-jittered-backoff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reconnect storms and jittered backoff
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-to-use-and-when-not-to-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When to use and when not to use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#practical-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Practical examples
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Practical examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#nginx-for-taskflow-websocket-sse-and-grpc-locations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Nginx for TaskFlow: WebSocket, SSE, and gRPC locations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-nodejs-websocket-and-sse-server-that-cooperates-with-proxies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A Node.js WebSocket and SSE server that cooperates with proxies
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reconnecting-with-full-jitter-in-the-browser" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reconnecting with full jitter in the browser
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#checking-each-hop-from-the-command-line" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checking each hop from the command line
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#best-practices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Best practices
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-production" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In production
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#important-terminology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Important terminology
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-mistakes-and-misconceptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common mistakes and misconceptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#revision-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revision questions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#further-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Further learning
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="proxying-websockets-sse-and-grpc">Proxying WebSockets, SSE, and gRPC<a class="headerlink" href="#proxying-websockets-sse-and-grpc" title="Permanent link">&para;</a></h1>
+<p>Reverse proxies are built around short request-response exchanges: read
+a request, pick a backend, wait a bounded time for the answer, buffer
+it, and move on. WebSockets, server-sent events (SSE), and streaming
+gRPC break every one of those assumptions. A WebSocket starts as an HTTP
+request and then becomes a raw two-way tunnel for hours; an SSE response
+never finishes on purpose; a gRPC call needs HTTP/2 on every hop and
+reports its result in trailers after the body. Each proxy and cloud load
+balancer on the path needs to know this, or connections close every 60
+seconds, events arrive in bursts, and gRPC calls fail with
+<code>UNAVAILABLE</code>.</p>
+<p>This lesson covers what each protocol needs from a proxy, the exact
+configuration for Nginx, Caddy, Traefik, HAProxy, and Envoy, the idle
+and response timeouts of the cloud load balancers in front of them, and
+how to scale real-time servers behind a load balancer: sticky sessions
+versus a shared pub/sub backplane, draining on deploys, connection
+limits, and reconnect storms. The application side (the <code>ws</code> library,
+Socket.IO, <code>EventSource</code>, authentication) is covered in
+<a href="../../../03-backend-development/backend-concepts/real-time-communication/">real-time communication</a>,
+and the WebSocket protocol itself in
+<a href="../../../01-networking-and-protocols/web-sockets/">WebSockets</a>.</p>
+<h2 id="why-it-matters">Why it matters<a class="headerlink" href="#why-it-matters" title="Permanent link">&para;</a></h2>
+<p>Long-lived connections fail in ways that look random. A chat that works
+on a developer's laptop drops every user after exactly one minute of
+silence in production, because a load balancer's 60-second idle timeout
+sits between them. A progress bar powered by SSE jumps from 0 to 100%
+because a proxy compressed and buffered the stream. A gRPC service
+behind a proxy that only speaks HTTP/1.1 to backends returns protocol
+errors. And when 50,000 WebSocket clients are disconnected by a deploy
+and all reconnect in the same second, the new instances fall over and
+the deploy becomes an outage.</p>
+<p>None of these are application bugs, and none show up in unit tests.
+They are configuration contracts between hops, and the numbers (idle
+timeouts, heartbeat intervals, drain times, connection limits) have to
+agree end to end.</p>
+<h2 id="real-world-usage">Real-world usage<a class="headerlink" href="#real-world-usage" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Nginx.</strong> The <a href="https://nginx.org/en/docs/http/websocket.html">WebSocket proxying guide</a>
+  explains that "since the 'Upgrade' is a hop-by-hop header, it is not
+  passed from a client to proxied server", so the location must set
+  <code>Upgrade</code> and <code>Connection</code> itself, and that by default "the connection
+  will be closed if the proxied server does not transmit any data within
+  60 seconds".</li>
+<li><strong>Slack.</strong> In
+  <a href="https://slack.engineering/migrating-millions-of-concurrent-websockets-to-envoy/">Migrating Millions of Concurrent Websockets to Envoy</a>
+  (2021), Slack describes reloading HAProxy for backend changes and
+  having to "keep running the old process for many hours to allow
+  long-lived websocket connections to drain", one reason it moved its
+  WebSocket tier to Envoy, which changes endpoints without reloads and
+  can "hot restart itself without dropping any connections". The
+  migration shifted traffic with weighted DNS in steps of 10, 25, 50,
+  75, and 100%.</li>
+<li><strong>Google Cloud.</strong> The
+  <a href="https://docs.cloud.google.com/load-balancing/docs/https/request-distribution">request distribution page</a>
+  states that for streaming responses "such as gRPC server streaming,
+  server-sent events, long polling, and large downloads: the backend
+  must finish sending the entire response within the backend service
+  timeout, even if it sends data continuously" (30 seconds by default),
+  and that the backend keep-alive timeout is fixed at 600 seconds.</li>
+<li><strong>AWS.</strong> The
+  <a href="https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-load-balancer-attributes.html">Application Load Balancer attributes page</a>
+  notes that ALBs "do not support HTTP/2 PING frames" and that these do
+  not reset the idle timeout, so gRPC keep-alive pings cannot keep a
+  quiet stream open through an ALB.</li>
+<li><strong>Amazon CloudFront.</strong> The
+  <a href="https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/distribution-working-with.websockets.html">WebSockets guide</a>
+  requires forwarding <code>Sec-WebSocket-Key</code> and <code>Sec-WebSocket-Version</code> to
+  the origin and accepts WebSockets from viewers only over HTTP/1.1.</li>
+<li><strong>Cloudflare.</strong> The <a href="https://developers.cloudflare.com/network/websockets/">WebSockets page</a>
+  says WebSockets work on all plans but that when Cloudflare releases new
+  code it "may restart servers, which terminates WebSockets
+  connections", so clients must reconnect.</li>
+</ul>
+<p><strong>Popular tools and providers:</strong> Nginx, HAProxy, Envoy, Caddy, Traefik,
+AWS Application and Network Load Balancers and API Gateway WebSocket
+APIs, Google Cloud Application Load Balancers, Azure Application Gateway
+and Load Balancer, Cloudflare, CloudFront, Socket.IO with its Redis
+adapter, and Redis or NATS as pub/sub backplanes.</p>
+<h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
+<h3 id="what-long-lived-connections-break">What long-lived connections break<a class="headerlink" href="#what-long-lived-connections-break" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Proxy assumption</th>
+<th>Why it holds for normal requests</th>
+<th>What breaks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hop-by-hop headers are dropped</td>
+<td><code>Connection</code> and <code>Upgrade</code> describe one connection</td>
+<td>The WebSocket upgrade never reaches the backend</td>
+</tr>
+<tr>
+<td>Timeouts are short</td>
+<td>A request that is silent for 60 s is stuck</td>
+<td>A quiet WebSocket or SSE stream is cut</td>
+</tr>
+<tr>
+<td>Responses are buffered</td>
+<td>The backend is freed quickly</td>
+<td>SSE events wait in a buffer or a compressor</td>
+</tr>
+<tr>
+<td>Balancing is per request</td>
+<td>Each request can go anywhere</td>
+<td>A connection is balanced once, then pinned for hours</td>
+</tr>
+<tr>
+<td>A reload waits for in-flight requests</td>
+<td>They finish in seconds</td>
+<td>Old workers wait for connections that never finish</td>
+</tr>
+<tr>
+<td>HTTP/1.1 to backends is fine</td>
+<td>Most apps speak it</td>
+<td>gRPC needs HTTP/2 and trailers end to end</td>
+</tr>
+</tbody>
+</table>
+<h3 id="websockets-through-a-proxy">WebSockets through a proxy<a class="headerlink" href="#websockets-through-a-proxy" title="Permanent link">&para;</a></h3>
+<p><img alt="Diagram: three lifelines, the browser, nginx, and a Node.js ws server. The browser sends GET /ws/ with Upgrade: websocket; Upgrade and Connection are hop-by-hop, so the location sets them again; nginx sends GET /ws/ with Upgrade and Connection: upgrade to Node; Node answers 101 Switching Protocols and nginx relays it to the browser. Nginx then becomes a tunnel that copies WebSocket frames both ways without parsing HTTP. If no frame passes either way for proxy_read_timeout, 60 seconds by default, nginx closes and the browser sees close code 1006; pings every 25 seconds keep it open." src="../websocket-upgrade-through-proxy.svg" /></p>
+<ol>
+<li>The browser sends an ordinary <code>GET</code> with <code>Upgrade: websocket</code>,
+   <code>Connection: Upgrade</code>, <code>Sec-WebSocket-Key</code>, and
+   <code>Sec-WebSocket-Version: 13</code>.</li>
+<li>A proxy that knows about upgrades passes the request on with the
+   upgrade headers; one that does not strips them as hop-by-hop, and the
+   backend sees a plain <code>GET</code>. In a local test against Express, that
+   plain <code>GET</code> returned <code>404</code> (no HTTP route existed for <code>/ws/</code>) and the
+   browser-side client reported only a generic connection error, which
+   is why the symptom is so confusing.</li>
+<li>The backend answers <code>101 Switching Protocols</code>. The proxy relays it and
+   switches the connection to tunnel mode: it copies bytes in both
+   directions and stops parsing HTTP.</li>
+<li>The tunnel stays up until either side closes it or an <strong>idle
+   timeout</strong> fires. In Nginx that is <code>proxy_read_timeout</code> (and
+   <code>proxy_send_timeout</code>), measured between two successive reads or
+   writes, not over the connection's whole life.</li>
+</ol>
+<p>Nginx's standard configuration uses a <code>map</code> so the <code>Connection</code> header
+depends on whether the client asked to upgrade. Since Nginx 1.29.7 keeps
+upstream connections alive by default, map the non-upgrade case to an
+empty string (the header is then not sent) rather than to <code>close</code>, or
+every ordinary request through that location gives up upstream
+keep-alive:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># /etc/nginx/conf.d/taskflow-realtime.conf (excerpt; the full file is below): Connection value for upgrades</span>
+<span class="k">map</span><span class="w"> </span><span class="nv">$http_upgrade</span><span class="w"> </span><span class="nv">$connection_upgrade</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">default</span><span class="w"> </span><span class="s">upgrade</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">''</span><span class="w">      </span><span class="s">''</span><span class="p">;</span><span class="w">      </span><span class="c1"># not an upgrade: send no Connection header, keep upstream keep-alive</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Things the proxy cannot do for you:</p>
+<ul>
+<li><strong>Keep idle connections alive.</strong> Something must send a frame more often
+  than the shortest idle timeout on the path. Server-side WebSocket pings
+  are the usual choice: browsers answer pings automatically but cannot
+  send them. Socket.IO's server defaults are <code>pingInterval</code> 25,000 ms and
+  <code>pingTimeout</code> 20,000 ms; with the plain <code>ws</code> library you write the
+  heartbeat yourself.</li>
+<li><strong>Check the <code>Origin</code> header and authenticate.</strong> The upgrade request is
+  where cookies are checked and cross-site WebSocket hijacking is
+  stopped; the proxy only forwards it.</li>
+<li><strong>Survive its own restarts.</strong> A proxy that restarts closes every
+  tunnel through it, so clients must reconnect.</li>
+</ul>
+<p><strong>WebSockets over HTTP/2 and HTTP/3.</strong> RFC 8441 (HTTP/2) and RFC 9220
+(HTTP/3) carry a WebSocket on one stream using an extended <code>CONNECT</code>
+with <code>:protocol: websocket</code>, answered with <code>200</code>, not <code>101</code>. Support is
+uneven, so check each hop: Google Cloud's Application Load Balancers can
+use it toward backends that advertise <code>SETTINGS_ENABLE_CONNECT_PROTOCOL</code>,
+and CloudFront can use it toward the origin while still accepting only
+HTTP/1.1 WebSockets from viewers. Nginx's changelog lists no RFC 8441
+support, so through Nginx a browser opens a separate HTTP/1.1 connection
+for each socket even when the page itself loaded over HTTP/2.</p>
+<h3 id="server-sent-events-through-a-proxy">Server-sent events through a proxy<a class="headerlink" href="#server-sent-events-through-a-proxy" title="Permanent link">&para;</a></h3>
+<p>SSE is a normal HTTP response with <code>Content-Type: text/event-stream</code>
+that the server keeps writing to. The risks are buffering, compression,
+caching, and timeouts that treat a slow response as a stuck one.</p>
+<p><img alt="Diagram: a local test with nginx 1.31.10 and a Node.js server writing four events one second apart. With proxy_buffering off and with X-Accel-Buffering: no, headers arrive at about 0.03 seconds and events at 1, 2, 3, and 4 seconds. With buffering on, the default, headers are held until the first event at 1.05 seconds and the events still arrive each second. With buffering on and gzip enabled for text/event-stream, nothing arrives until 4.08 seconds, when the headers and all four events arrive together. With buffering off and gzip on, events arrive each second." src="../sse-buffering-lab.svg" /></p>
+<p>The measurements in the diagram, from Nginx 1.31.10 on a laptop with a
+Node.js app writing one event per second, separate the usual suspects:</p>
+<ul>
+<li><strong>Buffering alone</strong> (<code>proxy_buffering on</code>, the default) delayed only
+  the response headers, until the first event. Nginx still wrote each
+  event to the client as it arrived, because its buffers are for reading
+  the upstream quickly, not for holding data back.</li>
+<li><strong>Buffering plus gzip</strong> was the real problem: with <code>text/event-stream</code>
+  in <code>gzip_types</code>, the compressor kept everything until the stream
+  ended, and the client received all four events after 4 seconds.</li>
+<li><strong>Buffering off</strong> (<code>proxy_buffering off</code> in the location, or the app
+  sending <code>X-Accel-Buffering: no</code>) made Nginx flush every write, even
+  with gzip on.</li>
+</ul>
+<p>The safe recipe therefore turns buffering off for the stream, keeps the
+stream out of compression and caches, and sends a comment line (<code>: ping</code>)
+every 15 to 30 seconds so idle timeouts never fire. In Express, the
+<code>compression</code> middleware buffers too; skip it for event streams or call
+<code>res.flush()</code> after each event.</p>
+<p>Three more SSE facts that involve the proxy:</p>
+<ul>
+<li><strong>Reconnection is built in.</strong> <code>EventSource</code> reconnects on its own and
+  sends <code>Last-Event-ID</code>, so each event should carry an <code>id:</code> and the
+  server should be able to resume from it, on whichever instance the
+  reconnect lands.</li>
+<li><strong>HTTP/1.1 connection limits.</strong> Browsers allow about six connections
+  per host over HTTP/1.1, and each <code>EventSource</code> holds one; serve the
+  stream over HTTP/2 at the proxy (Nginx allows 128 concurrent streams
+  per connection by default) and tabs stop starving each other.</li>
+<li><strong>Whole-response timeouts.</strong> Some proxies limit the total duration of
+  a response, not the gap between writes: Envoy's route timeout (15
+  seconds by default) and Google Cloud's backend service timeout (30
+  seconds by default) both end an SSE stream no matter how much data it
+  is sending. Set them for the stream's route (Envoy <code>timeout: 0s</code>), or
+  design the client to reconnect at that interval.</li>
+</ul>
+<h3 id="grpc-through-a-proxy">gRPC through a proxy<a class="headerlink" href="#grpc-through-a-proxy" title="Permanent link">&para;</a></h3>
+<p>gRPC runs over HTTP/2: every call is a <code>POST</code> to <code>/package.Service/Method</code>
+with <code>content-type: application/grpc</code>, a body of length-prefixed
+Protocol Buffers messages, and a result in <strong>trailers</strong> (<code>grpc-status</code>,
+<code>grpc-message</code>) sent after the body. A proxy in the path must:</p>
+<ul>
+<li><strong>Speak HTTP/2 on both sides.</strong> Toward clients that means TLS with ALPN
+  <code>h2</code>; toward backends it means TLS with <code>h2</code> or cleartext <strong>h2c</strong>. In
+  Nginx, <code>grpc_pass grpc://host:port</code> uses h2c and <code>grpcs://</code> uses TLS
+  (with <code>grpc_ssl_verify</code> off by default, the same trap as for HTTPS
+  upstreams). Nginx's <code>http2 on</code> on a plain <code>listen</code> accepts both
+  HTTP/1.1 and prior-knowledge h2c on the same port; a local test served
+  both from one listener.</li>
+<li><strong>Pass trailers through.</strong> Proxies that only understand HTTP/1.1
+  responses lose them and the client sees an error even when the call
+  succeeded.</li>
+<li><strong>Balance per call.</strong> One gRPC channel multiplexes every call over one
+  long-lived connection, so a layer 4 balancer pins all of a client's
+  calls to one backend. Per-call balancing needs an HTTP/2-aware proxy
+  or client-side balancing, as explained in
+  <a href="../../../08-devops-and-deployment/load-balancing-and-multi-server/load-balancers-in-depth/#http2-grpc-and-websockets">load balancers in depth</a>.</li>
+<li><strong>Use stream-friendly timeouts.</strong> <code>grpc_read_timeout</code> (60 seconds by
+  default) cuts a server-streaming call that is quiet for a minute, and
+  <code>client_max_body_size</code> (default <code>1m</code>) applies to gRPC requests too: in
+  a local test an HTTP/2 <code>POST</code> to a <code>grpc_pass</code> location declaring
+  2 MB was rejected with <code>413</code> before Nginx contacted the backend.</li>
+</ul>
+<p>When the proxy itself fails a call, it answers with an HTTP status and
+no <code>grpc-status</code>, and the client maps it using gRPC's published table:
+<code>502</code>, <code>503</code>, <code>504</code>, and <code>429</code> become <code>UNAVAILABLE</code>, <code>401</code> becomes
+<code>UNAUTHENTICATED</code>, <code>403</code> <code>PERMISSION_DENIED</code>, <code>404</code> <code>UNIMPLEMENTED</code>,
+<code>400</code> <code>INTERNAL</code>, and anything else <code>UNKNOWN</code>. A gRPC client logging
+<code>UNAVAILABLE</code> with an HTML body is talking to a proxy, not to your
+service.</p>
+<p>Two more details:</p>
+<ul>
+<li><strong>Keep-alive pings are hop-by-hop.</strong> gRPC keep-alive uses HTTP/2
+  <code>PING</code> frames, which the proxy answers itself; they never reach the
+  backend, and an AWS ALB does not count them as activity. A stream
+  that must stay quiet for long periods needs application-level
+  messages, or a longer idle timeout.</li>
+<li><strong>Browsers cannot speak raw gRPC.</strong> gRPC-Web is translated at a proxy:
+  Envoy's <code>grpc_web</code> filter or Traefik's <code>GrpcWeb</code> middleware. AWS ALB
+  routes gRPC to target groups whose protocol version is <code>GRPC</code>, with
+  gRPC health checks that by default expect status code <code>12</code>
+  (<code>UNIMPLEMENTED</code>) from <code>/AWS.ALB/healthcheck</code>.</li>
+</ul>
+<h3 id="timeouts-that-close-long-lived-connections">Timeouts that close long-lived connections<a class="headerlink" href="#timeouts-that-close-long-lived-connections" title="Permanent link">&para;</a></h3>
+<p><img alt="Diagram: a bar chart of default timeouts in seconds. Envoy's route timeout of 15 seconds and the Google Cloud Application Load Balancer backend service timeout of 30 seconds limit a whole response, cutting SSE streams and streaming gRPC; nginx proxy_read_timeout of 60 seconds between two reads, the AWS ALB idle timeout of 60 seconds, the Azure Load Balancer idle timeout of 240 seconds, Envoy's stream idle timeout of 300 seconds, the AWS NLB TCP idle timeout of 350 seconds, and the API Gateway WebSocket idle timeout of 600 seconds are idle timeouts. A dashed line at 25 seconds marks a heartbeat that keeps every idle timeout from firing. Caddy sets no stream timeout by default and HAProxy uses whatever timeout tunnel you configure." src="../long-lived-connection-timeouts.svg" /></p>
+<table>
+<thead>
+<tr>
+<th>Hop</th>
+<th>Setting and default</th>
+<th>Applies to</th>
+<th>Change it with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nginx</td>
+<td><code>proxy_read_timeout</code> / <code>proxy_send_timeout</code> 60 s; <code>grpc_read_timeout</code> 60 s</td>
+<td>Gap between two reads or writes</td>
+<td>The directives, per location</td>
+</tr>
+<tr>
+<td>HAProxy</td>
+<td><code>timeout tunnel</code> (unset by default, so <code>timeout client</code> and <code>timeout server</code> keep applying)</td>
+<td>Idle time after an upgrade; supersedes client and server timeouts</td>
+<td><code>timeout tunnel 1h</code>, plus <code>timeout client-fin</code></td>
+</tr>
+<tr>
+<td>Envoy</td>
+<td>Route <code>timeout</code> 15 s; <code>stream_idle_timeout</code> 5 min; connection <code>idle_timeout</code> 1 h</td>
+<td>Whole response; idle stream; idle connection</td>
+<td>Route <code>timeout: 0s</code> and <code>idle_timeout</code> for streams</td>
+</tr>
+<tr>
+<td>Caddy</td>
+<td><code>stream_timeout</code> none; WebSockets closed on config reload</td>
+<td>Upgraded connections</td>
+<td><code>stream_close_delay</code> to keep them through reloads</td>
+</tr>
+<tr>
+<td>Traefik</td>
+<td>Entry point <code>readTimeout</code> 60 s (reading the whole request), <code>idleTimeout</code> 180 s</td>
+<td>Request reading; idle keep-alive</td>
+<td><code>transport.respondingTimeouts</code></td>
+</tr>
+<tr>
+<td>AWS ALB</td>
+<td>Idle timeout 60 s (1 to 4,000)</td>
+<td>Idle client or target connection; HTTP/2 <code>PING</code> does not count</td>
+<td><code>idle_timeout.timeout_seconds</code></td>
+</tr>
+<tr>
+<td>AWS NLB</td>
+<td>TCP idle 350 s (60 to 6,000)</td>
+<td>Idle TCP flow</td>
+<td>Listener attribute <code>tcp.idle_timeout.seconds</code></td>
+</tr>
+<tr>
+<td>API Gateway WebSocket APIs</td>
+<td>10 min idle, 2 h maximum</td>
+<td>Every connection</td>
+<td>Not adjustable; reconnect</td>
+</tr>
+<tr>
+<td>Google Cloud ALB</td>
+<td>Backend service timeout 30 s; active WebSockets closed after 24 h on the global external ALB</td>
+<td>Whole response for streams; idle WebSockets (classic ALB: all WebSockets)</td>
+<td><code>--timeout</code> on the backend service</td>
+</tr>
+<tr>
+<td>Azure Load Balancer</td>
+<td>4 min idle (up to 100 min)</td>
+<td>Idle TCP flow</td>
+<td>Rule setting, optional TCP reset</td>
+</tr>
+<tr>
+<td>Azure Application Gateway</td>
+<td>Request timeout 20 s</td>
+<td>Waiting for a backend response</td>
+<td>Backend settings</td>
+</tr>
+<tr>
+<td>Cloudflare</td>
+<td>Proxy read timeout 125 s for HTTP responses; WebSockets closed after an idle period and on server restarts</td>
+<td>Origin responses; WebSockets</td>
+<td>Enterprise plans can change them</td>
+</tr>
+<tr>
+<td>Cloud Run</td>
+<td>Request timeout 5 min by default, up to 60 min, also for WebSockets</td>
+<td>Whole connection</td>
+<td><code>--timeout</code>; see <a href="../../../08-devops-and-deployment/hosting-and-platforms/running-backend-servers-and-apis/">running backend servers</a></td>
+</tr>
+</tbody>
+</table>
+<p>The rules that follow from the table:</p>
+<ol>
+<li><strong>Heartbeats beat the shortest idle timeout on the path.</strong> With
+   Nginx at 60 s and an ALB at 60 s, a 25-second ping leaves room for a
+   lost packet or two; raising every timeout to an hour instead keeps
+   dead connections (a phone that walked out of coverage) open for an
+   hour.</li>
+<li><strong>Whole-response limits need a different answer.</strong> No heartbeat
+   helps against Envoy's route timeout or Google Cloud's backend service
+   timeout for SSE; raise or disable them for stream routes, or make
+   reconnecting part of the design.</li>
+<li><strong>Raise timeouts only on the stream locations.</strong> A one-hour
+   <code>proxy_read_timeout</code> on ordinary API routes hides stuck backends.</li>
+</ol>
+<h3 id="configuration-in-other-proxies">Configuration in other proxies<a class="headerlink" href="#configuration-in-other-proxies" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code># /etc/caddy/Caddyfile: WebSockets and SSE need no extra settings; gRPC uses h2c to the backend
+api.example.com {
+    reverse_proxy /ws/* 127.0.0.1:3101 {
+        stream_close_delay 5m        # keep WebSockets open for 5 minutes after a config reload
+    }
+    reverse_proxy /taskflow.v1.Tasks/* h2c://127.0.0.1:50051
+    reverse_proxy 127.0.0.1:3001 127.0.0.1:3002
+}
+</code></pre></div>
+<p>Caddy flushes <code>text/event-stream</code> responses immediately and proxies
+WebSocket upgrades without extra configuration; <code>flush_interval -1</code>
+forces low-latency flushing for other streaming content types.</p>
+<div class="highlight"><pre><span></span><code># /etc/haproxy/haproxy.cfg (excerpt): WebSockets, SSE, and gRPC (HAProxy 3.4)
+defaults
+    mode http
+    timeout connect 3s
+    timeout client  30s
+    timeout server  30s
+    timeout tunnel  1h           # after the 101 upgrade, replaces client and server timeouts
+    timeout client-fin 30s       # clients that vanish without closing
+
+frontend fe_https
+    bind :443 ssl crt /etc/haproxy/certs/api.example.com.pem alpn h2,http/1.1
+    use_backend be_grpc     if { req.hdr(content-type) -m beg application/grpc }
+    use_backend be_realtime if { path_beg /ws/ }
+    use_backend be_events   if { path /api/events }
+    default_backend be_api
+
+backend be_realtime
+    balance leastconn
+    server rt1 10.0.1.31:3101 check
+    server rt2 10.0.2.31:3101 check
+
+backend be_events
+    timeout server 90s           # inactivity limit; the app sends a comment every 25 s
+    server api1 10.0.1.11:3001 check
+
+backend be_grpc
+    server g1 10.0.1.41:50051 proto h2 check   # h2c to the backend
+    server g2 10.0.2.41:50051 proto h2 check
+
+backend be_api
+    server api1 10.0.1.11:3001 check
+    server api2 10.0.2.11:3001 check
+</code></pre></div>
+<p>HAProxy streams responses without buffering them, so SSE needs only an
+inactivity timeout longer than the heartbeat.</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># envoy.yaml (excerpt): HttpConnectionManager settings and routes for long-lived traffic</span>
+<span class="nt">stream_idle_timeout</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">300s</span>
+<span class="nt">upgrade_configs</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">upgrade_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">websocket</span>
+<span class="nt">route_config</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">virtual_hosts</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">taskflow</span>
+<span class="w">      </span><span class="nt">domains</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"api.example.com"</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">routes</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">match</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> prefix</span><span class="p">:</span><span class="w"> </span><span class="s">"/ws/"</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">          </span><span class="nt">route</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> cluster</span><span class="p">:</span><span class="w"> </span><span class="nv">taskflow_realtime</span><span class="p p-Indicator">,</span><span class="nt"> timeout</span><span class="p">:</span><span class="w"> </span><span class="nv">0s</span><span class="p p-Indicator">,</span><span class="nt"> idle_timeout</span><span class="p">:</span><span class="w"> </span><span class="nv">3600s</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">match</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> prefix</span><span class="p">:</span><span class="w"> </span><span class="s">"/api/events"</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">          </span><span class="nt">route</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> cluster</span><span class="p">:</span><span class="w"> </span><span class="nv">taskflow_api</span><span class="p p-Indicator">,</span><span class="nt"> timeout</span><span class="p">:</span><span class="w"> </span><span class="nv">0s</span><span class="p p-Indicator">,</span><span class="nt"> idle_timeout</span><span class="p">:</span><span class="w"> </span><span class="nv">90s</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">match</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> prefix</span><span class="p">:</span><span class="w"> </span><span class="s">"/taskflow.v1.Tasks/"</span><span class="p p-Indicator">,</span><span class="nt"> grpc</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{}</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">          </span><span class="nt">route</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> cluster</span><span class="p">:</span><span class="w"> </span><span class="nv">taskflow_grpc</span><span class="p p-Indicator">,</span><span class="nt"> timeout</span><span class="p">:</span><span class="w"> </span><span class="nv">0s</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">match</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> prefix</span><span class="p">:</span><span class="w"> </span><span class="s">"/"</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">          </span><span class="nt">route</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> cluster</span><span class="p">:</span><span class="w"> </span><span class="nv">taskflow_api</span><span class="p p-Indicator">,</span><span class="nt"> timeout</span><span class="p">:</span><span class="w"> </span><span class="nv">30s</span><span class="w"> </span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<p>The <code>taskflow_grpc</code> cluster also needs HTTP/2 toward the backend
+(<code>typed_extension_protocol_options</code> with
+<code>envoy.extensions.upstreams.http.v3.HttpProtocolOptions</code> and
+<code>explicit_http_config.http2_protocol_options</code>). Traefik proxies
+WebSockets with no extra configuration and gRPC through a server URL
+with the <code>h2c://</code> scheme.</p>
+<h3 id="scaling-real-time-servers-behind-a-load-balancer">Scaling real-time servers behind a load balancer<a class="headerlink" href="#scaling-real-time-servers-behind-a-load-balancer" title="Permanent link">&para;</a></h3>
+<p><img alt="Diagram: a chart over 30 seconds after a deploy drops 50,000 WebSocket clients, against a server that accepts 5,000 reconnects per second. Without jitter, 50,000 clients retry at 1 second, then 45,000 at 2 seconds, 40,000 at 4 seconds, 35,000 at 8 seconds, and 30,000 at 16 seconds, every wave far above capacity. With full jitter over 0 to 30 seconds, about 1,670 attempts arrive per second, a third of capacity, and every client is back within 30 seconds." src="../reconnect-storm-vs-jitter.svg" /></p>
+<h4 id="sticky-sessions-or-a-shared-backplane">Sticky sessions or a shared backplane<a class="headerlink" href="#sticky-sessions-or-a-shared-backplane" title="Permanent link">&para;</a></h4>
+<p>A WebSocket is balanced once, when it connects, and then stays on that
+instance. Two separate problems follow:</p>
+<ul>
+<li><strong>Affinity during the handshake.</strong> Socket.IO's HTTP long-polling
+  transport sends several requests that must reach the same process, so
+  it needs sticky sessions (a balancer cookie, or <code>hash</code> on the client
+  address). The Socket.IO documentation states that when the client is
+  limited to the WebSocket transport, sticky sessions are no longer
+  required. Plain WebSockets and SSE need no stickiness either.</li>
+<li><strong>Delivery across instances.</strong> User A is connected to instance 1 and
+  user B to instance 2; a message for B published on instance 1 must
+  reach instance 2. Stickiness does not solve this. A <strong>pub/sub
+  backplane</strong> does: every instance publishes events to Redis (or NATS,
+  or a managed service) and subscribes to the channels its clients care
+  about. Socket.IO's Redis adapter implements exactly this; the Redis
+  side is covered in
+  <a href="../../../05-application-architecture/redis/pub-sub-and-streams/">pub/sub and streams</a>.</li>
+</ul>
+<p>Use stickiness only as a performance or protocol aid. If correctness
+depends on a client returning to the same instance, a failed instance
+loses its users' state.</p>
+<h4 id="draining-connections-on-deploys">Draining connections on deploys<a class="headerlink" href="#draining-connections-on-deploys" title="Permanent link">&para;</a></h4>
+<p>Rolling deploys assume in-flight work finishes in seconds. A WebSocket
+never finishes, so every layer must cut it deliberately:</p>
+<ul>
+<li><strong>The load balancer's deregistration delay</strong> (300 s by default on AWS)
+  ends when the timer ends, not when connections close; when it expires,
+  the remaining WebSockets are cut.</li>
+<li><strong>Nginx reloads</strong> start new workers and let old ones "shut down
+  gracefully", which for WebSockets can mean hours, holding memory and
+  connection slots (the problem Slack describes for HAProxy).
+  <code>worker_shutdown_timeout 30s</code> makes old workers close remaining
+  connections after 30 seconds.</li>
+<li><strong>The app</strong> should handle <code>SIGTERM</code> by stopping new upgrades, sending a
+  close frame with code <code>1001</code> ("going away") to each socket, spread over
+  a few seconds, and ending SSE responses after a final <code>retry:</code> hint, so
+  clients reconnect to the instances that are staying.</li>
+</ul>
+<h4 id="connection-limits-per-server">Connection limits per server<a class="headerlink" href="#connection-limits-per-server" title="Permanent link">&para;</a></h4>
+<p>Count connections, not requests:</p>
+<div class="highlight"><pre><span></span><code>Target: 60,000 concurrent WebSocket clients on 3 instances (20,000 each)
+
+Nginx in front, 4 worker processes:
+  each proxied socket uses 2 Nginx connections (client side + upstream side)
+  20,000 x 2 = 40,000 connections, about 10,000 per worker
+  worker_connections must exceed 10,000 (default 512)
+  open files per worker must exceed that too (worker_rlimit_nofile, or LimitNOFILE in systemd)
+
+Ephemeral ports from Nginx to ONE backend address and port:
+  Linux default ip_local_port_range 32768-60999 = 28,232 ports
+  so one Nginx can hold at most about 28,000 upstream connections to 127.0.0.1:3101
+  (more backend addresses or ports, or more source addresses, raise the ceiling)
+
+Memory in the Node.js process:
+  measure per-connection memory under load (it depends on buffers, per-socket
+  state, and compression); at 20 KB each, 20,000 sockets = about 400 MB
+</code></pre></div>
+<p><code>permessage-deflate</code> compression in WebSocket libraries keeps a
+compression context per connection and multiplies memory use, so
+enable it only after measuring.</p>
+<h4 id="reconnect-storms-and-jittered-backoff">Reconnect storms and jittered backoff<a class="headerlink" href="#reconnect-storms-and-jittered-backoff" title="Permanent link">&para;</a></h4>
+<p>When an instance, a proxy, or a whole region drops connections, every
+client notices within seconds. If they all reconnect immediately, and
+then retry on the same fixed schedule, the reconnects arrive in waves
+far larger than the servers can authenticate and subscribe, as the
+diagram shows. The fix is on the client: exponential backoff with
+<strong>full jitter</strong>, where each attempt waits a random time between zero and
+an exponentially growing cap:</p>
+<div class="highlight"><pre><span></span><code>delay = random(0, min(cap, base x 2^attempt))
+50,000 clients spread over 30 s = about 1,670 reconnects per second
+</code></pre></div>
+<p>Add server-side protection too: a connection rate limit at the proxy
+(<code>limit_req</code> on the upgrade location), and admission that rejects new
+connections with <code>503</code> and a <code>Retry-After</code> while the instance warms up.</p>
+<h2 id="when-to-use-and-when-not-to-use">When to use and when not to use<a class="headerlink" href="#when-to-use-and-when-not-to-use" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Prefer</th>
+<th>Proxy requirements</th>
+<th>Avoid</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Server-to-browser updates (notifications, progress, AI token streams)</td>
+<td>SSE</td>
+<td>Buffering off, no compression or caching on the stream, heartbeat comments, HTTP/2 to browsers</td>
+<td>WebSockets just for one-way pushes</td>
+</tr>
+<tr>
+<td>Two-way, low-latency messages (chat, collaboration, games)</td>
+<td>WebSockets</td>
+<td>Upgrade headers, idle timeouts above the heartbeat, draining plan</td>
+<td>Platforms that cap connection time unless clients reconnect gracefully</td>
+</tr>
+<tr>
+<td>Typed service-to-service calls and streams</td>
+<td>gRPC</td>
+<td>HTTP/2 end to end, trailers, per-call balancing</td>
+<td>Layer 4 balancing for long-lived channels</td>
+</tr>
+<tr>
+<td>gRPC from browsers</td>
+<td>gRPC-Web via Envoy or Traefik, or a JSON API</td>
+<td>Translation at the proxy</td>
+<td>Exposing raw gRPC to browsers</td>
+</tr>
+<tr>
+<td>Behind serverless platforms with request limits</td>
+<td>SSE or WebSockets with reconnects, or a managed WebSocket service</td>
+<td>Know the platform cap (Cloud Run 60 min, API Gateway 2 h)</td>
+<td>Assuming connections last forever</td>
+</tr>
+</tbody>
+</table>
+<h2 id="practical-examples">Practical examples<a class="headerlink" href="#practical-examples" title="Permanent link">&para;</a></h2>
+<h3 id="nginx-for-taskflow-websocket-sse-and-grpc-locations">Nginx for TaskFlow: WebSocket, SSE, and gRPC locations<a class="headerlink" href="#nginx-for-taskflow-websocket-sse-and-grpc-locations" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># /etc/nginx/conf.d/taskflow-realtime.conf: long-lived routes next to the normal API</span>
+<span class="k">upstream</span><span class="w"> </span><span class="s">taskflow_api</span><span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="kn">server</span><span class="w"> </span><span class="n">127.0.0.1</span><span class="p">:</span><span class="mi">3001</span><span class="p">;</span><span class="w"> </span><span class="kn">server</span><span class="w"> </span><span class="n">127.0.0.1</span><span class="p">:</span><span class="mi">3002</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="k">upstream</span><span class="w"> </span><span class="s">taskflow_realtime</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kn">least_conn</span><span class="p">;</span><span class="w"> </span><span class="kn">server</span><span class="w"> </span><span class="n">127.0.0.1</span><span class="p">:</span><span class="mi">3101</span><span class="p">;</span><span class="w"> </span><span class="kn">server</span><span class="w"> </span><span class="n">127.0.0.1</span><span class="p">:</span><span class="mi">3102</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="k">upstream</span><span class="w"> </span><span class="s">taskflow_grpc</span><span class="w">     </span><span class="p">{</span><span class="w"> </span><span class="kn">server</span><span class="w"> </span><span class="n">127.0.0.1</span><span class="p">:</span><span class="mi">50051</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+
+<span class="k">map</span><span class="w"> </span><span class="nv">$http_upgrade</span><span class="w"> </span><span class="nv">$connection_upgrade</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">default</span><span class="w"> </span><span class="s">upgrade</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">''</span><span class="w">      </span><span class="s">''</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">server</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">listen</span><span class="w"> </span><span class="mi">443</span><span class="w"> </span><span class="s">ssl</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">http2</span><span class="w"> </span><span class="no">on</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">server_name</span><span class="w"> </span><span class="s">api.example.com</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">ssl_certificate</span><span class="w">     </span><span class="s">/etc/letsencrypt/live/api.example.com/fullchain.pem</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">ssl_certificate_key</span><span class="w"> </span><span class="s">/etc/letsencrypt/live/api.example.com/privkey.pem</span><span class="p">;</span>
+
+<span class="w">    </span><span class="c1"># WebSockets: re-send the hop-by-hop headers, allow quiet periods up to the heartbeat</span>
+<span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="s">/ws/</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kn">proxy_pass</span><span class="w"> </span><span class="s">http://taskflow_realtime</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_http_version</span><span class="w"> </span><span class="mi">1</span><span class="s">.1</span><span class="p">;</span><span class="w">           </span><span class="c1"># the default since 1.29.7; required on older nginx</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">Upgrade</span><span class="w">           </span><span class="nv">$http_upgrade</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">Connection</span><span class="w">        </span><span class="nv">$connection_upgrade</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">Host</span><span class="w">              </span><span class="nv">$host</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">X-Forwarded-For</span><span class="w">   </span><span class="nv">$proxy_add_x_forwarded_for</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">X-Forwarded-Proto</span><span class="w"> </span><span class="nv">$scheme</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">X-Forwarded-Host</span><span class="w">  </span><span class="nv">$host</span><span class="p">;</span><span class="w">  </span><span class="c1"># never pass the client's own value through</span>
+<span class="w">        </span><span class="kn">proxy_read_timeout</span><span class="w"> </span><span class="s">90s</span><span class="p">;</span><span class="w">           </span><span class="c1"># the server pings every 25 s</span>
+<span class="w">        </span><span class="kn">proxy_send_timeout</span><span class="w"> </span><span class="s">90s</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="c1"># Server-sent events: no buffering, no compression, no caching</span>
+<span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">/api/events</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kn">proxy_pass</span><span class="w"> </span><span class="s">http://taskflow_api</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">Host</span><span class="w">              </span><span class="nv">$host</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">X-Forwarded-For</span><span class="w">   </span><span class="nv">$proxy_add_x_forwarded_for</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">X-Forwarded-Proto</span><span class="w"> </span><span class="nv">$scheme</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">X-Forwarded-Host</span><span class="w">  </span><span class="nv">$host</span><span class="p">;</span><span class="w">  </span><span class="c1"># never pass the client's own value through</span>
+<span class="w">        </span><span class="kn">proxy_buffering</span><span class="w"> </span><span class="no">off</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_cache</span><span class="w"> </span><span class="no">off</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">gzip</span><span class="w"> </span><span class="no">off</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_read_timeout</span><span class="w"> </span><span class="s">90s</span><span class="p">;</span><span class="w">           </span><span class="c1"># comment line every 25 s</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="c1"># gRPC: HTTP/2 to the backend over h2c, long reads for streaming calls</span>
+<span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="s">/taskflow.v1.Tasks/</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kn">grpc_pass</span><span class="w"> </span><span class="s">grpc://taskflow_grpc</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">grpc_set_header</span><span class="w"> </span><span class="s">X-Forwarded-For</span><span class="w"> </span><span class="nv">$proxy_add_x_forwarded_for</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">grpc_read_timeout</span><span class="w"> </span><span class="s">1h</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">grpc_send_timeout</span><span class="w"> </span><span class="s">1h</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">client_max_body_size</span><span class="w"> </span><span class="mi">8m</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">error_page</span><span class="w"> </span><span class="mi">502</span><span class="w"> </span><span class="mi">503</span><span class="w"> </span><span class="mi">504</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">@grpc_unavailable</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="c1"># Answer gRPC clients in gRPC terms when the backend is down</span>
+<span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="s">@grpc_unavailable</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kn">default_type</span><span class="w"> </span><span class="s">application/grpc</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">add_header</span><span class="w"> </span><span class="s">grpc-status</span><span class="w"> </span><span class="mi">14</span><span class="w"> </span><span class="s">always</span><span class="p">;</span><span class="w">                        </span><span class="c1"># UNAVAILABLE</span>
+<span class="w">        </span><span class="kn">add_header</span><span class="w"> </span><span class="s">grpc-message</span><span class="w"> </span><span class="s">"backend</span><span class="w"> </span><span class="s">unavailable"</span><span class="w"> </span><span class="s">always</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">return</span><span class="w"> </span><span class="mi">204</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="s">/</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kn">proxy_pass</span><span class="w"> </span><span class="s">http://taskflow_api</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">Host</span><span class="w">              </span><span class="nv">$host</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">X-Forwarded-For</span><span class="w">   </span><span class="nv">$proxy_add_x_forwarded_for</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">X-Forwarded-Proto</span><span class="w"> </span><span class="nv">$scheme</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">X-Forwarded-Host</span><span class="w">  </span><span class="nv">$host</span><span class="p">;</span><span class="w">  </span><span class="c1"># never pass the client's own value through</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>And in the main configuration, so reloads do not leave old workers
+holding sockets for hours:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># /etc/nginx/nginx.conf (excerpt): limits for many long-lived connections</span>
+<span class="k">worker_processes</span><span class="w"> </span><span class="s">auto</span><span class="p">;</span>
+<span class="k">worker_rlimit_nofile</span><span class="w"> </span><span class="mi">65535</span><span class="p">;</span>
+<span class="k">worker_shutdown_timeout</span><span class="w"> </span><span class="s">30s</span><span class="p">;</span>
+
+<span class="k">events</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">worker_connections</span><span class="w"> </span><span class="mi">16384</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">http</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">include</span><span class="w"> </span><span class="s">/etc/nginx/conf.d/*.conf</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="a-nodejs-websocket-and-sse-server-that-cooperates-with-proxies">A Node.js WebSocket and SSE server that cooperates with proxies<a class="headerlink" href="#a-nodejs-websocket-and-sse-server-that-cooperates-with-proxies" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// src/realtime.js: heartbeats shorter than every idle timeout, and a clean drain on SIGTERM</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">express</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"express"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">WebSocketServer</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"ws"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">app</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">express</span><span class="p">();</span>
+<span class="nx">app</span><span class="p">.</span><span class="nx">set</span><span class="p">(</span><span class="s2">"trust proxy"</span><span class="p">,</span><span class="w"> </span><span class="s2">"loopback"</span><span class="p">);</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">PORT</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">Number</span><span class="p">(</span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">PORT</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="mf">3101</span><span class="p">);</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">HEARTBEAT_MS</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">25</span><span class="nx">_000</span><span class="p">;</span>
+<span class="kd">let</span><span class="w"> </span><span class="nx">draining</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">streams</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Set</span><span class="p">();</span>
+
+<span class="c1">// Server-sent events: tell any proxy not to buffer, send a comment as a heartbeat</span>
+<span class="nx">app</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"/api/events"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">req</span><span class="p">,</span><span class="w"> </span><span class="nx">res</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">res</span><span class="p">.</span><span class="nx">set</span><span class="p">({</span>
+<span class="w">    </span><span class="s2">"Content-Type"</span><span class="o">:</span><span class="w"> </span><span class="s2">"text/event-stream"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"Cache-Control"</span><span class="o">:</span><span class="w"> </span><span class="s2">"no-cache"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"X-Accel-Buffering"</span><span class="o">:</span><span class="w"> </span><span class="s2">"no"</span><span class="p">,</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="w">  </span><span class="nx">res</span><span class="p">.</span><span class="nx">flushHeaders</span><span class="p">();</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">lastId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">Number</span><span class="p">(</span><span class="nx">req</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"Last-Event-ID"</span><span class="p">)</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="mf">0</span><span class="p">);</span><span class="w"> </span><span class="c1">// resume after a reconnect</span>
+<span class="w">  </span><span class="nx">res</span><span class="p">.</span><span class="nx">write</span><span class="p">(</span><span class="sb">`retry: 3000\nid: </span><span class="si">${</span><span class="nx">lastId</span><span class="si">}</span><span class="sb">\ndata: {"resumedFrom":</span><span class="si">${</span><span class="nx">lastId</span><span class="si">}</span><span class="sb">}\n\n`</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">beat</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">setInterval</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">write</span><span class="p">(</span><span class="s2">": ping\n\n"</span><span class="p">),</span><span class="w"> </span><span class="nx">HEARTBEAT_MS</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">streams</span><span class="p">.</span><span class="nx">add</span><span class="p">(</span><span class="nx">res</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">req</span><span class="p">.</span><span class="nx">on</span><span class="p">(</span><span class="s2">"close"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">clearInterval</span><span class="p">(</span><span class="nx">beat</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">streams</span><span class="p">.</span><span class="ow">delete</span><span class="p">(</span><span class="nx">res</span><span class="p">);</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">});</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">server</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">app</span><span class="p">.</span><span class="nx">listen</span><span class="p">(</span><span class="nx">PORT</span><span class="p">,</span><span class="w"> </span><span class="s2">"127.0.0.1"</span><span class="p">);</span>
+<span class="nx">server</span><span class="p">.</span><span class="nx">keepAliveTimeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">65</span><span class="nx">_000</span><span class="p">;</span><span class="w"> </span><span class="c1">// longer than the proxy's upstream idle timeout</span>
+
+<span class="c1">// WebSockets: accept upgrades only on /ws/, ping every 25 s, drop peers that miss a pong</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">wss</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">WebSocketServer</span><span class="p">({</span><span class="w"> </span><span class="nx">noServer</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">});</span>
+<span class="nx">server</span><span class="p">.</span><span class="nx">on</span><span class="p">(</span><span class="s2">"upgrade"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">req</span><span class="p">,</span><span class="w"> </span><span class="nx">socket</span><span class="p">,</span><span class="w"> </span><span class="nx">head</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">draining</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">!</span><span class="nx">req</span><span class="p">.</span><span class="nx">url</span><span class="p">.</span><span class="nx">startsWith</span><span class="p">(</span><span class="s2">"/ws/"</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">socket</span><span class="p">.</span><span class="nx">end</span><span class="p">(</span><span class="s2">"HTTP/1.1 503 Service Unavailable\r\nRetry-After: 5\r\n\r\n"</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="p">;</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="nx">wss</span><span class="p">.</span><span class="nx">handleUpgrade</span><span class="p">(</span><span class="nx">req</span><span class="p">,</span><span class="w"> </span><span class="nx">socket</span><span class="p">,</span><span class="w"> </span><span class="nx">head</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">ws</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">ws</span><span class="p">.</span><span class="nx">isAlive</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+<span class="w">    </span><span class="nx">ws</span><span class="p">.</span><span class="nx">on</span><span class="p">(</span><span class="s2">"pong"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="nx">ws</span><span class="p">.</span><span class="nx">isAlive</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">));</span>
+<span class="w">    </span><span class="nx">ws</span><span class="p">.</span><span class="nx">on</span><span class="p">(</span><span class="s2">"message"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">data</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">ws</span><span class="p">.</span><span class="nx">send</span><span class="p">(</span><span class="sb">`echo: </span><span class="si">${</span><span class="nx">data</span><span class="si">}</span><span class="sb">`</span><span class="p">));</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">});</span>
+<span class="nx">setInterval</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">const</span><span class="w"> </span><span class="nx">ws</span><span class="w"> </span><span class="k">of</span><span class="w"> </span><span class="nx">wss</span><span class="p">.</span><span class="nx">clients</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">ws</span><span class="p">.</span><span class="nx">isAlive</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">ws</span><span class="p">.</span><span class="nx">terminate</span><span class="p">();</span>
+<span class="w">      </span><span class="k">continue</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="nx">ws</span><span class="p">.</span><span class="nx">isAlive</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+<span class="w">    </span><span class="nx">ws</span><span class="p">.</span><span class="nx">ping</span><span class="p">();</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">},</span><span class="w"> </span><span class="nx">HEARTBEAT_MS</span><span class="p">);</span>
+
+<span class="c1">// Drain: close sockets over 10 s so clients reconnect elsewhere at different moments</span>
+<span class="nx">process</span><span class="p">.</span><span class="nx">on</span><span class="p">(</span><span class="s2">"SIGTERM"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">draining</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">sockets</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[...</span><span class="nx">wss</span><span class="p">.</span><span class="nx">clients</span><span class="p">];</span>
+<span class="w">  </span><span class="nx">sockets</span><span class="p">.</span><span class="nx">forEach</span><span class="p">((</span><span class="nx">ws</span><span class="p">,</span><span class="w"> </span><span class="nx">i</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setTimeout</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">ws</span><span class="p">.</span><span class="nx">close</span><span class="p">(</span><span class="mf">1001</span><span class="p">,</span><span class="w"> </span><span class="s2">"server restarting"</span><span class="p">),</span><span class="w"> </span><span class="p">(</span><span class="nx">i</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mf">100</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">100</span><span class="p">));</span>
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">const</span><span class="w"> </span><span class="nx">res</span><span class="w"> </span><span class="k">of</span><span class="w"> </span><span class="nx">streams</span><span class="p">)</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">end</span><span class="p">();</span>
+<span class="w">  </span><span class="nx">setTimeout</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">server</span><span class="p">.</span><span class="nx">close</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">process</span><span class="p">.</span><span class="nx">exit</span><span class="p">(</span><span class="mf">0</span><span class="p">)),</span><span class="w"> </span><span class="mf">11</span><span class="nx">_000</span><span class="p">);</span>
+<span class="p">});</span>
+</code></pre></div>
+<ul>
+<li>The SSE handler sets <code>X-Accel-Buffering: no</code>, so it streams correctly
+  even through an Nginx location that someone forgot to configure.</li>
+<li>The upgrade handler answers <code>503</code> with <code>Retry-After</code> while draining,
+  which is cheaper than accepting a socket and closing it.</li>
+<li>Spreading the <code>1001</code> close frames over 10 seconds smooths the
+  reconnect wave for the remaining instances.</li>
+</ul>
+<h3 id="reconnecting-with-full-jitter-in-the-browser">Reconnecting with full jitter in the browser<a class="headerlink" href="#reconnecting-with-full-jitter-in-the-browser" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// src/realtime-client.js: reconnect with exponential backoff and full jitter</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">connect</span><span class="p">(</span><span class="nx">url</span><span class="p">,</span><span class="w"> </span><span class="nx">onMessage</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">base</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1000</span><span class="p">,</span><span class="w"> </span><span class="nx">cap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">30</span><span class="nx">_000</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">let</span><span class="w"> </span><span class="nx">attempt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">let</span><span class="w"> </span><span class="nx">socket</span><span class="p">;</span>
+
+<span class="w">  </span><span class="kd">function</span><span class="w"> </span><span class="nx">open</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">socket</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">WebSocket</span><span class="p">(</span><span class="nx">url</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">socket</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"open"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">attempt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span>
+<span class="w">    </span><span class="p">});</span>
+<span class="w">    </span><span class="nx">socket</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"message"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">onMessage</span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">data</span><span class="p">));</span>
+<span class="w">    </span><span class="nx">socket</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"close"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">code</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="mf">1000</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span><span class="w"> </span><span class="c1">// closed on purpose</span>
+<span class="w">      </span><span class="kd">const</span><span class="w"> </span><span class="nx">ceiling</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">min</span><span class="p">(</span><span class="nx">cap</span><span class="p">,</span><span class="w"> </span><span class="nx">base</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">2</span><span class="w"> </span><span class="o">**</span><span class="w"> </span><span class="nx">attempt</span><span class="p">);</span>
+<span class="w">      </span><span class="kd">const</span><span class="w"> </span><span class="nx">delay</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">random</span><span class="p">()</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">ceiling</span><span class="p">;</span><span class="w"> </span><span class="c1">// full jitter: anywhere from 0 to the ceiling</span>
+<span class="w">      </span><span class="nx">attempt</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mf">1</span><span class="p">;</span>
+<span class="w">      </span><span class="nx">setTimeout</span><span class="p">(</span><span class="nx">open</span><span class="p">,</span><span class="w"> </span><span class="nx">delay</span><span class="p">);</span>
+<span class="w">    </span><span class="p">});</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="nx">open</span><span class="p">();</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">socket</span><span class="p">.</span><span class="nx">close</span><span class="p">(</span><span class="mf">1000</span><span class="p">,</span><span class="w"> </span><span class="s2">"client closing"</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="checking-each-hop-from-the-command-line">Checking each hop from the command line<a class="headerlink" href="#checking-each-hop-from-the-command-line" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># 1. Does the upgrade reach the backend? Expect "101 Switching Protocols" through the proxy.</span>
+<span class="c1">#    --http1.1: the upgrade is HTTP/1.1 only, and curl drops Upgrade and Connection on HTTP/2.</span>
+curl<span class="w"> </span>-sS<span class="w"> </span>-i<span class="w"> </span>--http1.1<span class="w"> </span>--max-time<span class="w"> </span><span class="m">3</span><span class="w"> </span>https://api.example.com/ws/<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s1">'Connection: Upgrade'</span><span class="w"> </span>-H<span class="w"> </span><span class="s1">'Upgrade: websocket'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s1">'Sec-WebSocket-Version: 13'</span><span class="w"> </span>-H<span class="w"> </span><span class="s1">'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ=='</span>
+
+<span class="c1"># 2. Do events arrive one by one? -N disables curl's own buffering; watch the timestamps.</span>
+curl<span class="w"> </span>-sN<span class="w"> </span>https://api.example.com/api/events<span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="k">while</span><span class="w"> </span><span class="nv">IFS</span><span class="o">=</span><span class="w"> </span><span class="nb">read</span><span class="w"> </span>-r<span class="w"> </span>line<span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="nb">printf</span><span class="w"> </span><span class="s1">'%s %s\n'</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>date<span class="w"> </span>+%T<span class="k">)</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$line</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="k">done</span>
+
+<span class="c1"># 3. Does gRPC pass through with trailers? grpcurl prints the status at the end</span>
+<span class="c1">#    (it needs server reflection, or the .proto file passed with -proto).</span>
+grpcurl<span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"id":"42"}'</span><span class="w"> </span>api.example.com:443<span class="w"> </span>taskflow.v1.Tasks/GetTask
+</code></pre></div>
+<p>Example output of the first command, from the local test setup:</p>
+<div class="highlight"><pre><span></span><code>HTTP/1.1 101 Switching Protocols
+Server: nginx/1.31.10
+Connection: upgrade
+Upgrade: websocket
+</code></pre></div>
+<p>A <code>400</code>, <code>404</code>, or <code>426</code> instead of <code>101</code> means the upgrade headers were
+lost on the way; a <code>101</code> that closes after exactly 60 seconds of silence
+is an idle timeout.</p>
+<h2 id="best-practices">Best practices<a class="headerlink" href="#best-practices" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Give long-lived traffic its own locations or routes with their own
+  timeouts; never raise timeouts globally.</li>
+<li>Send heartbeats (WebSocket pings, SSE comments, application messages
+  for gRPC) more often than the shortest idle timeout on the path.</li>
+<li>Turn off buffering, compression, and caching for SSE, and send
+  <code>X-Accel-Buffering: no</code> from the app as a safety net.</li>
+<li>Use HTTP/2 to browsers for SSE, and HTTP/2 end to end for gRPC.</li>
+<li>Map the non-upgrade <code>Connection</code> value to an empty string so upstream
+  keep-alive keeps working on Nginx 1.29.7 and later.</li>
+<li>Disable whole-response timeouts (Envoy route <code>timeout: 0s</code>) on stream
+  routes, and know which platforms cap connection lifetime.</li>
+<li>Use a pub/sub backplane for cross-instance delivery; use stickiness
+  only for Socket.IO long-polling.</li>
+<li>Drain deliberately: <code>worker_shutdown_timeout</code>, a deregistration delay
+  you chose, close code <code>1001</code> spread over seconds.</li>
+<li>Size <code>worker_connections</code>, file descriptor limits, and ephemeral ports
+  for twice the number of proxied sockets.</li>
+<li>Reconnect with exponential backoff and full jitter, and resume with
+  <code>Last-Event-ID</code> or an application cursor.</li>
+</ul>
+<h2 id="in-production">In production<a class="headerlink" href="#in-production" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>WebSocket users disconnect every 60 seconds.</strong>
+  <em>Detect:</em> close code <code>1006</code> in browser logs at regular intervals on
+  idle sockets. <em>Cause:</em> an idle timeout (Nginx <code>proxy_read_timeout</code> or
+  an ALB's 60 s) with no heartbeat. <em>Fix:</em> server pings every 25 s; raise
+  the timeout on the WebSocket route only.</li>
+<li><strong>The WebSocket handshake fails with 400, 404, or 426.</strong>
+  <em>Detect:</em> the app logs a plain <code>GET /ws/</code>; <code>curl -i</code> with upgrade
+  headers does not return <code>101</code>. <em>Cause:</em> <code>Upgrade</code> and <code>Connection</code> not
+  set in the proxy location, often because a new <code>location</code> lost the
+  shared settings. <em>Fix:</em> set both headers in every WebSocket location.</li>
+<li><strong>SSE events arrive in bursts or all at the end.</strong>
+  <em>Detect:</em> timestamps from <code>curl -N</code> show batches. <em>Cause:</em>
+  compression or caching on the stream, buffering in another hop (a CDN
+  or an Express compression middleware). <em>Fix:</em> exclude
+  <code>text/event-stream</code> from compression, <code>proxy_buffering off</code>,
+  <code>X-Accel-Buffering: no</code>, <code>res.flush()</code>.</li>
+<li><strong>SSE streams end after 15 or 30 seconds despite constant data.</strong>
+  <em>Detect:</em> streams close at the same duration regardless of activity.
+  <em>Cause:</em> a whole-response timeout (Envoy route timeout, Google Cloud
+  backend service timeout). <em>Fix:</em> disable or raise it for the stream
+  route, and let clients reconnect with <code>Last-Event-ID</code>.</li>
+<li><strong>gRPC clients see <code>UNAVAILABLE</code> with an HTML body or <code>Unexpected
+  content-type text/html</code>.</strong> <em>Detect:</em> the proxy's access log shows
+  <code>502</code> for gRPC paths. <em>Cause:</em> the backend is down or the proxy talks
+  HTTP/1.1 to it. <em>Fix:</em> <code>grpc_pass</code> (Nginx), <code>proto h2</code> (HAProxy),
+  <code>h2c://</code> (Caddy, Traefik); return <code>grpc-status</code> from an error handler.</li>
+<li><strong>Old Nginx workers pile up after reloads.</strong>
+  <em>Detect:</em> <code>ps</code> shows several generations of workers "shutting down";
+  memory grows with each deploy. <em>Cause:</em> long-lived connections keep
+  old workers alive. <em>Fix:</em> <code>worker_shutdown_timeout</code>, and clients that
+  reconnect gracefully.</li>
+<li><strong>New instances fall over right after a deploy.</strong>
+  <em>Detect:</em> a spike in connection attempts and authentication calls,
+  followed by errors and further spikes. <em>Cause:</em> a reconnect storm with
+  no jitter. <em>Fix:</em> full-jitter backoff on clients, rate-limit upgrades
+  at the proxy, stagger close frames during drains.</li>
+</ul>
+<h2 id="important-terminology">Important terminology<a class="headerlink" href="#important-terminology" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Upgrade:</strong> The HTTP/1.1 mechanism that switches a connection to
+  another protocol, answered with <code>101 Switching Protocols</code>.</li>
+<li><strong>Tunnel mode:</strong> A proxy copying bytes both ways without parsing HTTP
+  after an upgrade.</li>
+<li><strong>Idle timeout:</strong> A limit on how long a connection may carry no data.</li>
+<li><strong>Whole-response timeout:</strong> A limit on a response's total duration,
+  however much data flows.</li>
+<li><strong>Heartbeat:</strong> A periodic message (ping frame, SSE comment) that keeps
+  idle timeouts from firing and detects dead peers.</li>
+<li><strong><code>X-Accel-Buffering</code>:</strong> A response header with which an app tells
+  Nginx to buffer (<code>yes</code>) or not (<code>no</code>).</li>
+<li><strong>h2c:</strong> HTTP/2 over cleartext TCP, usually with prior knowledge.</li>
+<li><strong>Trailers:</strong> Header fields sent after the body; gRPC puts its status
+  there.</li>
+<li><strong>gRPC-Web:</strong> A browser-compatible variant of gRPC translated by a
+  proxy.</li>
+<li><strong>Backplane:</strong> A pub/sub system that delivers events between instances
+  of a real-time service.</li>
+<li><strong>Draining:</strong> Stopping new connections to an instance and closing
+  existing ones in a controlled way.</li>
+<li><strong>Full jitter:</strong> Randomizing retry delays across the whole backoff
+  window.</li>
+</ul>
+<h2 id="common-mistakes-and-misconceptions">Common mistakes and misconceptions<a class="headerlink" href="#common-mistakes-and-misconceptions" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Expecting a proxy to forward <code>Upgrade</code> because the client sent it.</li>
+<li>Mapping the non-upgrade <code>Connection</code> value to <code>close</code> on Nginx 1.29.7
+  and later, losing upstream keep-alive for every normal request on that
+  location.</li>
+<li>Blaming <code>proxy_buffering</code> alone for SSE batching when compression or
+  another hop is doing it.</li>
+<li>Raising <code>proxy_read_timeout</code> to a day instead of adding a heartbeat.</li>
+<li>Relying on gRPC keep-alive pings to keep a stream open through a load
+  balancer.</li>
+<li>Thinking sticky sessions make cross-instance messaging work.</li>
+<li>Letting every client reconnect immediately, or on the same backoff
+  schedule.</li>
+<li>Forgetting that each proxied WebSocket costs two connections and two
+  file descriptors at the proxy.</li>
+</ul>
+<h2 id="revision-questions">Revision questions<a class="headerlink" href="#revision-questions" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Why does a WebSocket handshake through Nginx fail without
+   <code>proxy_set_header Upgrade</code> and <code>Connection</code>, and what does the backend
+   see instead?</li>
+<li>In the local SSE test, what did <code>proxy_buffering on</code> delay, and what
+   actually batched the events?</li>
+<li>Why must a gRPC proxy speak HTTP/2 to the backend, and what does a
+   client report when the proxy returns <code>502</code>?</li>
+<li>A path has Cloudflare, an ALB with a 60 s idle timeout, and Nginx with
+   <code>proxy_read_timeout 90s</code>. What heartbeat interval would you choose
+   for WebSockets, and why not one hour of timeouts everywhere?</li>
+<li>Envoy closes your SSE streams after 15 seconds even though events flow
+   every second. Why, and what is the fix?</li>
+<li>You need 45,000 WebSockets per Nginx host, proxied to a single
+   backend <code>127.0.0.1:3101</code>, with 4 workers. What are
+   <code>worker_connections</code> and the ephemeral port limit telling you?
+   (90,000 Nginx connections, so more than 22,500 per worker; and only
+   about 28,232 ports to one backend address and port, so use several
+   backend ports or addresses.)</li>
+<li>Explain sticky sessions versus a Redis backplane for Socket.IO, and
+   when each is needed.</li>
+<li>80,000 clients reconnect after a deploy and the servers accept 4,000
+   reconnects per second. What full-jitter window keeps the rate under
+   half of capacity? (80,000 / 2,000 per second = 40 seconds or more.)</li>
+</ol>
+<h2 id="further-learning">Further learning<a class="headerlink" href="#further-learning" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://nginx.org/en/docs/http/websocket.html">nginx: WebSocket proxying</a></li>
+<li><a href="https://nginx.org/en/docs/http/ngx_http_grpc_module.html">nginx: ngx_http_grpc_module</a></li>
+<li><a href="https://docs.haproxy.org/3.4/configuration.html">HAProxy 3.4 configuration manual</a></li>
+<li><a href="https://www.envoyproxy.io/docs/envoy/latest/faq/configuration/timeouts">Envoy: How do I configure timeouts?</a></li>
+<li><a href="https://docs.cloud.google.com/load-balancing/docs/https/request-distribution">Google Cloud: request distribution and timeouts for Application Load Balancers</a></li>
+<li><a href="https://github.com/grpc/grpc/blob/master/doc/http-grpc-status-mapping.md">gRPC: HTTP to gRPC status code mapping</a></li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc8441.html">RFC 8441: Bootstrapping WebSockets with HTTP/2</a></li>
+<li>Next: <a href="../api-gateways-and-edge-proxies/">API gateways and edge proxies</a>. Back to the <a href="../">reverse proxy overview</a>.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <nav class="md-content-nav" aria-label="Page navigation">
+    
+      <a href="../forward-and-reverse-proxies/" class="md-content-nav__link md-content-nav__link--previous" aria-label="Previous: Forward and Reverse Proxies">
+        <span class="md-content-nav__direction">&larr; Previous</span>
+        <span class="md-content-nav__title">Forward and Reverse Proxies</span>
+      </a>
+    
+    
+      <a href="../api-gateways-and-edge-proxies/" class="md-content-nav__link md-content-nav__link--next" aria-label="Next: API Gateways and Edge Proxies">
+        <span class="md-content-nav__direction">Next &rarr;</span>
+        <span class="md-content-nav__title">API Gateways and Edge Proxies</span>
+      </a>
+    
+  </nav>
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.instant", "navigation.tabs", "navigation.sections", "navigation.prune", "navigation.top", "search.suggest", "search.highlight", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../../javascripts/external-links.js"></script>
+      
+    
+  </body>
+</html>

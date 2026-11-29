@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="500" viewBox="0 0 880 500" role="img" aria-labelledby="kar-title kar-desc">
+  <title id="kar-title">The keep-alive race between a load balancer and Node.js</title>
+  <desc id="kar-desc">Three lifelines: the client, an ALB with a 60-second idle timeout, and a Node.js server with the default 5-second keep-alive timeout. Request 1 goes from the client through the ALB to Node, and the response returns; the ALB keeps the upstream connection in its pool, idle. At 5 seconds of idleness Node's keep-alive timer fires and Node closes the connection by sending FIN. In the same moment the ALB picks that pooled connection for request 2, a POST, and sends it; the FIN and the request cross on the wire. Node's operating system answers the request on the closed socket with a TCP reset. The ALB cannot retry the request, so it returns 502 Bad Gateway to the client, and its access log shows a target status of minus or a dash. The fix: make the server's keep-alive timeout longer than the proxy's idle timeout, for example Node 65 seconds against the ALB's 60, so the proxy always closes idle connections first and never sends on a connection the server is closing. The side that closes idle connections must be the side that would otherwise reuse them.</desc>
+  <defs>
+    <marker id="kar-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0 8 4 0 8z" fill="#40566b"/>
+    </marker>
+    <marker id="kar-arrow-ret" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0 8 4 0 8z" fill="#60788d"/>
+    </marker>
+    <marker id="kar-arrow-red" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0 8 4 0 8z" fill="#b5524b"/>
+    </marker>
+  </defs>
+  <rect width="880" height="500" rx="14" fill="#f5f7fb"/>
+  <g font-family="Arial, sans-serif" text-anchor="middle">
+    <rect x="40" y="24" width="140" height="44" rx="8" fill="#fff0d9" stroke="#bd7a20" stroke-width="2"/>
+    <text x="110" y="51" font-size="14" font-weight="700" fill="#66400f">Client</text>
+    <rect x="330" y="24" width="180" height="44" rx="8" fill="#e5efff" stroke="#4774aa" stroke-width="2"/>
+    <text x="420" y="44" font-size="14" font-weight="700" fill="#263e5a">ALB</text>
+    <text x="420" y="60" font-size="11" fill="#263e5a">idle timeout 60 s</text>
+    <rect x="660" y="24" width="180" height="44" rx="8" fill="#fff0d9" stroke="#bd7a20" stroke-width="2"/>
+    <text x="750" y="44" font-size="14" font-weight="700" fill="#66400f">Node.js</text>
+    <text x="750" y="60" font-size="11" fill="#66400f">keepAliveTimeout 5 s</text>
+    <g stroke="#c9d1db" stroke-width="2" stroke-dasharray="4 4">
+      <path d="M110 68V420"/>
+      <path d="M420 68V420"/>
+      <path d="M750 68V420"/>
+    </g>
+
+    <g fill="none" stroke-width="2" stroke-linecap="round">
+      <path d="M110 100H418" stroke="#40566b" marker-end="url(#kar-arrow)"/>
+      <path d="M420 112H748" stroke="#40566b" marker-end="url(#kar-arrow)"/>
+      <path d="M750 136H422" stroke="#60788d" stroke-dasharray="5 4" marker-end="url(#kar-arrow-ret)"/>
+      <path d="M420 148H112" stroke="#60788d" stroke-dasharray="5 4" marker-end="url(#kar-arrow-ret)"/>
+    </g>
+    <g font-size="11.5" fill="#36424e">
+      <text x="264" y="94">request 1</text>
+      <text x="584" y="106">request 1</text>
+      <text x="584" y="130">200 OK</text>
+      <text x="264" y="142">200 OK</text>
+    </g>
+
+    <rect x="440" y="166" width="290" height="30" rx="6" fill="#f0e9fb" stroke="#8062a8" stroke-width="1.5"/>
+    <text x="585" y="186" font-size="11.5" fill="#463365">connection idle in the ALB's pool for 5 s</text>
+
+    <rect x="596" y="210" width="144" height="24" rx="6" fill="#fbe9e7" stroke="#b5524b" stroke-width="1.5"/>
+    <text x="668" y="227" font-size="11.5" fill="#6e2a24">5.000 s: timer fires</text>
+    <g fill="none" stroke-width="2" stroke-linecap="round">
+      <path d="M750 244L424 292" stroke="#b5524b" marker-end="url(#kar-arrow-red)"/>
+      <path d="M420 250L746 290" stroke="#40566b" marker-end="url(#kar-arrow)"/>
+      <path d="M750 318H424" stroke="#b5524b" marker-end="url(#kar-arrow-red)"/>
+      <path d="M418 340H114" stroke="#b5524b" marker-end="url(#kar-arrow-red)"/>
+    </g>
+    <text x="430" y="240" font-size="11.5" fill="#36424e" text-anchor="start">request 2 (POST) sent</text>
+    <rect x="648" y="261" width="86" height="16" fill="#f5f7fb"/>
+    <text x="691" y="273" font-size="11.5" fill="#6e2a24">FIN from Node</text>
+    <text x="587" y="312" font-size="11.5" fill="#6e2a24">TCP RST: socket already closed</text>
+    <text x="266" y="334" font-size="11.5" font-weight="700" fill="#6e2a24">502 Bad Gateway</text>
+    <text x="266" y="358" font-size="11" fill="#36424e">ALB cannot safely retry it;</text>
+    <text x="266" y="374" font-size="11" fill="#36424e">its log shows no target status</text>
+
+    <rect x="24" y="398" width="832" height="50" rx="8" fill="#e7f3e9" stroke="#53845b" stroke-width="1.5"/>
+    <text x="440" y="418" font-size="12" fill="#294a2e">Fix: server.keepAliveTimeout = 65_000 (longer than the ALB's 60 s). The ALB then always closes idle</text>
+    <text x="440" y="436" font-size="12" fill="#294a2e">connections first, and never sends a request on a connection the server is closing.</text>
+
+    <text x="440" y="480" font-size="13" fill="#40566b">The side that reuses idle connections must also be the side that closes them.</text>
+  </g>
+</svg>

@@ -1,0 +1,3881 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A practical learning guide to full-stack engineering.">
+      
+      
+        <meta name="author" content="Murthy Satti">
+      
+      
+      
+        <link rel="prev" href="../">
+      
+      
+        <link rel="next" href="../proxying-websockets-sse-and-grpc/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Forward and Reverse Proxies - Full Stack Engineering Notes</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#forward-and-reverse-proxies" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Full Stack Engineering Notes" class="md-header__button md-logo" aria-label="Full Stack Engineering Notes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Full Stack Engineering Notes
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Forward and Reverse Proxies
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../01-networking-and-protocols/" class="md-tabs__link">
+          
+  
+  
+  Networking and Protocols
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../02-frontend-development/" class="md-tabs__link">
+          
+  
+  
+  Frontend Development
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../03-backend-development/" class="md-tabs__link">
+          
+  
+  
+  Backend Development
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../04-databases/" class="md-tabs__link">
+          
+  
+  
+  Databases
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../05-application-architecture/" class="md-tabs__link">
+          
+  
+  
+  Application Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../06-ai-and-machine-learning/" class="md-tabs__link">
+          
+  
+  
+  AI and Machine Learning
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  
+  Servers and Infrastructure
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../08-devops-and-deployment/" class="md-tabs__link">
+          
+  
+  
+  DevOps and Deployment
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../09-operating-systems-and-linux/" class="md-tabs__link">
+          
+  
+  
+  Operating Systems and Linux
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../10-security-and-testing/" class="md-tabs__link">
+          
+  
+  
+  Security and Testing
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../11-rust-and-systems-programming/" class="md-tabs__link">
+          
+  
+  
+  Rust and Systems Programming
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+
+
+
+
+
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Full Stack Engineering Notes" class="md-nav__button md-logo" aria-label="Full Stack Engineering Notes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Full Stack Engineering Notes
+  </label>
+  
+    <div class="md-nav__home md-nav__home--root">
+      
+        <a href="../../" class="md-nav__link" aria-label="Back to Servers and Infrastructure">
+          <span class="md-ellipsis">&larr; Back to Servers</span>
+        </a>
+      
+    </div>
+  
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../01-networking-and-protocols/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Networking and Protocols
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../02-frontend-development/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frontend Development
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../03-backend-development/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend Development
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../04-databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databases
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../05-application-architecture/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Application Architecture
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../06-ai-and-machine-learning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI and Machine Learning
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        
+          
+          
+        
+        <nav class="md-nav" data-md-level="1" aria-label="Infrastructure module lessons" aria-expanded="true">
+          
+            <div class="md-nav__home md-nav__home--mobile">
+              
+                <a href="../../" class="md-nav__link" aria-label="Back to Servers and Infrastructure">
+                  <span class="md-ellipsis">&larr; Back to Servers</span>
+                </a>
+              
+            </div>
+          
+          
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+                  
+                  
+  
+  
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+    
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                    
+  
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+        
+        
+      
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_5" checked>
+        
+          
+          
+            <label class="md-nav__link" for="__nav_8_5" id="__nav_8_5_label" tabindex="">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reverse Proxy
+  
+
+    
+  </span>
+  
+  
+
+              <span class="md-nav__icon md-icon"></span>
+            </label>
+          
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_5_label" aria-expanded="true">
+          
+          
+            <label class="md-nav__title" for="__nav_8_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+    Reverse Proxy
+  
+
+            </label>
+          
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Forward and Reverse Proxies
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Forward and Reverse Proxies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-it-matters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why it matters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#real-world-usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Real-world usage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#three-kinds-of-proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Three kinds of proxy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-a-reverse-proxy-does" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a reverse proxy does
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#buffering-slow-clients" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Buffering slow clients
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-a-proxy-changes-on-the-way-through" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a proxy changes on the way through
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-standard-forwarded-header" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The standard Forwarded header
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#getting-the-real-client-ip-safely" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Getting the real client IP safely
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Getting the real client IP safely">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#express-trust-proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Express: trust proxy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#nginx-the-realip-module" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Nginx: the realip module
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-proxy-protocol" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The PROXY protocol
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#routing-by-host-and-path" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Routing by host and path
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reverse-proxy-software-at-a-glance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reverse proxy software at a glance
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-to-use-and-when-not-to-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When to use and when not to use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#practical-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Practical examples
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Practical examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#an-edge-nginx-for-taskflow-behind-a-cdn" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An edge Nginx for TaskFlow behind a CDN
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#express-trust-exactly-the-proxies-you-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Express: trust exactly the proxies you run
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#see-exactly-what-the-proxy-sends" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        See exactly what the proxy sends
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-same-front-door-in-caddy-and-traefik" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The same front door in Caddy and Traefik
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-forward-proxy-for-egress-from-private-servers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A forward proxy for egress from private servers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#accepting-the-proxy-protocol-from-a-tcp-load-balancer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Accepting the PROXY protocol from a TCP load balancer
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#best-practices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Best practices
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-production" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In production
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#important-terminology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Important terminology
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-mistakes-and-misconceptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common mistakes and misconceptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#revision-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revision questions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#further-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Further learning
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../proxying-websockets-sse-and-grpc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proxying WebSockets, SSE, and gRPC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api-gateways-and-edge-proxies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Gateways and Edge Proxies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../debugging-proxy-chains/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Debugging Proxy Chains
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cheat-sheet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cheat Sheet
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+              
+                
+                  
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../interview-questions-and-answers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Interview Questions and Answers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+      
+  
+  
+  
+
+    
+  
+
+                  
+                
+              
+            
+              
+                
+                  
+                  
+  
+  
+  
+
+                  
+                
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../08-devops-and-deployment/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DevOps and Deployment
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../09-operating-systems-and-linux/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operating Systems and Linux
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../10-security-and-testing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and Testing
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+      
+        
+        
+  
+  
+  
+  
+  
+    
+    
+    
+    
+    
+      
+      
+    
+    
+    
+      
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../11-rust-and-systems-programming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rust and Systems Programming
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+      
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-it-matters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why it matters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#real-world-usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Real-world usage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#three-kinds-of-proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Three kinds of proxy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-a-reverse-proxy-does" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a reverse proxy does
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#buffering-slow-clients" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Buffering slow clients
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-a-proxy-changes-on-the-way-through" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a proxy changes on the way through
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-standard-forwarded-header" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The standard Forwarded header
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#getting-the-real-client-ip-safely" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Getting the real client IP safely
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Getting the real client IP safely">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#express-trust-proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Express: trust proxy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#nginx-the-realip-module" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Nginx: the realip module
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-proxy-protocol" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The PROXY protocol
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#routing-by-host-and-path" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Routing by host and path
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reverse-proxy-software-at-a-glance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reverse proxy software at a glance
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-to-use-and-when-not-to-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When to use and when not to use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#practical-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Practical examples
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Practical examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#an-edge-nginx-for-taskflow-behind-a-cdn" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An edge Nginx for TaskFlow behind a CDN
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#express-trust-exactly-the-proxies-you-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Express: trust exactly the proxies you run
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#see-exactly-what-the-proxy-sends" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        See exactly what the proxy sends
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-same-front-door-in-caddy-and-traefik" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The same front door in Caddy and Traefik
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-forward-proxy-for-egress-from-private-servers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A forward proxy for egress from private servers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#accepting-the-proxy-protocol-from-a-tcp-load-balancer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Accepting the PROXY protocol from a TCP load balancer
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#best-practices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Best practices
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-production" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In production
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#important-terminology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Important terminology
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-mistakes-and-misconceptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common mistakes and misconceptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#revision-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revision questions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#further-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Further learning
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="forward-and-reverse-proxies">Forward and Reverse Proxies<a class="headerlink" href="#forward-and-reverse-proxies" title="Permanent link">&para;</a></h1>
+<p>A proxy is a program that sits between two parties in an HTTP exchange
+and forwards messages over its own connections. Which party chose it
+decides what kind of proxy it is: a <strong>forward proxy</strong> is chosen by the
+client (a laptop or server configured to send its outbound traffic
+through it), a <strong>reverse proxy</strong> is chosen by the site owner (it <em>is</em>
+<code>api.example.com</code> as far as clients know), and a <strong>transparent</strong> or
+interception proxy is chosen by the network operator and configured on
+nobody's machine. Nginx, HAProxy, Envoy, and Caddy can play all of these
+roles; the configuration and the trust relationships are what differ.</p>
+<p>This lesson explains what a reverse proxy does to a request on the way
+through, why buffering slow clients matters, exactly which headers a
+proxy adds, removes, and rewrites, how to recover the real client IP
+address without letting clients forge it (<code>X-Forwarded-For</code>, the
+standard <code>Forwarded</code> header, Express <code>trust proxy</code>, the Nginx realip
+module, and the PROXY protocol), and how routing by host name and path
+works. Load-balancing algorithms and health checks are covered in
+<a href="../../../08-devops-and-deployment/load-balancing-and-multi-server/load-balancers-in-depth/">load balancers in depth</a>;
+<code>proxy_pass</code> URI rules, upstream keep-alive, and caching in
+<a href="../../nginx/proxying-upstreams-and-caching/">proxying, upstreams, and caching</a>.</p>
+<h2 id="why-it-matters">Why it matters<a class="headerlink" href="#why-it-matters" title="Permanent link">&para;</a></h2>
+<p>Every production request to TaskFlow passes at least one reverse proxy,
+and each proxy changes the request. If you do not know what changed, you
+get bugs that look like application bugs: every user shares one rate
+limit because <code>req.ip</code> is the proxy's address; an attacker bypasses an IP
+allow-list by sending <code>X-Forwarded-For: 10.0.0.1</code>; the app builds
+<code>http://</code> links and insecure cookies because TLS ended at the proxy; a
+backend that serves several host names returns the wrong site because
+Nginx sent <code>Host: taskflow_api</code>, the name of the upstream group.</p>
+<p>Proxies also decide how the system behaves under stress. A buffering
+proxy lets eight synchronous Python workers serve hundreds of slow
+mobile clients; without one, the same eight workers are tied up by the
+eight slowest phones. Knowing which job each hop does is what lets you
+put each job in exactly one place.</p>
+<h2 id="real-world-usage">Real-world usage<a class="headerlink" href="#real-world-usage" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>The HTTP specification.</strong> <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-3.7">RFC 9110, section 3.7</a>
+  defines the three intermediaries: a proxy is "chosen by the client",
+  a "gateway (a.k.a. 'reverse proxy')" acts "as an origin server for the
+  outbound connection but translates received requests and forwards them
+  inbound", and an "interception proxy" (also known as a "transparent
+  proxy") "is not chosen by the client". Section 7.6.1 requires every
+  intermediary to remove the <code>Connection</code> header and the fields it names
+  before forwarding.</li>
+<li><strong>Express.</strong> The <a href="https://expressjs.com/en/guide/behind-proxies.html">behind proxies guide</a>
+  warns that with <code>trust proxy</code> set to <code>true</code>, "the last reverse proxy
+  trusted" must remove or overwrite <code>X-Forwarded-For</code>, <code>X-Forwarded-Host</code>,
+  and <code>X-Forwarded-Proto</code>, "otherwise it may be possible for the client
+  to provide any value".</li>
+<li><strong>AWS Application Load Balancer.</strong> The
+  <a href="https://docs.aws.amazon.com/elasticloadbalancing/latest/application/x-forwarded-headers.html">X-Forwarded headers page</a>
+  documents <code>append</code> (the default), <code>preserve</code>, and <code>remove</code> modes for
+  <code>X-Forwarded-For</code> and cautions that the entries "can only be considered
+  trustworthy if added by systems that are properly secured within the
+  network". ALB rejects a request whose <code>X-Forwarded-For</code> holds more than
+  30 addresses with its own status code 463.</li>
+<li><strong>Google Cloud load balancing.</strong> The
+  <a href="https://docs.cloud.google.com/load-balancing/docs/https">Application Load Balancer overview</a>
+  builds <code>X-Forwarded-For: [SUPPLIED_VALUE,]CLIENT_IP,LOAD_BALANCER_IP</code>,
+  adds <code>Via: 1.1 google</code>, and warns that it "does not verify any IP
+  addresses that precede CLIENT_IP,LOAD_BALANCER_IP".</li>
+<li><strong>Gunicorn.</strong> The <a href="https://gunicorn.org/deploy/">deployment guide</a>
+  says that with the default synchronous workers "you must ensure the
+  proxy buffers slow clients; otherwise Gunicorn becomes vulnerable to
+  denial-of-service attacks".</li>
+<li><strong>Cloudflare.</strong> The guide to
+  <a href="https://developers.cloudflare.com/support/troubleshooting/restoring-visitor-ips/restoring-original-visitor-ips/">restoring original visitor IPs</a>
+  passes the client address in <code>CF-Connecting-IP</code>, publishes its edge
+  ranges at <a href="https://www.cloudflare.com/ips/">cloudflare.com/ips</a>, and
+  configures Nginx with <code>set_real_ip_from</code> and
+  <code>real_ip_header CF-Connecting-IP</code>.</li>
+</ul>
+<p><strong>Popular tools and providers:</strong> Nginx, HAProxy, Caddy, Traefik, Envoy,
+and Apache httpd (<code>mod_proxy</code>) as reverse proxies; Squid and Nginx's
+<code>tunnel</code> module as forward proxies; AWS Application Load Balancer, Google
+Cloud Application Load Balancers, Azure Application Gateway and Front
+Door; and CDNs such as Cloudflare, Amazon CloudFront, Fastly, and Akamai,
+which are reverse proxies at the edge.</p>
+<h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
+<h3 id="three-kinds-of-proxy">Three kinds of proxy<a class="headerlink" href="#three-kinds-of-proxy" title="Permanent link">&para;</a></h3>
+<p><img alt="Diagram: three rows. A forward proxy is chosen by the client: a client with HTTPS_PROXY set sends CONNECT host:443 to a forward proxy with an egress allow-list, which opens a blind TCP tunnel to any internet origin; the origin sees the proxy's address and the proxy controls and protects the clients. A reverse proxy is chosen by the site owner: any browser sends HTTPS to the site, which is the reverse proxy, and the proxy sends HTTP to backends on 127.0.0.1 ports 3001 and 3002; the client sees only the proxy and the proxy hides the servers. A transparent or interception proxy is chosen by the network: an unaware client sends packets to the origin's IP, a router redirects port 80 to the proxy, and the proxy opens a new connection; nobody configures it on the client, and inspecting HTTPS needs a trusted interception CA on every device." src="../proxy-types-compared.svg" /></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Forward proxy</th>
+<th>Reverse proxy</th>
+<th>Transparent (interception) proxy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chosen by</td>
+<td>The client (settings, <code>HTTPS_PROXY</code>, a PAC file)</td>
+<td>The site owner (DNS points at it)</td>
+<td>The network operator (routing or firewall rules)</td>
+</tr>
+<tr>
+<td>Works for</td>
+<td>The clients behind it</td>
+<td>The servers behind it</td>
+<td>The network owner</td>
+</tr>
+<tr>
+<td>Hides</td>
+<td>The client's address from origins</td>
+<td>The servers' addresses from clients</td>
+<td>Itself</td>
+</tr>
+<tr>
+<td>HTTPS</td>
+<td><code>CONNECT host:443</code> opens a blind tunnel; it cannot read the traffic</td>
+<td>Terminates TLS with the site's certificate</td>
+<td>Can only inspect HTTPS with its own CA installed on every device</td>
+</tr>
+<tr>
+<td>Typical software</td>
+<td>Squid, Nginx <code>tunnel</code> (1.31+), cloud egress filters, corporate secure web gateways</td>
+<td>Nginx, HAProxy, Caddy, Traefik, Envoy, cloud load balancers, CDNs</td>
+<td>Captive portals, ISP caches, corporate filters</td>
+</tr>
+<tr>
+<td>Typical use</td>
+<td>Egress allow-lists for private servers, web filtering, a fixed outbound IP for partner allow-lists, package caches</td>
+<td>Everything on this page</td>
+<td>Wi-Fi sign-in pages, content filtering</td>
+</tr>
+</tbody>
+</table>
+<p>How a forward proxy carries each kind of request:</p>
+<ul>
+<li><strong>Plain HTTP:</strong> the client sends the full URL in the request line
+  (<code>GET http://example.net/status HTTP/1.1</code>), and the proxy fetches it.</li>
+<li><strong>HTTPS:</strong> the client sends <code>CONNECT example.net:443 HTTP/1.1</code>; on a
+  <code>200</code> the proxy relays bytes in both directions and sees only the TLS
+  handshake's SNI host name, never paths, headers, or bodies. It can
+  allow or deny by host name and port, which is enough for egress
+  control.</li>
+</ul>
+<p>"Transparent" has a second meaning to watch for: a reverse proxy that
+connects to the backend <em>from the client's IP address</em> (Linux TPROXY;
+Nginx <code>proxy_bind $remote_addr transparent</code>) so the backend sees the
+real source address without any header. It needs root privileges,
+special routing, and the backend's replies must flow back through the
+proxy, so headers or the PROXY protocol are far more common.</p>
+<h3 id="what-a-reverse-proxy-does">What a reverse proxy does<a class="headerlink" href="#what-a-reverse-proxy-does" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Job</th>
+<th>What happens</th>
+<th>Where to go deeper</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TLS termination</td>
+<td>Holds certificates, negotiates HTTP/2 and HTTP/3 with clients, speaks plain HTTP (or re-encrypts) inward</td>
+<td><a href="../../../08-devops-and-deployment/ssl-certificates/tls-termination-and-troubleshooting/">TLS termination</a></td>
+</tr>
+<tr>
+<td>Routing</td>
+<td>Picks a backend by host name, path, header, or cookie</td>
+<td>This page</td>
+</tr>
+<tr>
+<td>Load balancing and failover</td>
+<td>Spreads requests, retries connection failures on another instance</td>
+<td><a href="../../../08-devops-and-deployment/load-balancing-and-multi-server/load-balancers-in-depth/">Load balancers in depth</a></td>
+</tr>
+<tr>
+<td>Buffering</td>
+<td>Absorbs slow uploads and downloads so the app is not held hostage</td>
+<td>This page</td>
+</tr>
+<tr>
+<td>Limits</td>
+<td>Body size (<code>413</code>), header size (<code>400</code>/<code>431</code>), timeouts (<code>408</code>), rate limits (<code>429</code>)</td>
+<td><a href="../../nginx/proxying-upstreams-and-caching/">Nginx proxying and limits</a></td>
+</tr>
+<tr>
+<td>Compression and caching</td>
+<td>gzip or Brotli, cached responses, microcaching</td>
+<td><a href="../../../05-application-architecture/caching/http-and-cdn-caching/">HTTP and CDN caching</a></td>
+</tr>
+<tr>
+<td>Header handling</td>
+<td>Removes hop-by-hop headers, adds forwarding headers and a request ID</td>
+<td>This page</td>
+</tr>
+<tr>
+<td>Connection management</td>
+<td>Many client connections become a few pooled keep-alive upstream connections</td>
+<td><a href="../debugging-proxy-chains/">Debugging proxy chains</a></td>
+</tr>
+<tr>
+<td>Static files</td>
+<td>Serves the Vite build directly, without the app</td>
+<td><a href="../../nginx/">Nginx</a></td>
+</tr>
+</tbody>
+</table>
+<p>The cost of the extra hop is small: in a loopback test with Nginx 1.31
+and an Express 5 app on a laptop, 3,000 sequential keep-alive requests
+averaged 0.29 ms direct and 0.73 ms through Nginx, so the proxy added
+about 0.44 ms per request. A cross-zone hop to a cloud load balancer
+adds roughly a network round trip instead.</p>
+<h3 id="buffering-slow-clients">Buffering slow clients<a class="headerlink" href="#buffering-slow-clients" title="Permanent link">&para;</a></h3>
+<p>A reverse proxy keeps two connections per request: a client connection
+that may be slow (a phone on a weak mobile link) and an upstream
+connection over a fast private network. By default Nginx buffers both
+directions:</p>
+<ul>
+<li><strong>Request bodies</strong> (<code>proxy_request_buffering on</code>): Nginx reads the whole
+  upload, in memory up to <code>client_body_buffer_size</code> (8 or 16 KB) and then
+  in a temporary file, before it sends anything upstream. The app
+  receives the body at network speed, and oversized bodies are rejected
+  with <code>413</code> against <code>client_max_body_size</code> (default <code>1m</code>) before the app
+  sees them.</li>
+<li><strong>Responses</strong> (<code>proxy_buffering on</code>): Nginx reads the backend's answer
+  as fast as the backend sends it, into <code>proxy_buffers</code> (8 buffers of one
+  memory page, 4 or 8 KB) and then into a temporary file of up to
+  <code>proxy_max_temp_file_size</code> (default <code>1024m</code>), and frees the upstream
+  connection while it writes to the client at the client's pace.</li>
+</ul>
+<p><img alt="Diagram: a 1 MB response to a client on a 50 KB per second mobile link, over 20 seconds. Without a buffering proxy the app worker is busy for all 20 seconds because it can only send at the client's pace, and the client receives the megabyte over 20 seconds. With a buffering proxy the app worker finishes after about 50 milliseconds and is free for the next request, while the proxy holds the response in buffers and writes it at the client's pace for 20 seconds; the client still receives it over 20 seconds. With 8 synchronous workers, throughput is 0.4 requests per second without buffering and 160 requests per second with it." src="../slow-client-buffering.svg" /></p>
+<p>The worked numbers: a 1 MB response at 50 KB/s takes 20 seconds to
+deliver. A server with 8 synchronous workers (Gunicorn's default <code>sync</code>
+worker class, or a PHP-FPM pool of 8 children) can then finish at most
+8 / 20 s = 0.4 requests per second while slow clients are downloading.
+With a buffering proxy, each worker spends about 50 ms per request, so
+the same 8 workers handle 8 / 0.05 s = 160 requests per second, and the
+proxy, which handles tens of thousands of idle connections in one event
+loop, does the waiting.</p>
+<p>Node.js is not blocked the same way, because one event loop serves many
+sockets, but each slow client still pins response buffers in the
+process's memory, and a slow upload keeps a request handler waiting for
+its body. Buffering is wrong only for responses that must arrive as they
+are produced (server-sent events, streaming downloads, long polling),
+which are covered in
+<a href="../proxying-websockets-sse-and-grpc/">proxying WebSockets, SSE, and gRPC</a>.</p>
+<h3 id="what-a-proxy-changes-on-the-way-through">What a proxy changes on the way through<a class="headerlink" href="#what-a-proxy-changes-on-the-way-through" title="Permanent link">&para;</a></h3>
+<p>On the request side:</p>
+<ol>
+<li><strong>The request line.</strong> A forward proxy turns <code>GET http://example.net/x</code>
+   into <code>GET /x</code>. A reverse proxy may rewrite the path, for example
+   strip <code>/api</code> (see routing below).</li>
+<li><strong><code>Host</code>.</strong> Proxies disagree here. Nginx sends <code>Host: $proxy_host</code> by
+   default, which is the name in <code>proxy_pass</code> (<code>taskflow_api</code> for an
+   upstream group), so you almost always set
+   <code>proxy_set_header Host $host</code>. Caddy and Traefik (<code>passHostHeader</code>
+   defaults to true) pass the client's <code>Host</code> unchanged. AWS ALB passes
+   it but appends the listener port when it is not 80 or 443 unless
+   <code>routing.http.preserve_host_header.enabled</code> is true.</li>
+<li><strong>Hop-by-hop headers are removed.</strong> <code>Connection</code> and every header it
+   names, plus <code>Keep-Alive</code>, <code>Proxy-Connection</code>, <code>TE</code>,
+   <code>Transfer-Encoding</code>, and <code>Upgrade</code>, describe one connection and must
+   not travel further (RFC 9110, section 7.6.1). That is why WebSockets
+   need explicit configuration, and why Nginx 1.31 rejects HTTP/2 and
+   HTTP/3 requests that carry these headers at all.</li>
+<li><strong>Forwarding headers are added.</strong> The proxy records what it saw on the
+   client connection, because the backend's TCP peer is now the proxy.</li>
+<li><strong>A request ID</strong> (<code>X-Request-Id</code>, or a W3C <code>traceparent</code>) is added so
+   every hop's log line can be joined.</li>
+</ol>
+<p>On the response side, Nginx does not pass the backend's <code>Date</code>,
+<code>Server</code>, <code>X-Pad</code>, and <code>X-Accel-*</code> headers (it sends its own <code>Date</code> and
+<code>Server</code>), rewrites <code>Location</code> and <code>Refresh</code> headers that point at the
+upstream address (<code>proxy_redirect default</code>), and can rewrite cookie
+attributes (<code>proxy_cookie_domain</code>, <code>proxy_cookie_path</code>,
+<code>proxy_cookie_flags</code>). It may also compress the body, turning a
+<code>Content-Length</code> response into a chunked one.</p>
+<p>The forwarding headers in practice:</p>
+<table>
+<thead>
+<tr>
+<th>Header</th>
+<th>Set by</th>
+<th>Example</th>
+<th>Meaning</th>
+<th>Trust it when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>X-Forwarded-For</code></td>
+<td>Each proxy appends its peer's address</td>
+<td><code>203.0.113.66, 198.51.100.7</code></td>
+<td>Client and proxy addresses, oldest first</td>
+<td>You count entries from the right, up to your own proxies</td>
+</tr>
+<tr>
+<td><code>X-Forwarded-Proto</code></td>
+<td>The proxy that terminated TLS</td>
+<td><code>https</code></td>
+<td>Scheme the client used</td>
+<td>The last hop you trust overwrites it</td>
+</tr>
+<tr>
+<td><code>X-Forwarded-Host</code></td>
+<td>Proxies that rewrite <code>Host</code></td>
+<td><code>app.example.com</code></td>
+<td>Host the client asked for</td>
+<td>The last hop you trust overwrites it</td>
+</tr>
+<tr>
+<td><code>X-Forwarded-Port</code></td>
+<td>Some load balancers (ALB)</td>
+<td><code>443</code></td>
+<td>Port the client connected to</td>
+<td>As above</td>
+</tr>
+<tr>
+<td><code>X-Real-IP</code></td>
+<td>Nginx configurations, by convention</td>
+<td><code>203.0.113.66</code></td>
+<td>One address: the proxy's view of the client</td>
+<td>Only your proxy sets it</td>
+</tr>
+<tr>
+<td><code>Forwarded</code></td>
+<td>RFC 7239 proxies</td>
+<td><code>for=203.0.113.66;proto=https;host=app.example.com</code></td>
+<td>All of the above in one standard header</td>
+<td>As for <code>X-Forwarded-For</code>; few frameworks read it</td>
+</tr>
+<tr>
+<td><code>Via</code></td>
+<td>Proxies that follow RFC 9110</td>
+<td><code>1.1 google</code></td>
+<td>Protocol and name of each hop</td>
+<td>Debugging only; Nginx does not add it by default</td>
+</tr>
+<tr>
+<td><code>CF-Connecting-IP</code>, <code>CloudFront-Viewer-Address</code></td>
+<td>One CDN</td>
+<td><code>203.0.113.66</code>, <code>203.0.113.66:46532</code></td>
+<td>The CDN's view of the client</td>
+<td>The connection really came from that CDN</td>
+</tr>
+</tbody>
+</table>
+<p><code>X-Forwarded-*</code> headers were never standardized, so details vary: ALB
+can append the client port (<code>routing.http.xff_client_port.enabled</code>) and
+brackets IPv6 addresses when it does, and Google Cloud appends two
+addresses (the client and the load balancer itself) in one step.</p>
+<h3 id="the-standard-forwarded-header">The standard Forwarded header<a class="headerlink" href="#the-standard-forwarded-header" title="Permanent link">&para;</a></h3>
+<p><a href="https://www.rfc-editor.org/rfc/rfc7239.html">RFC 7239</a> puts the same
+information in one header with named parameters <code>for</code>, <code>by</code>, <code>proto</code>,
+and <code>host</code>. Each proxy appends one comma-separated element:</p>
+<div class="highlight"><pre><span></span><code>Forwarded: for=192.0.2.60;proto=http;by=203.0.113.43
+Forwarded: for=192.0.2.43, for=198.51.100.17
+Forwarded: for="[2001:db8:cafe::17]:4711"
+Forwarded: for=_hidden, for=unknown
+</code></pre></div>
+<p>IPv6 addresses and anything with a port must be quoted and bracketed,
+<code>unknown</code> means the proxy does not know, and identifiers that start with
+an underscore are deliberately obfuscated. The header is cleaner, but
+support is thin: Express's <code>trust proxy</code> reads only <code>X-Forwarded-For</code>,
+and Nginx has no built-in variable for it, so most stacks send both and
+rely on the <code>X-Forwarded-*</code> family. If you add <code>Forwarded</code> at the edge,
+overwrite it rather than append to whatever the client sent.</p>
+<h3 id="getting-the-real-client-ip-safely">Getting the real client IP safely<a class="headerlink" href="#getting-the-real-client-ip-safely" title="Permanent link">&para;</a></h3>
+<p>The backend's TCP peer is the nearest proxy, so the client's address
+must come from a header, and headers can be forged. The rule that makes
+it safe:</p>
+<ol>
+<li>Start from the TCP peer (<code>req.socket.remoteAddress</code>). If it is not
+   one of your proxies, it is the client; ignore every header.</li>
+<li>Otherwise read <code>X-Forwarded-For</code> from the <strong>right</strong>. Each entry was
+   appended by the hop to its right, so an entry is only as trustworthy
+   as the proxy that wrote it.</li>
+<li>Skip entries that are your own proxies' addresses. The first address
+   that is not one of your proxies is the client.</li>
+<li>Everything to the left of it was supplied by the client and is
+   ignored.</li>
+</ol>
+<p><img alt="Diagram: a client at 203.0.113.66 sends a request through a CDN edge at 198.51.100.7, a load balancer at 10.0.1.5, and nginx at 127.0.0.1 to Express. The client sends a forged X-Forwarded-For of 192.0.2.99; the CDN forwards 192.0.2.99, 203.0.113.66; the load balancer forwards 192.0.2.99, 203.0.113.66, 198.51.100.7; nginx forwards 192.0.2.99, 203.0.113.66, 198.51.100.7, 10.0.1.5. Express with trust proxy 3 walks from the right: 10.0.1.5 is the load balancer and is skipped, 198.51.100.7 is the CDN edge and is skipped, 203.0.113.66 is the first untrusted address and becomes req.ip, and 192.0.2.99 was typed by the client and is ignored." src="../forwarded-headers-chain.svg" /></p>
+<p>If you take the leftmost entry instead, a client can bypass per-IP rate
+limits with a new value per request, pass an "office IPs only" check
+with <code>X-Forwarded-For: 10.0.0.5</code>, poison audit logs, or dodge geo rules.
+The other half of the attack is reaching your origin without going
+through the CDN; lock the origin to the CDN's ranges or its
+authenticated origin connection so the chain you trust is the only path
+in.</p>
+<h4 id="express-trust-proxy">Express: <code>trust proxy</code><a class="headerlink" href="#express-trust-proxy" title="Permanent link">&para;</a></h4>
+<p>Express decides <code>req.ip</code>, <code>req.ips</code>, <code>req.protocol</code>, and <code>req.hostname</code>
+from the <code>trust proxy</code> setting (implemented by the <code>proxy-addr</code> package).
+The same request, sent from <code>127.0.0.1</code> with
+<code>X-Forwarded-For: 203.0.113.66, 198.51.100.7</code>, <code>X-Forwarded-Proto: https</code>,
+and <code>X-Forwarded-Host: evil.example.net</code>, through Express 5.3:</p>
+<table>
+<thead>
+<tr>
+<th><code>trust proxy</code></th>
+<th><code>req.ip</code></th>
+<th><code>req.protocol</code></th>
+<th><code>req.hostname</code></th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>false</code> (default)</td>
+<td><code>127.0.0.1</code></td>
+<td><code>http</code></td>
+<td><code>127.0.0.1</code></td>
+<td>No proxy is trusted; headers ignored</td>
+</tr>
+<tr>
+<td><code>1</code></td>
+<td><code>198.51.100.7</code></td>
+<td><code>https</code></td>
+<td><code>evil.example.net</code></td>
+<td>Trust the TCP peer only, take the rightmost entry</td>
+</tr>
+<tr>
+<td><code>2</code></td>
+<td><code>203.0.113.66</code></td>
+<td><code>https</code></td>
+<td><code>evil.example.net</code></td>
+<td>Trust the peer and one more hop</td>
+</tr>
+<tr>
+<td><code>"loopback"</code></td>
+<td><code>198.51.100.7</code></td>
+<td><code>https</code></td>
+<td><code>evil.example.net</code></td>
+<td>Trust 127.0.0.0/8 and ::1</td>
+</tr>
+<tr>
+<td><code>"loopback, 198.51.100.0/24"</code></td>
+<td><code>203.0.113.66</code></td>
+<td><code>https</code></td>
+<td><code>evil.example.net</code></td>
+<td>Trust loopback and a CDN range</td>
+</tr>
+<tr>
+<td><code>true</code></td>
+<td><code>203.0.113.66</code></td>
+<td><code>https</code></td>
+<td><code>evil.example.net</code></td>
+<td>Trust everything: the leftmost entry, which any client can set</td>
+</tr>
+</tbody>
+</table>
+<p>The table shows three rules. <code>true</code> is never right for a public
+service. <code>X-Forwarded-Host</code> and <code>X-Forwarded-Proto</code> are believed as soon
+as the peer is trusted, so your last proxy must overwrite them
+(<code>req.hostname</code> became <code>evil.example.net</code> in every trusted row). And a
+hop count is only safe when every path to the app has the same number of
+hops; a client that can reach the app directly is "one hop closer", so
+its forged entry is trusted.</p>
+<p>Name ranges rather than counting when you can. Express understands
+<code>loopback</code> (<code>127.0.0.1/8</code>, <code>::1/128</code>), <code>linklocal</code> (<code>169.254.0.0/16</code>,
+<code>fe80::/10</code>), <code>uniquelocal</code> (<code>10.0.0.0/8</code>, <code>172.16.0.0/12</code>,
+<code>192.168.0.0/16</code>, <code>fc00::/7</code>), explicit addresses and CIDR blocks, and a
+function. One trap from the same test: with <code>"loopback"</code> trusted, a
+client that itself connects from loopback (a script on the server)
+could set any <code>req.ip</code> it liked, because its real address was trusted
+as a proxy. Trusted ranges must never contain real clients, which is
+why <code>"uniquelocal"</code> is risky when other services in the VPC also call
+the API.</p>
+<h4 id="nginx-the-realip-module">Nginx: the realip module<a class="headerlink" href="#nginx-the-realip-module" title="Permanent link">&para;</a></h4>
+<p>When Nginx sits behind a load balancer or CDN, make Nginx itself see
+the client, so its access log, <code>limit_req</code>, <code>allow</code>/<code>deny</code>, and the
+<code>X-Forwarded-For</code> it builds are all correct:</p>
+<ul>
+<li><code>set_real_ip_from</code> lists trusted proxy addresses or CIDR blocks.</li>
+<li><code>real_ip_header</code> names the header to read (<code>X-Real-IP</code> by default;
+  <code>X-Forwarded-For</code>, <code>CF-Connecting-IP</code>, or <code>proxy_protocol</code>).</li>
+<li><code>real_ip_recursive</code> (default <code>off</code>) decides how far to walk. With it
+  off, Nginx takes the last address in the header. With it on, Nginx
+  skips trusted addresses from the right and takes the first untrusted
+  one.</li>
+</ul>
+<p>Tested on Nginx 1.31.10 with <code>set_real_ip_from 127.0.0.1</code> and
+<code>set_real_ip_from 198.51.100.0/24</code>, and the header
+<code>X-Forwarded-For: 203.0.113.66, 198.51.100.7</code>: with
+<code>real_ip_recursive off</code>, <code>$remote_addr</code> became <code>198.51.100.7</code> (the CDN
+edge, wrong); with it <code>on</code>, <code>$remote_addr</code> became <code>203.0.113.66</code> (the
+client). <code>$realip_remote_addr</code> keeps the original peer, which is worth
+logging. Put these directives at <code>http</code> or <code>server</code> level: the module
+runs before location matching, and in the same test a
+<code>real_ip_recursive on</code> inside a <code>location</code> had no effect.</p>
+<p>The realip module is not built by default from source
+(<code>--with-http_realip_module</code>), but nginx.org's packages, including the
+Windows build used for these tests, are built with it; confirm on your
+server with <code>nginx -V 2&gt;&amp;1 | grep -o with-http_realip_module</code>.</p>
+<h3 id="the-proxy-protocol">The PROXY protocol<a class="headerlink" href="#the-proxy-protocol" title="Permanent link">&para;</a></h3>
+<p>A layer 4 proxy forwards bytes, not HTTP messages, so it cannot add a
+header, and with TLS passthrough nobody in the middle can. The PROXY
+protocol, published by HAProxy, solves this by sending a small header at
+the very start of each TCP connection, before any application data:</p>
+<div class="highlight"><pre><span></span><code>PROXY TCP4 203.0.113.66 10.0.1.20 51234 443\r\n
+</code></pre></div>
+<p>Version 1 is that one text line (at most 107 bytes). Version 2 is
+binary: a fixed 12-byte signature
+(<code>\x0D\x0A\x0D\x0A\x00\x0D\x0A\x51\x55\x49\x54\x0A</code>), a version and
+command byte, the addresses, and optional type-length-value fields such
+as TLS details. Three rules from the specification decide whether it is
+safe:</p>
+<ul>
+<li>The receiver <strong>must not guess</strong> whether a header is present. A port
+  either always expects it or never does, so a public port cannot also
+  accept direct connections.</li>
+<li>Only trusted proxies may send it; firewall the port so nothing else
+  can connect, or anyone can claim any address.</li>
+<li>It must not be used on connections that carry several clients'
+  requests (an HTTP/2 or keep-alive connection pool from an L7 proxy),
+  because the receiver would attribute every request to one address.</li>
+</ul>
+<p>Support: Nginx accepts it with <code>listen ... proxy_protocol</code> and exposes
+<code>$proxy_protocol_addr</code> (or replaces <code>$remote_addr</code> with
+<code>real_ip_header proxy_protocol</code>), and its <code>stream</code> module sends version
+1 with <code>proxy_protocol on</code> and version 2 with <code>proxy_protocol v2</code> (since
+1.31.4). HAProxy sends with <code>send-proxy</code> or <code>send-proxy-v2</code> and accepts
+with <code>accept-proxy</code>; AWS Network Load Balancer sends version 2 when the
+target group attribute <code>proxy_protocol_v2.enabled</code> is true; Traefik
+accepts it from <code>entryPoints.&lt;name&gt;.proxyProtocol.trustedIPs</code>; Envoy has
+a <code>proxy_protocol</code> listener filter. A layer 4 tier example with SNI
+routing is in
+<a href="../../../08-devops-and-deployment/load-balancing-and-multi-server/load-balancers-in-depth/#a-layer-4-tier-with-the-proxy-protocol">load balancers in depth</a>.</p>
+<h3 id="routing-by-host-and-path">Routing by host and path<a class="headerlink" href="#routing-by-host-and-path" title="Permanent link">&para;</a></h3>
+<p><strong>Host-based routing</strong> uses the TLS SNI name to pick a certificate and
+the <code>Host</code> header to pick a site: <code>server_name</code> in Nginx,
+<code>Host(...)</code> rules in Traefik, site blocks in Caddy, host conditions in
+ALB listener rules. Requests for names you do not serve land in the
+default server, so make it refuse them (<code>return 444</code>, or
+<code>ssl_reject_handshake on</code> to fail the TLS handshake) instead of serving
+your main site under someone else's domain.</p>
+<p><strong>Path-based routing</strong> sends <code>/api/</code> to the API and everything else to
+the web build. The decision that causes most bugs is whether the prefix
+is kept:</p>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>The app receives</th>
+<th>The app must</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Keep the prefix</td>
+<td><code>/api/tasks</code></td>
+<td>Mount its router at <code>/api</code></td>
+<td>Nginx <code>proxy_pass http://taskflow_api;</code> (no URI part)</td>
+</tr>
+<tr>
+<td>Strip the prefix</td>
+<td><code>/tasks</code></td>
+<td>Build public links with <code>/api</code> itself, or read <code>X-Forwarded-Prefix</code></td>
+<td>Nginx <code>proxy_pass http://taskflow_api/;</code>, Caddy <code>handle_path /api/*</code>, Traefik <code>stripPrefix</code> (which sets <code>X-Forwarded-Prefix</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Keeping the prefix is easier to reason about: the same path appears in
+browser dev tools, proxy logs, and app logs. Serving the API on the same
+origin as the SPA (<code>app.example.com/api/</code>) also removes CORS preflights
+and lets the session cookie stay <code>SameSite=Strict</code>; a separate
+<code>api.example.com</code> is cleaner for third-party clients and independent
+caching. Many teams run both, as TaskFlow does.</p>
+<p>Beyond host and path, proxies route on headers and cookies (a canary
+release that sends <code>Cookie: canary=1</code> to the new version), on the
+method, and on weights. Keep routing rules in one tier: rules split
+between a CDN, a load balancer, and Nginx are where "it works on
+staging" bugs hide.</p>
+<h3 id="reverse-proxy-software-at-a-glance">Reverse proxy software at a glance<a class="headerlink" href="#reverse-proxy-software-at-a-glance" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>What it is</th>
+<th>Strengths</th>
+<th>Watch out for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nginx</td>
+<td>Event-driven web server and proxy, C, BSD license</td>
+<td>Fast static files, huge install base, mature modules</td>
+<td>Reload to change upstreams; several former NGINX Plus features only in recent versions</td>
+</tr>
+<tr>
+<td>HAProxy</td>
+<td>Dedicated L4 and L7 proxy and load balancer</td>
+<td>Very fast, rich health checks and runtime API, detailed logs</td>
+<td>Not a web server; configuration language takes practice</td>
+</tr>
+<tr>
+<td>Caddy</td>
+<td>Go web server with automatic HTTPS</td>
+<td>Certificates and HTTP/3 by default, short config, sane proxy defaults</td>
+<td>Smaller ecosystem; WebSockets close on config reload unless delayed</td>
+</tr>
+<tr>
+<td>Traefik</td>
+<td>Go edge router configured from Docker, Kubernetes, or files</td>
+<td>Discovers backends automatically, built-in Let's Encrypt</td>
+<td>Labels sprawl; many features in its commercial Hub product</td>
+</tr>
+<tr>
+<td>Envoy</td>
+<td>C++ proxy configured through APIs (xDS)</td>
+<td>Dynamic config, gRPC, observability, service meshes</td>
+<td>Verbose configuration; usually driven by a control plane</td>
+</tr>
+<tr>
+<td>Cloud L7 load balancers</td>
+<td>Managed reverse proxies (ALB, Google Cloud Application LB, Azure Application Gateway)</td>
+<td>No servers to run, managed certificates, multi-zone</td>
+<td>Fixed limits and timeouts, per-hour plus per-capacity pricing</td>
+</tr>
+<tr>
+<td>CDNs</td>
+<td>Global reverse proxies with caches</td>
+<td>Cache and TLS near users, DDoS absorption</td>
+<td>Another hop with its own timeouts and headers</td>
+</tr>
+</tbody>
+</table>
+<p>Nginx itself is covered in depth in <a href="../../nginx/">Nginx</a>, and managed
+and software balancers are compared in
+<a href="../../load-balancing/load-balancer-options-compared/">load balancer options compared</a>.</p>
+<h2 id="when-to-use-and-when-not-to-use">When to use and when not to use<a class="headerlink" href="#when-to-use-and-when-not-to-use" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Use</th>
+<th>Avoid</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Any public web app or API</td>
+<td>A reverse proxy or managed load balancer in front of the app</td>
+<td>Exposing the app's port directly</td>
+</tr>
+<tr>
+<td>Several apps on one server or IP</td>
+<td>Host- and path-based routing on one proxy</td>
+<td>One public IP and certificate per app</td>
+</tr>
+<tr>
+<td>Synchronous workers (Gunicorn, PHP-FPM, Puma)</td>
+<td>Request and response buffering</td>
+<td>Disabling buffering globally</td>
+</tr>
+<tr>
+<td>SSE, streaming downloads, long polling</td>
+<td>Buffering off for those routes only</td>
+<td>Turning buffering off everywhere</td>
+</tr>
+<tr>
+<td>You need the client IP</td>
+<td>Trust exactly your proxies (<code>trust proxy</code> ranges, realip)</td>
+<td><code>trust proxy: true</code>, the leftmost <code>X-Forwarded-For</code> entry</td>
+</tr>
+<tr>
+<td>An L4 load balancer or TLS passthrough in front</td>
+<td>The PROXY protocol, or the balancer's client-IP preservation</td>
+<td>Guessing per connection whether a PROXY header is present</td>
+</tr>
+<tr>
+<td>Servers in a private subnet need outbound access to a few APIs</td>
+<td>A forward proxy or egress filter with a domain allow-list</td>
+<td>Giving every server a public IP</td>
+</tr>
+</tbody>
+</table>
+<h2 id="practical-examples">Practical examples<a class="headerlink" href="#practical-examples" title="Permanent link">&para;</a></h2>
+<h3 id="an-edge-nginx-for-taskflow-behind-a-cdn">An edge Nginx for TaskFlow behind a CDN<a class="headerlink" href="#an-edge-nginx-for-taskflow-behind-a-cdn" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># /etc/nginx/conf.d/taskflow-edge.conf: real client IPs, forwarding headers, host routing</span>
+<span class="c1"># CDN edge ranges: generate this list from the CDN's published ranges and refresh it regularly</span>
+<span class="k">set_real_ip_from</span><span class="w"> </span><span class="mi">198</span><span class="s">.51.100.0/24</span><span class="p">;</span>
+<span class="k">set_real_ip_from</span><span class="w"> </span><span class="mi">2001</span><span class="p">:</span><span class="n">db8</span><span class="p">:</span><span class="mi">100</span><span class="p">::</span><span class="s">/48</span><span class="p">;</span>
+<span class="k">real_ip_header</span><span class="w">   </span><span class="s">X-Forwarded-For</span><span class="p">;</span>
+<span class="k">real_ip_recursive</span><span class="w"> </span><span class="no">on</span><span class="p">;</span>
+
+<span class="c1"># RFC 7239 needs IPv6 addresses quoted and bracketed</span>
+<span class="k">map</span><span class="w"> </span><span class="nv">$remote_addr</span><span class="w"> </span><span class="nv">$forwarded_for</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">~:</span><span class="w">      </span><span class="s">"\"[</span><span class="nv">$remote_addr]\""</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">default</span><span class="w"> </span><span class="nv">$remote_addr</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">log_format</span><span class="w"> </span><span class="s">edge</span><span class="w"> </span><span class="s">'</span><span class="nv">$remote_addr</span><span class="w"> </span><span class="s">peer=</span><span class="nv">$realip_remote_addr</span><span class="w"> </span><span class="s">"</span><span class="nv">$request"</span><span class="w"> </span><span class="nv">$status</span><span class="w"> </span><span class="s">'</span>
+<span class="w">                </span><span class="s">'rt=</span><span class="nv">$request_time</span><span class="w"> </span><span class="s">uct=</span><span class="nv">$upstream_connect_time</span><span class="w"> </span><span class="s">urt=</span><span class="nv">$upstream_response_time</span><span class="w"> </span><span class="s">'</span>
+<span class="w">                </span><span class="s">'rid=</span><span class="nv">$request_id</span><span class="w"> </span><span class="s">host=</span><span class="nv">$host'</span><span class="p">;</span>
+
+<span class="k">upstream</span><span class="w"> </span><span class="s">taskflow_api</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">server</span><span class="w"> </span><span class="n">127.0.0.1</span><span class="p">:</span><span class="mi">3001</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">server</span><span class="w"> </span><span class="n">127.0.0.1</span><span class="p">:</span><span class="mi">3002</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="c1"># Unknown host names: refuse the TLS handshake instead of serving a real site</span>
+<span class="k">server</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">listen</span><span class="w"> </span><span class="mi">443</span><span class="w"> </span><span class="s">ssl</span><span class="w"> </span><span class="s">default_server</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">ssl_reject_handshake</span><span class="w"> </span><span class="no">on</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">server</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">listen</span><span class="w"> </span><span class="mi">443</span><span class="w"> </span><span class="s">ssl</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">http2</span><span class="w"> </span><span class="no">on</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">server_name</span><span class="w"> </span><span class="s">api.example.com</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">ssl_certificate</span><span class="w">     </span><span class="s">/etc/letsencrypt/live/api.example.com/fullchain.pem</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">ssl_certificate_key</span><span class="w"> </span><span class="s">/etc/letsencrypt/live/api.example.com/privkey.pem</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">access_log</span><span class="w"> </span><span class="s">/var/log/nginx/api.access.log</span><span class="w"> </span><span class="s">edge</span><span class="p">;</span>
+
+<span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="s">/</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kn">proxy_pass</span><span class="w"> </span><span class="s">http://taskflow_api</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">Host</span><span class="w">              </span><span class="nv">$host</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">X-Real-IP</span><span class="w">         </span><span class="nv">$remote_addr</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">X-Forwarded-For</span><span class="w">   </span><span class="nv">$remote_addr</span><span class="p">;</span><span class="w">   </span><span class="c1"># overwrite: one trusted value</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">X-Forwarded-Proto</span><span class="w"> </span><span class="nv">$scheme</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">X-Forwarded-Host</span><span class="w">  </span><span class="nv">$host</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">Forwarded</span><span class="w">         </span><span class="s">"for=</span><span class="nv">$forwarded_for</span><span class="p">;</span><span class="kn">proto=$scheme</span><span class="p">;</span><span class="kn">host=$host"</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">X-Request-Id</span><span class="w">      </span><span class="nv">$request_id</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li>After the realip module has done its work, <code>$remote_addr</code> is the
+  client, so this Nginx <strong>overwrites</strong> <code>X-Forwarded-For</code> with that one
+  address instead of appending to the client-controlled chain. The app
+  then needs to trust exactly one hop (<code>"loopback"</code>), and the forged
+  entries never reach it.</li>
+<li>The <code>edge</code> log format records both the client and the real TCP peer,
+  plus upstream timings and the request ID, which is what
+  <a href="../debugging-proxy-chains/">debugging proxy chains</a> relies on.</li>
+<li>The default server with <code>ssl_reject_handshake on</code> needs no certificate
+  and stops scanners that connect by IP address from receiving your
+  site.</li>
+</ul>
+<h3 id="express-trust-exactly-the-proxies-you-run">Express: trust exactly the proxies you run<a class="headerlink" href="#express-trust-exactly-the-proxies-you-run" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// src/app.js (excerpt): Express behind the edge Nginx above</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">express</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"express"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">app</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">express</span><span class="p">();</span>
+
+<span class="c1">// Nginx runs on the same host and is the only peer that may set forwarding headers</span>
+<span class="nx">app</span><span class="p">.</span><span class="nx">set</span><span class="p">(</span><span class="s2">"trust proxy"</span><span class="p">,</span><span class="w"> </span><span class="s2">"loopback"</span><span class="p">);</span>
+
+<span class="nx">app</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"/whoami"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">req</span><span class="p">,</span><span class="w"> </span><span class="nx">res</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">res</span><span class="p">.</span><span class="nx">json</span><span class="p">({</span>
+<span class="w">    </span><span class="nx">ip</span><span class="o">:</span><span class="w"> </span><span class="nx">req</span><span class="p">.</span><span class="nx">ip</span><span class="p">,</span><span class="w">                 </span><span class="c1">// the client, as Nginx determined it</span>
+<span class="w">    </span><span class="nx">protocol</span><span class="o">:</span><span class="w"> </span><span class="nx">req</span><span class="p">.</span><span class="nx">protocol</span><span class="p">,</span><span class="w">     </span><span class="c1">// "https" from X-Forwarded-Proto</span>
+<span class="w">    </span><span class="nx">hostname</span><span class="o">:</span><span class="w"> </span><span class="nx">req</span><span class="p">.</span><span class="nx">hostname</span><span class="p">,</span><span class="w">     </span><span class="c1">// from X-Forwarded-Host, which Nginx overwrites</span>
+<span class="w">    </span><span class="nx">requestId</span><span class="o">:</span><span class="w"> </span><span class="nx">req</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"x-request-id"</span><span class="p">),</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">});</span>
+</code></pre></div>
+<p>For a setup where Nginx appends instead (<code>$proxy_add_x_forwarded_for</code>)
+behind an ALB in <code>10.0.0.0/16</code>, use
+<code>app.set("trust proxy", ["loopback", "10.0.0.0/16"])</code>, and make sure
+nothing else in that VPC range calls the API directly.</p>
+<h3 id="see-exactly-what-the-proxy-sends">See exactly what the proxy sends<a class="headerlink" href="#see-exactly-what-the-proxy-sends" title="Permanent link">&para;</a></h3>
+<p>A header echo endpoint answers "what did my app actually receive?"
+faster than any amount of reading configuration:</p>
+<div class="highlight"><pre><span></span><code><span class="c1">// src/debug-echo.js: mount only in non-production, or behind an admin check</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">express</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"express"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">debugEcho</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">express</span><span class="p">.</span><span class="nx">Router</span><span class="p">();</span>
+
+<span class="nx">debugEcho</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"/debug/echo"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">req</span><span class="p">,</span><span class="w"> </span><span class="nx">res</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">res</span><span class="p">.</span><span class="nx">json</span><span class="p">({</span>
+<span class="w">    </span><span class="nx">url</span><span class="o">:</span><span class="w"> </span><span class="nx">req</span><span class="p">.</span><span class="nx">originalUrl</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">peer</span><span class="o">:</span><span class="w"> </span><span class="nx">req</span><span class="p">.</span><span class="nx">socket</span><span class="p">.</span><span class="nx">remoteAddress</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">ip</span><span class="o">:</span><span class="w"> </span><span class="nx">req</span><span class="p">.</span><span class="nx">ip</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">ips</span><span class="o">:</span><span class="w"> </span><span class="nx">req</span><span class="p">.</span><span class="nx">ips</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">protocol</span><span class="o">:</span><span class="w"> </span><span class="nx">req</span><span class="p">.</span><span class="nx">protocol</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">httpVersion</span><span class="o">:</span><span class="w"> </span><span class="nx">req</span><span class="p">.</span><span class="nx">httpVersion</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">headers</span><span class="o">:</span><span class="w"> </span><span class="nx">req</span><span class="p">.</span><span class="nx">headers</span><span class="p">,</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">});</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="c1"># Through the proxy, with a forged header, to see what survives</span>
+curl<span class="w"> </span>-s<span class="w"> </span>-H<span class="w"> </span><span class="s1">'X-Forwarded-For: 192.0.2.99'</span><span class="w"> </span>https://api.example.com/debug/echo<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span><span class="s1">'{ip, ips, peer, headers}'</span>
+</code></pre></div>
+<p>Example output from a local run of the same setup: Nginx 1.31 appending
+with <code>$proxy_add_x_forwarded_for</code>, <code>trust proxy</code> set to <code>"loopback"</code>,
+and curl on the same machine sending <code>X-Forwarded-For: 203.0.113.66</code>
+over plain HTTP (trimmed):</p>
+<div class="highlight"><pre><span></span><code>{
+  "ip": "203.0.113.66",
+  "ips": ["203.0.113.66", "127.0.0.1"],
+  "peer": "127.0.0.1",
+  "headers": {
+    "host": "127.0.0.1",
+    "x-forwarded-for": "203.0.113.66, 127.0.0.1",
+    "x-forwarded-proto": "http",
+    "x-request-id": "272735392ad0fa0b98a15d762920974d"
+  }
+}
+</code></pre></div>
+<p><code>req.ip</code> came out as the forged value, because the real client
+(<code>127.0.0.1</code>, the curl process) was itself in the trusted <code>loopback</code>
+range, so Express skipped it as if it were a proxy. The run also shows
+that Nginx 1.31 sends no <code>Connection: close</code> upstream, part of the
+keep-alive defaults introduced in 1.29.7.</p>
+<h3 id="the-same-front-door-in-caddy-and-traefik">The same front door in Caddy and Traefik<a class="headerlink" href="#the-same-front-door-in-caddy-and-traefik" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code># /etc/caddy/Caddyfile: automatic HTTPS, CDN ranges trusted for X-Forwarded-*
+{
+    servers {
+        trusted_proxies static 198.51.100.0/24 2001:db8:100::/48
+        client_ip_headers X-Forwarded-For
+    }
+}
+
+app.example.com {
+    root * /srv/taskflow-web/current
+    handle /api/* {
+        reverse_proxy 127.0.0.1:3001 127.0.0.1:3002   # keeps the /api prefix
+    }
+    handle {
+        try_files {path} /index.html
+        file_server
+    }
+}
+</code></pre></div>
+<p>Caddy sets or extends <code>X-Forwarded-For</code> and sets <code>X-Forwarded-Proto</code> and
+<code>X-Forwarded-Host</code> itself, passes <code>Host</code> unchanged, and by default
+ignores incoming <code>X-Forwarded-*</code> values unless the peer is in
+<code>trusted_proxies</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># /etc/traefik/traefik.yml (excerpt): trust X-Forwarded-* only from the CDN's ranges</span>
+<span class="nt">entryPoints</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">websecure</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">address</span><span class="p">:</span><span class="w"> </span><span class="s">":443"</span>
+<span class="w">    </span><span class="nt">forwardedHeaders</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">trustedIPs</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"198.51.100.0/24"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"2001:db8:100::/48"</span><span class="p p-Indicator">]</span>
+</code></pre></div>
+<p>In Traefik's dynamic configuration the same route is a router with
+<code>rule: "Host(`app.example.com`) &amp;&amp; PathPrefix(`/api`)"</code> pointing at a
+service whose <code>loadBalancer.servers</code> list holds the two instance URLs;
+<code>passHostHeader</code> defaults to true.</p>
+<h3 id="a-forward-proxy-for-egress-from-private-servers">A forward proxy for egress from private servers<a class="headerlink" href="#a-forward-proxy-for-egress-from-private-servers" title="Permanent link">&para;</a></h3>
+<p>Servers in a private subnet often need to reach only a handful of
+outside hosts (a payment API, a package registry). A forward proxy with
+an allow-list gives them that, logs every destination, and presents one
+outbound IP that partners can allow-list. Nginx gained a <code>CONNECT</code>
+handler, the <code>tunnel</code> module, in mainline 1.31.0:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># /etc/nginx/conf.d/egress-proxy.conf: CONNECT-only forward proxy for the private subnet (nginx 1.31.0+)</span>
+<span class="k">map_hash_bucket_size</span><span class="w"> </span><span class="mi">64</span><span class="p">;</span><span class="w">                </span><span class="c1"># the default follows the CPU cache line; long host names need 64</span>
+
+<span class="k">map</span><span class="w"> </span><span class="nv">$request_port</span><span class="w"> </span><span class="nv">$egress_port_ok</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">443</span><span class="w">     </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">default</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">map</span><span class="w"> </span><span class="nv">$host</span><span class="w"> </span><span class="nv">$egress_host_ok</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">hostnames</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">api.payments.example.net</span><span class="w">  </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">registry.npmjs.org</span><span class="w">        </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">*.example.com</span><span class="w">             </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">default</span><span class="w">                   </span><span class="mi">0</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">server</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">listen</span><span class="w"> </span><span class="n">10.0.2.10</span><span class="p">:</span><span class="mi">3128</span><span class="p">;</span><span class="w">              </span><span class="c1"># private address only; the security group allows the app subnet</span>
+<span class="w">    </span><span class="kn">resolver</span><span class="w"> </span><span class="mi">10</span><span class="s">.0.0.2</span><span class="w"> </span><span class="s">valid=30s</span><span class="p">;</span><span class="w">        </span><span class="c1"># the VPC resolver</span>
+
+<span class="w">    </span><span class="kn">if</span><span class="w"> </span><span class="s">(</span><span class="nv">$egress_port_ok</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">0</span><span class="s">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kn">return</span><span class="w"> </span><span class="mi">403</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kn">if</span><span class="w"> </span><span class="s">(</span><span class="nv">$egress_host_ok</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">0</span><span class="s">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kn">return</span><span class="w"> </span><span class="mi">403</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kn">tunnel_pass</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="c1"># On an app server: one-off test, then make Node 24 use the proxy for fetch and http</span>
+curl<span class="w"> </span>-sS<span class="w"> </span>-x<span class="w"> </span>http://10.0.2.10:3128<span class="w"> </span>https://api.payments.example.net/health
+<span class="nb">export</span><span class="w"> </span><span class="nv">HTTPS_PROXY</span><span class="o">=</span>http://10.0.2.10:3128<span class="w"> </span><span class="nv">NO_PROXY</span><span class="o">=</span>localhost,127.0.0.1,.internal.example.com
+<span class="nv">NODE_USE_ENV_PROXY</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>node<span class="w"> </span>src/server.js
+</code></pre></div>
+<p>In a local test of this pattern, a <code>CONNECT</code> to an allowed port
+succeeded and one to a disallowed port failed with
+<code>CONNECT tunnel failed, response 403</code>, and the origin saw the proxy's
+address with no <code>X-Forwarded-For</code>: a forward proxy hides its clients.
+<code>NODE_USE_ENV_PROXY=1</code> (added in Node.js 24.0 and still marked as in
+active development) makes Node.js read <code>HTTP_PROXY</code>, <code>HTTPS_PROXY</code>, and
+<code>NO_PROXY</code> at startup and route its outgoing requests through the proxy. On distributions whose Nginx is older than 1.31, use Squid
+or a managed egress filter instead.</p>
+<h3 id="accepting-the-proxy-protocol-from-a-tcp-load-balancer">Accepting the PROXY protocol from a TCP load balancer<a class="headerlink" href="#accepting-the-proxy-protocol-from-a-tcp-load-balancer" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># /etc/nginx/conf.d/taskflow-behind-l4.conf: the L4 balancer sends PROXY protocol v2</span>
+<span class="k">server</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">listen</span><span class="w"> </span><span class="mi">443</span><span class="w"> </span><span class="s">ssl</span><span class="w"> </span><span class="s">proxy_protocol</span><span class="p">;</span><span class="w">      </span><span class="c1"># every connection on this port must start with a PROXY header</span>
+<span class="w">    </span><span class="kn">http2</span><span class="w"> </span><span class="no">on</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">server_name</span><span class="w"> </span><span class="s">api.example.com</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">ssl_certificate</span><span class="w">     </span><span class="s">/etc/letsencrypt/live/api.example.com/fullchain.pem</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">ssl_certificate_key</span><span class="w"> </span><span class="s">/etc/letsencrypt/live/api.example.com/privkey.pem</span><span class="p">;</span>
+
+<span class="w">    </span><span class="kn">set_real_ip_from</span><span class="w"> </span><span class="mi">10</span><span class="s">.0.0.0/16</span><span class="p">;</span><span class="w">       </span><span class="c1"># the balancer's subnet; nothing else can reach this port</span>
+<span class="w">    </span><span class="kn">real_ip_header</span><span class="w">   </span><span class="s">proxy_protocol</span><span class="p">;</span>
+
+<span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="s">/</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kn">proxy_pass</span><span class="w"> </span><span class="s">http://127.0.0.1:3001</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">Host</span><span class="w">            </span><span class="nv">$host</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">X-Forwarded-For</span><span class="w"> </span><span class="nv">$remote_addr</span><span class="p">;</span><span class="w">   </span><span class="c1"># the client from the PROXY header</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">X-Forwarded-Proto</span><span class="w"> </span><span class="s">https</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code># /etc/haproxy/haproxy.cfg (excerpt): an HAProxy TCP tier sending PROXY v2 to the nginx above
+frontend tls_in
+    mode tcp
+    bind :443
+    default_backend nginx_nodes
+
+backend nginx_nodes
+    mode tcp
+    server n1 10.0.1.21:443 send-proxy-v2 check
+    server n2 10.0.2.21:443 send-proxy-v2 check
+</code></pre></div>
+<p>Enable both sides in the same change. Nginx with <code>proxy_protocol</code> on
+the listener rejects connections without the header (health checks
+included), and a backend without it sees the binary signature as a
+broken TLS handshake.</p>
+<h2 id="best-practices">Best practices<a class="headerlink" href="#best-practices" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Put one reverse proxy (or managed load balancer) in front of every
+  app; bind app processes to loopback or a private address.</li>
+<li>Decide, per header, which hop is authoritative: the outermost proxy
+  you control overwrites <code>X-Forwarded-Proto</code>, <code>X-Forwarded-Host</code>, and
+  <code>X-Request-Id</code> (if absent) rather than passing client values through.</li>
+<li>Configure the client address in one place (realip at the first Nginx,
+  or the app's <code>trust proxy</code>) with named ranges, never <code>true</code>, and
+  never a range that contains real clients.</li>
+<li>Lock the origin so only your CDN or load balancer can reach it; trust
+  CDN-specific headers only from the CDN's published ranges and refresh
+  that list automatically.</li>
+<li>Set <code>proxy_set_header Host $host</code> in Nginx unless the backend needs
+  the upstream name.</li>
+<li>Keep buffering on by default and disable it per route for streams.</li>
+<li>Keep the path prefix unless you have a reason to strip it; if you
+  strip, give the app the prefix explicitly.</li>
+<li>Refuse unknown host names at the default server.</li>
+<li>Use the PROXY protocol only on ports that accept nothing else, and
+  firewall them to the balancer.</li>
+</ul>
+<h2 id="in-production">In production<a class="headerlink" href="#in-production" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Every user shares one rate limit.</strong>
+  <em>Detect:</em> rate-limit keys or logs show the same private address (the
+  load balancer or <code>127.0.0.1</code>) for all requests. <em>Cause:</em> <code>trust proxy</code>
+  unset, or Nginx behind a load balancer without the realip module.
+  <em>Fix:</em> trust exactly the proxy ranges in Express or configure
+  <code>set_real_ip_from</code> with <code>real_ip_recursive on</code>.</li>
+<li><strong>Rate limits are trivially bypassed.</strong>
+  <em>Detect:</em> one attacker appears as thousands of different IPs, each
+  sent in <code>X-Forwarded-For</code>. <em>Cause:</em> the app takes the leftmost entry
+  (<code>trust proxy: true</code> or a hand-written <code>split(",")[0]</code>). <em>Fix:</em> walk
+  from the right up to your own proxies, or have the edge overwrite the
+  header with one trusted value.</li>
+<li><strong>The backend serves the wrong site or returns 404 for every
+  request.</strong> <em>Detect:</em> the app's logs show <code>Host: taskflow_api</code> or an
+  internal name. <em>Cause:</em> Nginx's default <code>Host $proxy_host</code>.
+  <em>Fix:</em> <code>proxy_set_header Host $host</code>, or <code>$proxy_host</code> deliberately
+  for backends that need it (S3 website endpoints, other virtual hosts).</li>
+<li><strong>Redirects point at <code>http://127.0.0.1:3001/...</code>.</strong>
+  <em>Detect:</em> <code>curl -sI</code> shows a <code>Location</code> header with the internal
+  address. <em>Cause:</em> the app builds absolute URLs from its own socket
+  and the proxy's <code>proxy_redirect</code> does not match (for example after
+  <code>proxy_pass</code> changed to a variable). <em>Fix:</em> send <code>Host</code> and
+  <code>X-Forwarded-Proto</code>, trust the proxy in the app, and use relative
+  redirects where possible.</li>
+<li><strong>Real IPs vanish after moving to a TCP load balancer.</strong>
+  <em>Detect:</em> logs show the balancer's private addresses; connections
+  fail with handshake errors if only one side changed. <em>Cause:</em> L4
+  balancers cannot add headers. <em>Fix:</em> enable PROXY protocol v2 on the
+  balancer and <code>listen ... proxy_protocol</code> with <code>real_ip_header
+  proxy_protocol</code> on Nginx in one deployment, or use the balancer's
+  client-IP preservation.</li>
+<li><strong>Scanners hitting the server's IP get the main site.</strong>
+  <em>Detect:</em> access log entries with <code>Host</code> set to a raw IP or unknown
+  names, served with your certificate. <em>Cause:</em> the first <code>server</code>
+  block is the default. <em>Fix:</em> an explicit <code>default_server</code> with
+  <code>ssl_reject_handshake on</code> (HTTPS) and <code>return 444</code> (HTTP).</li>
+</ul>
+<h2 id="important-terminology">Important terminology<a class="headerlink" href="#important-terminology" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Forward proxy:</strong> A proxy the client is configured to use for
+  outbound requests.</li>
+<li><strong>Reverse proxy (gateway):</strong> A proxy that acts as the origin server for
+  clients and forwards requests to backends.</li>
+<li><strong>Transparent (interception) proxy:</strong> A proxy inserted by the network
+  without client configuration.</li>
+<li><strong>CONNECT:</strong> The HTTP method that asks a proxy to open a TCP tunnel to
+  a host and port.</li>
+<li><strong>Hop-by-hop header:</strong> A header about one connection (<code>Connection</code>,
+  <code>Upgrade</code>, <code>Keep-Alive</code>, <code>TE</code>, <code>Transfer-Encoding</code>) that proxies do not
+  forward.</li>
+<li><strong><code>X-Forwarded-For</code>:</strong> A de facto header listing the client and proxy
+  addresses a request passed, appended at each hop.</li>
+<li><strong><code>Forwarded</code>:</strong> The RFC 7239 standard header for the same data.</li>
+<li><strong>Trusted proxy:</strong> A hop whose added headers you believe.</li>
+<li><strong>realip module:</strong> The Nginx module that replaces <code>$remote_addr</code> with
+  an address from a trusted header or the PROXY protocol.</li>
+<li><strong>PROXY protocol:</strong> A header at the start of a TCP connection carrying
+  the original client and destination addresses.</li>
+<li><strong>Response buffering:</strong> Reading the upstream response quickly into
+  memory or disk and sending it to the client at the client's pace.</li>
+<li><strong>Default server:</strong> The virtual server that receives requests for
+  unknown host names.</li>
+</ul>
+<h2 id="common-mistakes-and-misconceptions">Common mistakes and misconceptions<a class="headerlink" href="#common-mistakes-and-misconceptions" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Taking the leftmost <code>X-Forwarded-For</code> entry as the client.</li>
+<li>Setting <code>trust proxy</code> to <code>true</code>, or to a count when the app is also
+  reachable on a shorter path.</li>
+<li>Forgetting that <code>X-Forwarded-Host</code> and <code>X-Forwarded-Proto</code> are trusted
+  along with <code>X-Forwarded-For</code>, so an unfiltered client value changes
+  <code>req.hostname</code> and <code>req.protocol</code>.</li>
+<li>Putting <code>real_ip_recursive</code> inside a <code>location</code> and wondering why it
+  does nothing.</li>
+<li>Leaving Nginx's default <code>Host</code> header in place.</li>
+<li>Enabling the PROXY protocol on the balancer and not the backend, or on
+  a port that also takes direct traffic.</li>
+<li>Believing a reverse proxy makes the app secure; it only changes which
+  traffic reaches it.</li>
+<li>Disabling buffering globally to fix one streaming endpoint.</li>
+</ul>
+<h2 id="revision-questions">Revision questions<a class="headerlink" href="#revision-questions" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Who chooses a forward proxy, a reverse proxy, and an interception
+   proxy, and what does each one hide?</li>
+<li>Which headers must a proxy never forward, and why does that matter
+   for WebSockets?</li>
+<li>A request arrives at Express from Nginx with
+   <code>X-Forwarded-For: 192.0.2.99, 203.0.113.66, 198.51.100.7, 10.0.1.5</code>.
+   Nginx is on loopback, the ALB is <code>10.0.1.5</code>, and the CDN uses
+   <code>198.51.100.0/24</code>. What should <code>req.ip</code> be, and which <code>trust proxy</code>
+   values give it? (<code>203.0.113.66</code>; <code>3</code>, or
+   <code>["loopback", "10.0.1.0/24", "198.51.100.0/24"]</code>.)</li>
+<li>Why is <code>trust proxy: "uniquelocal"</code> risky for an API that other
+   services in the same VPC call directly?</li>
+<li>A synchronous app server has 12 workers and each request spends
+   40 ms in the app. Clients download a 600 KB response at 30 KB/s.
+   What throughput can it sustain without and with a buffering proxy?
+   (Without: each worker is held 20 s, so 12 / 20 = 0.6 requests per
+   second. With: 12 / 0.04 = 300 requests per second.)</li>
+<li>What do <code>real_ip_recursive off</code> and <code>on</code> return for
+   <code>X-Forwarded-For: 203.0.113.66, 198.51.100.7</code> when both
+   <code>198.51.100.0/24</code> and the peer are trusted?</li>
+<li>When would you use the PROXY protocol instead of <code>X-Forwarded-For</code>,
+   and what three rules make it safe?</li>
+<li>Compare keeping and stripping the <code>/api</code> prefix at the proxy.</li>
+</ol>
+<h2 id="further-learning">Further learning<a class="headerlink" href="#further-learning" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-3.7">RFC 9110: HTTP Semantics, Intermediaries and Connection</a></li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc7239.html">RFC 7239: Forwarded HTTP Extension</a></li>
+<li><a href="https://www.haproxy.org/download/3.4/doc/proxy-protocol.txt">The PROXY protocol specification</a></li>
+<li><a href="https://nginx.org/en/docs/http/ngx_http_realip_module.html">nginx: ngx_http_realip_module</a></li>
+<li><a href="https://nginx.org/en/docs/http/ngx_http_tunnel_module.html">nginx: ngx_http_tunnel_module</a></li>
+<li><a href="https://expressjs.com/en/guide/behind-proxies.html">Express: Behind proxies</a></li>
+<li><a href="https://caddyserver.com/docs/caddyfile/directives/reverse_proxy">Caddy: reverse_proxy directive</a></li>
+<li><a href="../../../03-backend-development/express/request-object/">Request object in Express</a></li>
+<li>Next: <a href="../proxying-websockets-sse-and-grpc/">proxying WebSockets, SSE, and gRPC</a>. Back to the <a href="../">reverse proxy overview</a>.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <nav class="md-content-nav" aria-label="Page navigation">
+    
+      <a href="../" class="md-content-nav__link md-content-nav__link--previous" aria-label="Previous: Introduction">
+        <span class="md-content-nav__direction">&larr; Previous</span>
+        <span class="md-content-nav__title">Introduction</span>
+      </a>
+    
+    
+      <a href="../proxying-websockets-sse-and-grpc/" class="md-content-nav__link md-content-nav__link--next" aria-label="Next: Proxying WebSockets, SSE, and gRPC">
+        <span class="md-content-nav__direction">Next &rarr;</span>
+        <span class="md-content-nav__title">Proxying WebSockets, SSE, and gRPC</span>
+      </a>
+    
+  </nav>
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.instant", "navigation.tabs", "navigation.sections", "navigation.prune", "navigation.top", "search.suggest", "search.highlight", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../../javascripts/external-links.js"></script>
+      
+    
+  </body>
+</html>
