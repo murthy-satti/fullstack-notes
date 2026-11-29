@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="470" viewBox="0 0 860 470" role="img" aria-labelledby="nsz-title nsz-desc">
+  <title id="nsz-title">Sending a file with read and write compared with sendfile</title>
+  <desc id="nsz-desc">Two paths for sending a static file are compared, with a dashed line separating user space at the top from the kernel below. On the left, with sendfile off, data goes from the disk into the kernel page cache, is copied up into an nginx buffer in user space by read, and is copied back down into the socket buffer by write before the network card sends it; that is two system calls and two CPU copies for every chunk of output_buffers, 32 KB by default. On the right, with sendfile on, data goes from the disk into the page cache and the kernel moves it straight to the socket buffer and the network card, with no copy into user space and one system call per chunk of up to sendfile_max_chunk, 2 MB by default. A note at the bottom says that on-the-fly gzip and TLS without kernel TLS force the left path, because nginx must read the bytes to transform them, while gzip_static, brotli_static, and kernel TLS keep sendfile working.</desc>
+  <defs>
+    <marker id="nsz-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0 8 4 0 8z" fill="#40566b"/>
+    </marker>
+  </defs>
+  <rect width="860" height="470" rx="14" fill="#f5f7fb"/>
+  <g font-family="Arial, sans-serif" text-anchor="middle">
+    <text x="215" y="32" font-size="14" font-weight="700" fill="#6e2a24">sendfile off: read() + write()</text>
+    <text x="645" y="32" font-size="14" font-weight="700" fill="#294a2e">sendfile on: zero copy</text>
+    <path d="M430 18V376" stroke="#c9d1db" stroke-width="2"/>
+
+    <path d="M24 126H836" stroke="#8a96a3" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="826" y="118" font-size="11" fill="#36424e" text-anchor="end">user space</text>
+    <text x="826" y="142" font-size="11" fill="#36424e" text-anchor="end">kernel</text>
+
+    <rect x="140" y="56" width="150" height="50" rx="8" fill="#fff0d9" stroke="#bd7a20" stroke-width="2"/>
+    <text x="215" y="77" font-size="13" font-weight="700" fill="#66400f">nginx buffer</text>
+    <text x="215" y="95" font-size="11" fill="#66400f">output_buffers 2 32k</text>
+
+    <g stroke-width="2">
+      <rect x="40" y="170" width="150" height="46" rx="8" fill="#e5efff" stroke="#4774aa"/>
+      <rect x="240" y="170" width="150" height="46" rx="8" fill="#e5efff" stroke="#4774aa"/>
+      <rect x="40" y="290" width="150" height="46" rx="8" fill="#e5efff" stroke="#4774aa"/>
+      <rect x="240" y="290" width="150" height="46" rx="8" fill="#e5efff" stroke="#4774aa"/>
+      <rect x="470" y="170" width="150" height="46" rx="8" fill="#e5efff" stroke="#4774aa"/>
+      <rect x="670" y="170" width="150" height="46" rx="8" fill="#e5efff" stroke="#4774aa"/>
+      <rect x="470" y="290" width="150" height="46" rx="8" fill="#e5efff" stroke="#4774aa"/>
+      <rect x="670" y="290" width="150" height="46" rx="8" fill="#e5efff" stroke="#4774aa"/>
+    </g>
+    <g font-size="13" font-weight="700" fill="#263e5a">
+      <text x="115" y="198">page cache</text>
+      <text x="315" y="198">socket buffer</text>
+      <text x="115" y="318">disk</text>
+      <text x="315" y="318">network card</text>
+      <text x="545" y="198">page cache</text>
+      <text x="745" y="198">socket buffer</text>
+      <text x="545" y="318">disk</text>
+      <text x="745" y="318">network card</text>
+    </g>
+
+    <g fill="none" stroke="#40566b" stroke-width="2" stroke-linecap="round">
+      <path d="M115 290V218" marker-end="url(#nsz-arrow)"/>
+      <path d="M115 170V108H138" marker-end="url(#nsz-arrow)"/>
+      <path d="M292 81H315V168" marker-end="url(#nsz-arrow)"/>
+      <path d="M315 216V288" marker-end="url(#nsz-arrow)"/>
+      <path d="M545 290V218" marker-end="url(#nsz-arrow)"/>
+      <path d="M620 193H668" marker-end="url(#nsz-arrow)"/>
+      <path d="M745 216V288" marker-end="url(#nsz-arrow)"/>
+    </g>
+    <g font-size="11.5" fill="#6e2a24" font-weight="700">
+      <rect x="62" y="130" width="50" height="18" fill="#f5f7fb"/>
+      <text x="88" y="143">copy 1</text>
+      <rect x="318" y="130" width="50" height="18" fill="#f5f7fb"/>
+      <text x="344" y="143">copy 2</text>
+    </g>
+    <g font-size="11" fill="#36424e">
+      <text x="62" y="95">read()</text>
+      <text x="355" y="95" text-anchor="start">write()</text>
+      <text x="644" y="184">sendfile()</text>
+    </g>
+
+    <g font-size="12" fill="#36424e">
+      <text x="215" y="362">2 system calls and 2 CPU copies per 32 KB chunk</text>
+      <text x="645" y="362">1 call per chunk of up to 2 MB, no user-space copy</text>
+    </g>
+
+    <rect x="24" y="384" width="812" height="44" rx="8" fill="#f0e9fb" stroke="#8062a8" stroke-width="2"/>
+    <text x="430" y="402" font-size="12" fill="#463365">On-the-fly gzip and TLS without kernel TLS force the left path: nginx must read the bytes to change them.</text>
+    <text x="430" y="419" font-size="12" fill="#463365">gzip_static, brotli_static, and kernel TLS (OpenSSL 3, SSL_sendfile) keep the right path.</text>
+    <text x="430" y="454" font-size="13" fill="#40566b">sendfile lets the kernel move file pages to the socket, so a worker spends its time on requests, not copies.</text>
+  </g>
+</svg>

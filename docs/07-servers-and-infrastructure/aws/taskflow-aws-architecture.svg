@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="540" viewBox="0 0 880 540" role="img" aria-labelledby="tfaws-title tfaws-desc">
+  <title id="tfaws-title">TaskFlow on AWS: the production reference architecture</title>
+  <desc id="tfaws-desc">Users resolve app.example.com and api.example.com through Route 53, which also validates the ACM certificate, and send HTTPS to CloudFront. CloudFront runs AWS WAF rules, caches the web app, which it reads from a private S3 web bucket through origin access control, and forwards the uncached /api traffic through a VPC origin to an internal Application Load Balancer. Browsers upload attachments straight to the S3 uploads bucket with presigned PUT URLs. Inside a VPC with private subnets in two Availability Zones, the internal ALB spans both zones and sends requests to one API task per zone on ECS Fargate; worker tasks in both zones process export jobs. Each zone has interface endpoint network interfaces for ECR, CloudWatch Logs, Secrets Manager, SQS, and the MongoDB Atlas PrivateLink connection. An S3 gateway endpoint carries S3 traffic, and a NAT gateway handles only the remaining internet egress. The endpoints connect to SQS, Secrets Manager, ECR, and CloudWatch, and the PrivateLink connection reaches a MongoDB Atlas M10 or larger replica set across three zones. The caption says only CloudFront faces the internet.</desc>
+  <defs>
+    <marker id="tfaws-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0 8 4 0 8z" fill="#40566b"/>
+    </marker>
+  </defs>
+  <rect width="880" height="540" rx="14" fill="#f5f7fb"/>
+  <g font-family="Arial, sans-serif" text-anchor="middle">
+    <text x="20" y="28" font-size="13" font-weight="700" fill="#40566b" text-anchor="start">TaskFlow production on AWS (one Region)</text>
+
+    <rect x="20" y="56" width="120" height="56" rx="8" fill="#fff0d9" stroke="#bd7a20" stroke-width="2"/>
+    <text x="80" y="80" font-size="14" font-weight="700" fill="#66400f">Users</text>
+    <text x="80" y="98" font-size="11.5" fill="#66400f">browser, mobile</text>
+
+    <rect x="20" y="150" width="120" height="50" rx="8" fill="#e5efff" stroke="#4774aa" stroke-width="2"/>
+    <text x="80" y="172" font-size="14" font-weight="700" fill="#263e5a">Route 53</text>
+    <text x="80" y="190" font-size="11.5" fill="#263e5a">DNS, ACM checks</text>
+
+    <rect x="178" y="48" width="172" height="134" rx="8" fill="#f0e9fb" stroke="#8062a8" stroke-width="2"/>
+    <text x="264" y="70" font-size="14" font-weight="700" fill="#463365">CloudFront + WAF</text>
+    <g font-size="11.5" fill="#463365">
+      <text x="264" y="92">ACM certificate</text>
+      <text x="264" y="110">managed and rate rules</text>
+      <text x="264" y="128">web app: cached</text>
+      <text x="264" y="146">/api: not cached</text>
+      <text x="264" y="164">VPC origin to the ALB</text>
+    </g>
+
+    <rect x="170" y="216" width="160" height="50" rx="8" fill="#e5efff" stroke="#4774aa" stroke-width="2"/>
+    <text x="250" y="238" font-size="14" font-weight="700" fill="#263e5a">S3 web bucket</text>
+    <text x="250" y="256" font-size="11.5" fill="#263e5a">private, OAC</text>
+
+    <rect x="170" y="290" width="160" height="50" rx="8" fill="#e5efff" stroke="#4774aa" stroke-width="2"/>
+    <text x="250" y="312" font-size="14" font-weight="700" fill="#263e5a">S3 uploads</text>
+    <text x="250" y="330" font-size="11.5" fill="#263e5a">presigned URLs</text>
+
+    <rect x="170" y="440" width="172" height="48" rx="8" fill="#e5efff" stroke="#4774aa" stroke-width="2"/>
+    <text x="256" y="460" font-size="14" font-weight="700" fill="#263e5a">MongoDB Atlas M10+</text>
+    <text x="256" y="478" font-size="11.5" fill="#263e5a">replica set, 3 AZs</text>
+
+    <rect x="370" y="44" width="490" height="356" rx="10" fill="none" stroke="#8a96a3" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="382" y="60" font-size="12" font-weight="700" fill="#40566b" text-anchor="start">VPC 10.0.0.0/16, private subnets in two AZs</text>
+
+    <rect x="390" y="70" width="450" height="44" rx="8" fill="#e5efff" stroke="#4774aa" stroke-width="2"/>
+    <text x="615" y="90" font-size="14" font-weight="700" fill="#263e5a">Internal Application Load Balancer</text>
+    <text x="615" y="106" font-size="11.5" fill="#263e5a">health checks on /readyz, both AZs</text>
+
+    <rect x="390" y="128" width="215" height="212" rx="8" fill="none" stroke="#8a96a3" stroke-width="1.2" stroke-dasharray="4 3"/>
+    <text x="400" y="144" font-size="11.5" font-weight="700" fill="#40566b" text-anchor="start">AZ a</text>
+    <rect x="625" y="128" width="215" height="212" rx="8" fill="none" stroke="#8a96a3" stroke-width="1.2" stroke-dasharray="4 3"/>
+    <text x="635" y="144" font-size="11.5" font-weight="700" fill="#40566b" text-anchor="start">AZ b</text>
+
+    <g>
+      <rect x="405" y="152" width="185" height="40" rx="6" fill="#e7f3e9" stroke="#53845b" stroke-width="2"/>
+      <text x="497" y="177" font-size="12.5" font-weight="700" fill="#294a2e">API task (Fargate)</text>
+      <rect x="640" y="152" width="185" height="40" rx="6" fill="#e7f3e9" stroke="#53845b" stroke-width="2"/>
+      <text x="732" y="177" font-size="12.5" font-weight="700" fill="#294a2e">API task (Fargate)</text>
+      <rect x="405" y="202" width="185" height="40" rx="6" fill="#fff0d9" stroke="#bd7a20" stroke-width="2"/>
+      <text x="497" y="227" font-size="12.5" font-weight="700" fill="#66400f">worker task</text>
+      <rect x="640" y="202" width="185" height="40" rx="6" fill="#fff0d9" stroke="#bd7a20" stroke-width="2"/>
+      <text x="732" y="227" font-size="12.5" font-weight="700" fill="#66400f">worker task</text>
+      <rect x="405" y="254" width="185" height="74" rx="6" fill="#f0e9fb" stroke="#8062a8" stroke-width="2"/>
+      <text x="497" y="274" font-size="12.5" font-weight="700" fill="#463365">endpoint ENIs</text>
+      <text x="497" y="294" font-size="11.5" fill="#463365">ECR, Logs, Secrets, SQS</text>
+      <text x="497" y="312" font-size="11.5" fill="#463365">Atlas PrivateLink</text>
+      <rect x="640" y="254" width="185" height="74" rx="6" fill="#f0e9fb" stroke="#8062a8" stroke-width="2"/>
+      <text x="732" y="274" font-size="12.5" font-weight="700" fill="#463365">endpoint ENIs</text>
+      <text x="732" y="294" font-size="11.5" fill="#463365">ECR, Logs, Secrets, SQS</text>
+      <text x="732" y="312" font-size="11.5" fill="#463365">Atlas PrivateLink</text>
+    </g>
+    <text x="615" y="364" font-size="11.5" fill="#36424e">S3 gateway endpoint for all S3 traffic;</text>
+    <text x="615" y="382" font-size="11.5" fill="#36424e">a NAT gateway only for the remaining internet egress</text>
+
+    <g font-size="13" font-weight="700">
+      <rect x="370" y="430" width="110" height="46" rx="8" fill="#f0e9fb" stroke="#8062a8" stroke-width="2"/>
+      <text x="425" y="458" fill="#463365">SQS</text>
+      <rect x="492" y="430" width="140" height="46" rx="8" fill="#f0e9fb" stroke="#8062a8" stroke-width="2"/>
+      <text x="562" y="458" fill="#463365">Secrets Manager</text>
+      <rect x="644" y="430" width="90" height="46" rx="8" fill="#e5efff" stroke="#4774aa" stroke-width="2"/>
+      <text x="689" y="458" fill="#263e5a">ECR</text>
+      <rect x="746" y="430" width="114" height="46" rx="8" fill="#f0e9fb" stroke="#8062a8" stroke-width="2"/>
+      <text x="803" y="458" fill="#463365">CloudWatch</text>
+    </g>
+
+    <g fill="none" stroke="#40566b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M140 84 H176" marker-end="url(#tfaws-arrow)"/>
+      <path d="M80 112 V148" marker-end="url(#tfaws-arrow)"/>
+      <path d="M140 104 H156 V315 H168" marker-end="url(#tfaws-arrow)"/>
+      <path d="M250 182 V214" marker-end="url(#tfaws-arrow)"/>
+      <path d="M350 92 H388" marker-end="url(#tfaws-arrow)"/>
+      <path d="M497 114 V150" marker-end="url(#tfaws-arrow)"/>
+      <path d="M732 114 V150" marker-end="url(#tfaws-arrow)"/>
+      <path d="M497 328 V414"/>
+      <path d="M732 328 V414"/>
+      <path d="M425 414 H803"/>
+      <path d="M425 414 V428" marker-end="url(#tfaws-arrow)"/>
+      <path d="M562 414 V428" marker-end="url(#tfaws-arrow)"/>
+      <path d="M689 414 V428" marker-end="url(#tfaws-arrow)"/>
+      <path d="M803 414 V428" marker-end="url(#tfaws-arrow)"/>
+      <path d="M405 300 H356 V464 H344" marker-end="url(#tfaws-arrow)"/>
+    </g>
+    <g font-size="11.5" fill="#36424e">
+      <text x="98" y="134" text-anchor="start">DNS</text>
+      <text x="150" y="250" text-anchor="end">presigned</text>
+      <text x="150" y="264" text-anchor="end">PUT</text>
+      <text x="350" y="420" text-anchor="end">PrivateLink</text>
+    </g>
+
+    <text x="440" y="522" font-size="13" fill="#40566b">Only CloudFront faces the internet; ALB, tasks, and database stay private; AWS APIs go through endpoints.</text>
+  </g>
+</svg>
